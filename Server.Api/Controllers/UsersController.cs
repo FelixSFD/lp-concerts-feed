@@ -13,6 +13,7 @@ using Server.Api.RateLimiting;
 using Service.SharePics;
 using Service.SharePics.DataStructure.Templates;
 using Service.Tours;
+using Service.Tours.DataStructure.Stats;
 using Service.Users;
 
 namespace Server.Api.Controllers;
@@ -24,7 +25,7 @@ namespace Server.Api.Controllers;
 /// <param name="logger"></param>
 [ApiController]
 [Route("v3/[controller]")]
-public class UsersController(UserService userService, UserStatsService userStatsService, SharePicService sharePicService, ILogger<UsersController> logger) : ControllerBase
+public class UsersController(UserService userService, StatisticsService statisticsService, SharePicService sharePicService, ILogger<UsersController> logger) : ControllerBase
 {
     /// <summary>
     /// Returns a list of users that can be filtered and sorted
@@ -146,7 +147,7 @@ public class UsersController(UserService userService, UserStatsService userStats
     [CustomResponseCache(Duration = CacheExpiration.Default)]
     public async Task<ActionResult<UserConcertStatsResponseDto>> GetUserConcertStats([FromRoute] string userId, CancellationToken cancellationToken)
     {
-        var stats = await userStatsService.GetAttendedConcerts(userId, cancellationToken);
+        var stats = await statisticsService.GetConcertStatsAsync(new StatsScope(userId), cancellationToken);
         return Ok(stats.ToDto());
     }
     
@@ -163,11 +164,9 @@ public class UsersController(UserService userService, UserStatsService userStats
     public async Task<ActionResult<GetUserConcertStatsSharePicResponseDto>> GetUserConcertStatsSharePicAsync([FromRoute] string userId, CancellationToken cancellationToken)
     {
         var userInfoTask = userService.GetUserById(userId, cancellationToken);
-        var concertStatsTask = userStatsService.GetAttendedConcerts(userId, cancellationToken);
-        var songStatsTask = userStatsService.GetSongsUserHasSeenLiveAsync(userId, cancellationToken);
-        
-        var concertStats = await concertStatsTask;
-        var songStats = await songStatsTask;
+        var scope = new StatsScope(userId: userId);
+        var (concertStats, songStats) = await statisticsService.GetConcertAndSongStatsAsync(scope, cancellationToken);
+        var songRarityStats = await statisticsService.GetSongRarityStatsAsync(scope, new StatsScope(), null, cancellationToken);
         var userInfo = await userInfoTask;
 
         var template = new UserTemplate
@@ -185,6 +184,23 @@ public class UsersController(UserService userService, UserStatsService userStats
             Countries = concertStats.NumberOfCountries,
             Cities = concertStats.NumberOfCities,
             Songs = songStats.Length,
+            RareSongs =
+            [
+                .. songRarityStats
+                    .Songs
+                    .Where(s => s.IsRare ?? false)
+                    .OrderBy(s => s.ReferenceConcertShare)
+                    .ThenByDescending(s => s.ReferencePlayCount)
+                    .ThenByDescending(s => s.SelectionPlayCount)
+                    .ThenBy(s => s.SongName)
+                    .Take(5)
+                    .Select(s => new UserTemplate.RareSong
+                    {
+                        Title = s.SongName,
+                        UserPlayCount = s.SelectionPlayCount,
+                        TotalPlayCount = s.ReferencePlayCount,
+                    })
+            ]
         };
         var imageKey = await sharePicService.GenerateStoredSharePicAsync(template, 675, 675, 2, cancellationToken: cancellationToken);
         var config = HttpContext.RequestServices.GetRequiredService<IConfiguration>();
@@ -225,11 +241,12 @@ public class UsersController(UserService userService, UserStatsService userStats
     [CustomResponseCache(Duration = CacheExpiration.Default)]
     public async Task<ActionResult<UserSongStatsResponseDto>> GetUserSongStats([FromRoute] string userId, CancellationToken cancellationToken)
     {
-        var stats = await userStatsService.GetSongsUserHasSeenLiveAsync(userId, cancellationToken);
+        var rarity = await statisticsService.GetSongRarityStatsAsync(new StatsScope(userId: userId), new StatsScope(), null, cancellationToken);
+        var stats = await statisticsService.GetSongStatsAsync(new StatsScope(userId: userId), cancellationToken);
         var responseDto = stats
             .OrderByDescending(s => s.PlayCount)
             .ThenBy(s => s.SongName)
-            .ToDto();
+            .ToDtoWithRarity(rarity);
         return Ok(responseDto);
     }
     

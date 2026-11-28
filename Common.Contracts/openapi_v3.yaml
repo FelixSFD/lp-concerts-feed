@@ -2030,6 +2030,62 @@ paths:
           integration.request.path.legId: method.request.path.legId
       security:
         - Bearer: []
+  
+  /v3/Tours/{tourId}/stats:
+    get:
+      tags:
+        - Tours
+      summary: 'Returns statistics about a tour.
+      If the query parameter userId is provided, the result will contain additional information with personalized statistics for that user.'
+      operationId: GetTourStats
+      parameters:
+        - name: tourId
+          in: path
+          description: ID of the tour
+          required: true
+          schema:
+            type: string
+        - name: userId
+          in: query
+          description: ID of the user for personalized statistics. If not provided, only general statistics will be returned.
+          required: false
+          schema:
+            type: string
+        - name: rarityThreshold
+          in: query
+          description: Optional inclusive threshold for classifying a song as rare, expressed as a fraction between 0 and 1. Without it, isRare is null.
+          required: false
+          schema:
+            type: number
+            format: double
+            minimum: 0
+            maximum: 1
+      responses:
+        "200":
+          description: statistics about the tour
+          content:
+            text/plain:
+              schema:
+                $ref: "#/components/schemas/TourStatsResponse"
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TourStatsResponse"
+            text/json:
+              schema:
+                $ref: "#/components/schemas/TourStatsResponse"
+        "400":
+          description: Invalid rarity threshold or user ID.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        "404":
+          description: The tour does not exist.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  
   /v3/Venues:
     parameters:
       - $ref: "#/components/parameters/X-LP-Request-Id"
@@ -5749,6 +5805,132 @@ components:
             example: 'USA'
     
     # Statistics
+    ConcertSetlistCoverage:
+      type: object
+      description: Setlist availability among eligible past, non-deleted concerts. A setlist may be empty or incomplete.
+      required: [concertCount, concertsWithSetlists, concertsWithoutSetlists]
+      properties:
+        concertCount:
+          type: integer
+          format: int32
+          minimum: 0
+        concertsWithSetlists:
+          type: integer
+          format: int32
+          minimum: 0
+        concertsWithoutSetlists:
+          type: integer
+          format: int32
+          minimum: 0
+
+    SongRarityStats:
+      type: object
+      description: >-
+        Observed song frequencies relative to a broader reference. Only eligible concerts with a setlist
+        are included in the denominator; missing, empty or incomplete setlists may affect the result.
+        Recording-only entries and mashups are excluded, variants count as the base song and repeats count separately.
+      required: [asOf, selectionCoverage, referenceCoverage, songs]
+      properties:
+        asOf:
+          type: string
+          format: date-time
+          description: Exclusive UTC start-time cutoff shared by both scopes.
+        selectionCoverage:
+          $ref: '#/components/schemas/ConcertSetlistCoverage'
+        referenceCoverage:
+          $ref: '#/components/schemas/ConcertSetlistCoverage'
+        rarityThreshold:
+          type: number
+          format: double
+          nullable: true
+          minimum: 0
+          maximum: 1
+          description: Inclusive classification threshold, or null if not requested.
+        songs:
+          type: array
+          description: Rarity observations for the songs in the selection, keyed by songId.
+          items:
+            $ref: '#/components/schemas/SongRarity'
+
+    SongRarity:
+      type: object
+      description: Observed live plays and the frequency of one song in the reference scope.
+      required: [songId, selectionPlayCount, selectionConcertCount, referencePlayCount, referenceConcertCount]
+      properties:
+        songId:
+          type: integer
+          format: int64
+          minimum: 0
+        selectionPlayCount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Number of live entries in the selection, including repeats.
+        selectionConcertCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Number of selection concerts where the song was observed.
+        referencePlayCount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Number of live entries in the reference, including repeats.
+        referenceConcertCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Number of reference concerts where the song was observed.
+        referenceConcertShare:
+          type: number
+          format: double
+          nullable: true
+          minimum: 0
+          maximum: 1
+          description: Fraction of reference concerts with setlists where the song was observed; null if no reference setlists exist.
+        isRare:
+          type: boolean
+          nullable: true
+          description: Whether the observed share is at or below rarityThreshold; null if no threshold or share is available.
+
+    SongStats:
+      type: object
+      description: Information about a song and how many times it was played
+      required:
+        - songId
+        - songTitle
+        - playCount
+      properties:
+        songId:
+          type: number
+          description: ID of the song
+          nullable: false
+        songTitle:
+          type: string
+          description: Title of the song
+          nullable: false
+        albumName:
+          type: string
+          description: Name of the song
+          nullable: true
+        appleMusicId:
+          type: string
+          description: Unique ID for the Song on Apple Music
+          nullable: true
+        playCount:
+          type: number
+          description: Number of times the user has seen this song live
+          nullable: false
+    
+    SongStatsWithRarity:
+      type: object
+      description: Information about a song and how many times it was played, including rarity information
+      allOf:
+        - $ref: '#/components/schemas/SongStats'
+      properties:
+        rarity:
+          $ref: '#/components/schemas/SongRarity'
+    
     UserConcertStatsResponse:
       type: object
       description: Response form server with some general statistics about the concerts a user has attended
@@ -5771,6 +5953,41 @@ components:
           items:
             $ref: "#/components/schemas/ConcertDetailsShort"
     
+    TourStatsResponse:
+      type: object
+      description: Response from the server with statistics about a tour
+      required:
+        - tour
+        - songs
+        - concerts
+        - songRarity
+      properties:
+        tour:
+          $ref: "#/components/schemas/Tour"
+        songs:
+          type: array
+          description: List of songs that were played during this tour
+          items:
+              $ref: "#/components/schemas/SongStatsWithRarity"
+        concerts:
+          $ref: "#/components/schemas/UserConcertStatsResponse"
+        personalized:
+          oneOf:
+            - $ref: "#/components/schemas/PersonalizedTourStats"
+    
+    PersonalizedTourStats:
+      type: object
+      description: Personalized statistics for the user, if the user was provided in the request
+      required: [songRarity]
+      properties:
+        songs:
+          type: array
+          description: List of songs that were played during this tour at shows the user attended
+          items:
+            $ref: "#/components/schemas/SongStatsWithRarity"
+        concerts:
+          $ref: "#/components/schemas/UserConcertStatsResponse"
+    
     UserSongStatsResponse:
       type: object
       description: Response form server with some general statistics about the songs a user has seen live
@@ -5785,33 +6002,7 @@ components:
           type: array
           description: List of songs a user has seen live
           items:
-            type: object
-            description: Information about a song and how many times the user has seen it live
-            required: 
-              - songId
-              - songTitle
-              - playCount
-            properties:
-              songId:
-                type: number
-                description: ID of the song
-                nullable: false
-              songTitle:
-                type: string
-                description: Title of the song
-                nullable: false
-              albumName:
-                type: string
-                description: Name of the song
-                nullable: true
-              appleMusicId:
-                type: string
-                description: Unique ID for the Song on Apple Music
-                nullable: true
-              playCount:
-                type: number
-                description: Number of times the user has seen this song live
-                nullable: false
+            $ref: "#/components/schemas/SongStatsWithRarity"
     
     GetUserConcertStatsSharePicResponse:
       type: object

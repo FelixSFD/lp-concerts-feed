@@ -7,6 +7,7 @@ using Common.Jobs;
 using Common.Server.ClientIp;
 using Common.Server.ExceptionHandling;
 using Common.Utils.Cache;
+using Common.Utils.Diagnostics;
 using Common.WikiMedia.Repositories;
 using Database.Setlists;
 using Database.Setlists.Repositories;
@@ -25,8 +26,10 @@ using Microsoft.OpenApi;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using Prometheus;
 using Quartz;
+using Quartz.Diagnostics;
 using Server.Api.Cache;
 using Server.Api.Cache.Policies;
 using Server.Api.Config;
@@ -52,6 +55,25 @@ builder.Services.AddOpenTelemetry()
         r.AddAttributes([
             new KeyValuePair<string, object>("deployment.environment.name", builder.Configuration.GetValue<string>("OpenTelemetry:TelemetryEnvironmentName") ?? "default")
         ]);
+    })
+    .WithTracing(tracing =>
+    {
+        tracing
+            .AddAspNetCoreInstrumentation(o =>
+            {
+                o.Filter = httpContext =>
+                {
+                    // exclude OPTIONS
+                    if (httpContext.Request.Method == "OPTIONS")
+                        return false;
+
+                    // Exclude health check endpoint from tracing
+                    return !httpContext.Request.Path.StartsWithSegments("/health");
+                };
+            })
+            .AddEntityFrameworkCoreInstrumentation()
+            .AddSource(ActivitySourceProvider.ActivitySourceName)
+            .AddOtlpExporter();
     })
     .WithLogging(logging =>
     {
@@ -272,7 +294,7 @@ builder.Services.AddScoped<LocationService>();
 builder.Services.AddScoped<VenueService>();
 builder.Services.AddScoped<TourService>();
 builder.Services.AddScoped<ConcertService>();
-builder.Services.AddScoped<UserStatsService>();
+builder.Services.AddScoped<StatisticsService>();
 builder.Services.AddConcertSyncEngine();
 builder.Services.AddLocationSyncEngines();
 builder.Services.AddSetlistsService();

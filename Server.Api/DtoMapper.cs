@@ -1600,15 +1600,34 @@ internal static class DtoMapper
     /// <summary>
     /// Maps the BusinessObject to a DTO
     /// </summary>
-    /// <param name="bos">BusinessObjects to map</param>
+    /// <param name="bo">BusinessObject to map</param>
     /// <returns>the mapped DTO</returns>
-    public static UserSongStatsResponseDto ToDto(this IEnumerable<UserSongStatBo> bos)
+    public static UserConcertStatsResponseDto ToDto(this ConcertStatsBo bo)
     {
-        var songs = bos.Select(ToDto).ToList();
+        return new UserConcertStatsResponseDto
+        {
+            Concerts = [.. bo.Concerts.Select(ToShortDto)],
+            NumberOfCities = bo.NumberOfCities,
+            NumberOfCountries = bo.NumberOfCountries,
+            NumberOfVenues = bo.NumberOfVenues,
+            NumberOfConcerts = bo.NumberOfConcerts,
+        };
+    }
+
+    /// <summary>
+    /// Maps the BusinessObject to a DTO
+    /// </summary>
+    /// <param name="bos">BusinessObjects to map</param>
+    /// <param name="rarityStatsBo">Rarity statistics to include</param>
+    /// <returns>the mapped DTO</returns>
+    public static UserSongStatsResponseDto ToDtoWithRarity(this IEnumerable<SongStatBo> bos, SongRarityStatsBo? rarityStatsBo)
+    {
+        var songRarityDict = rarityStatsBo?.Songs.ToDictionary(r => r.SongId) ?? new Dictionary<uint, SongRarityBo>();
+        var songsWithRarity = bos.Select(s => s.ToDtoWithRarity(songRarityDict.GetValueOrDefault(s.SongId))).ToList();
         return new UserSongStatsResponseDto
         {
-            NumberOfSongs = songs.Count,
-            Songs = songs,
+            NumberOfSongs = songsWithRarity.Count,
+            Songs = songsWithRarity,
         };
     }
     
@@ -1617,9 +1636,9 @@ internal static class DtoMapper
     /// </summary>
     /// <param name="bo">BusinessObjects to map</param>
     /// <returns>the mapped DTO</returns>
-    private static UserSongStatsResponseSongsInnerDto ToDto(this UserSongStatBo bo)
+    private static SongStatsDto ToDto(this UserSongStatBo bo)
     {
-        return new UserSongStatsResponseSongsInnerDto
+        return new SongStatsDto
         {
             SongId = bo.SongId,
             SongTitle = bo.SongName,
@@ -1628,6 +1647,70 @@ internal static class DtoMapper
             PlayCount = bo.PlayCount,
         };
     }
+    
+    /// <summary>
+    /// Maps the BusinessObject to a DTO
+    /// </summary>
+    /// <param name="bo">BusinessObjects to map</param>
+    /// <returns>the mapped DTO</returns>
+    public static SongStatsDto ToDto(this SongStatBo bo)
+    {
+        return new SongStatsDto
+        {
+            SongId = bo.SongId,
+            SongTitle = bo.SongName,
+            AlbumName = bo.AlbumName,
+            AppleMusicId = bo.AppleMusicId,
+            PlayCount = bo.PlayCount,
+        };
+    }
+    
+    /// <summary>
+    /// Maps the BusinessObject to a DTO
+    /// </summary>
+    /// <param name="bo">BusinessObjects to map</param>
+    /// <param name="rarityBo">Rarity information to include</param>
+    /// <returns>the mapped DTO</returns>
+    public static SongStatsWithRarityDto ToDtoWithRarity(this SongStatBo bo, SongRarityBo? rarityBo)
+    {
+        return new SongStatsWithRarityDto
+        {
+            SongId = bo.SongId,
+            SongTitle = bo.SongName,
+            AlbumName = bo.AlbumName,
+            AppleMusicId = bo.AppleMusicId,
+            PlayCount = bo.PlayCount,
+            Rarity = rarityBo?.ToDto()
+        };
+    }
+
+    /// <summary>Maps song rarity statistics and setlist coverage to the API contract.</summary>
+    public static SongRarityStatsDto ToDto(this SongRarityStatsBo bo) => new()
+    {
+        AsOf = bo.AsOf,
+        SelectionCoverage = bo.SelectionCoverage.ToDto(),
+        ReferenceCoverage = bo.ReferenceCoverage.ToDto(),
+        RarityThreshold = bo.RarityThreshold,
+        Songs = [.. bo.Songs.Select(ToDto)],
+    };
+    
+    private static SongRarityDto ToDto(this SongRarityBo bo) => new()
+    {
+        SongId = bo.SongId,
+        SelectionPlayCount = bo.SelectionPlayCount,
+        SelectionConcertCount = bo.SelectionConcertCount,
+        ReferencePlayCount = bo.ReferencePlayCount,
+        ReferenceConcertCount = bo.ReferenceConcertCount,
+        ReferenceConcertShare = bo.ReferenceConcertShare,
+        IsRare = bo.IsRare,
+    };
+
+    private static ConcertSetlistCoverageDto ToDto(this ConcertSetlistCoverageBo bo) => new()
+    {
+        ConcertCount = bo.ConcertCount,
+        ConcertsWithSetlists = bo.ConcertsWithSetlists,
+        ConcertsWithoutSetlists = bo.ConcertsWithoutSetlists,
+    };
 
     #endregion
 }
