@@ -215,16 +215,19 @@ public class SqlSongRepositoryTest : SetlistsDbIntegrationTestsBase
         var setlistRepo = new SqlSetlistRepository(DbContext);
         var entriesRepo = new SqlSetlistEntryRepository(DbContext);
 
+        var album = new AlbumDo { Title = "Album" };
         var song1 = new SongDo
         {
             Title = "Song one",
             Isrc = "1111",
+            Album = album,
             LinkinpediaUrl = "https://lplive.net"
         };
         var song2 = new SongDo
         {
             Title = "Song two",
             Isrc = "2222",
+            Album = album,
             LinkinpediaUrl = "https://lplive.net"
         };
         var songVariant = new SongVariantDo
@@ -327,19 +330,79 @@ public class SqlSongRepositoryTest : SetlistsDbIntegrationTestsBase
             IsWorldPremiere = false,
             IsLivePremiere = false
         };
+        var recording = new SetlistEntryDo
+        {
+            Id = Guid.NewGuid().ToString(), Setlist = setlist1, SongNumber = 3,
+            PlayedSong = song1, IsPlayedFromRecording = true
+        };
+        var recordingOnly = new SetlistEntryDo
+        {
+            Id = Guid.NewGuid().ToString(), Setlist = setlist2, SongNumber = 2,
+            PlayedSong = song3, IsPlayedFromRecording = true
+        };
+        var variantRecording = new SetlistEntryDo
+        {
+            Id = Guid.NewGuid().ToString(), Setlist = setlist2, SongNumber = 3,
+            PlayedSongVariant = songVariant, IsPlayedFromRecording = true
+        };
+        var directSong = new SetlistEntryDo
+        {
+            Id = Guid.NewGuid().ToString(), Setlist = setlist1, SongNumber = 4,
+            PlayedSong = song2, IsPlayedFromRecording = false
+        };
 
         entriesRepo.Add(entry1);
         entriesRepo.Add(entry2);
         entriesRepo.Add(entry3);
         entriesRepo.Add(entry4);
+        entriesRepo.Add(recording);
+        entriesRepo.Add(recordingOnly);
+        entriesRepo.Add(variantRecording);
+        entriesRepo.Add(directSong);
         await entriesRepo.SaveChangesAsync();
+        DbContext.ChangeTracker.Clear();
 
         var statistics = await repo.GetSongsPlayedAtConcertsAsync([concertId1, concertId2]);
 
         Assert.Equal(2, statistics.Count);
-        Assert.Equal(2u, statistics[song1]);
-        Assert.Equal(1u, statistics[song2]);
+        Assert.Equal(2u, statistics.Single(kv => kv.Key.Id == song1.Id).Value);
+        Assert.Equal(2u, statistics.Single(kv => kv.Key.Id == song2.Id).Value);
+        Assert.All(statistics, kv => Assert.Equal("Album", kv.Key.Album?.Title));
         Assert.DoesNotContain(statistics, kv => kv.Key.Id == song3.Id);
+
+        var emptyConcertId = Guid.NewGuid().ToString();
+        var missingConcertId = Guid.NewGuid().ToString();
+        var emptySetlist = new SetlistDo
+        {
+            ConcertId = emptyConcertId, ConcertTitle = "Empty", ConcertType = "Linkin Park",
+            ConcertDate = DateTime.Today
+        };
+        var secondSetlist = new SetlistDo
+        {
+            ConcertId = concertId1, ConcertTitle = "Soundcheck", ConcertType = "Linkin Park",
+            ConcertDate = DateTime.Today
+        };
+        setlistRepo.Add(emptySetlist);
+        setlistRepo.Add(secondSetlist);
+        await setlistRepo.SaveChangesAsync();
+        entriesRepo.Add(new SetlistEntryDo
+        {
+            Id = Guid.NewGuid().ToString(), Setlist = secondSetlist, SongNumber = 1,
+            PlayedSongId = song1.Id
+        });
+        await entriesRepo.SaveChangesAsync();
+        DbContext.ChangeTracker.Clear();
+
+        var data = await repo.GetSongPlaysByConcertAsync([concertId1, concertId1, concertId2, emptyConcertId, missingConcertId]);
+        Assert.Equal(3, data.ConcertIdsWithSetlists.Count);
+        Assert.Contains(emptyConcertId, data.ConcertIdsWithSetlists);
+        Assert.DoesNotContain(missingConcertId, data.ConcertIdsWithSetlists);
+        Assert.Equal(3, data.SongPlays.Count);
+        Assert.Equal(3u, Assert.Single(data.SongPlays, p => p.Song.Id == song1.Id && p.ConcertId == concertId1).PlayCount);
+        Assert.Equal(1u, Assert.Single(data.SongPlays, p => p.Song.Id == song2.Id && p.ConcertId == concertId1).PlayCount);
+        Assert.Equal(1u, Assert.Single(data.SongPlays, p => p.Song.Id == song2.Id && p.ConcertId == concertId2).PlayCount);
+        Assert.All(data.SongPlays, p => Assert.Equal("Album", p.Song.Album?.Title));
+        Assert.DoesNotContain(data.SongPlays, p => p.Song.Id == song3.Id || p.ConcertId == otherConcertId);
     }
 
     [Fact]
@@ -360,5 +423,18 @@ public class SqlSongRepositoryTest : SetlistsDbIntegrationTestsBase
         var statistics = await repo.GetSongsPlayedAtConcertsAsync(new[] { Guid.NewGuid().ToString() });
 
         Assert.Empty(statistics);
+    }
+
+    [Fact]
+    public async Task GetSongPlaysByConcertAsync_EmptyAndCancelled()
+    {
+        var repo = new SqlSongRepository(DbContext);
+        var empty = await repo.GetSongPlaysByConcertAsync([]);
+        Assert.Empty(empty.ConcertIdsWithSetlists);
+        Assert.Empty(empty.SongPlays);
+
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => repo.GetSongPlaysByConcertAsync([], cancellation.Token));
     }
 }

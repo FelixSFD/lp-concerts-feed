@@ -1,7 +1,12 @@
 using Common.Contracts.Generated.Models;
+using Common.Utils.Cache;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using Server.Api.Auth;
+using Server.Api.Cache;
 using Service.Tours;
+using Service.Tours.DataStructure.Stats;
+using Service.Tours.Exceptions;
 
 namespace Server.Api.Controllers;
 
@@ -12,7 +17,7 @@ namespace Server.Api.Controllers;
 /// <param name="logger"></param>
 [ApiController]
 [Route("v3/[controller]")]
-public class ToursController(TourService tourService, ILogger<ToursController> logger) : ControllerBase
+public class ToursController(TourService tourService, StatisticsService statisticsService, ILogger<ToursController> logger) : ControllerBase
 {
     /// <summary>
     /// Creates a new tour
@@ -53,6 +58,60 @@ public class ToursController(TourService tourService, ILogger<ToursController> l
     {
         var tour = await tourService.GetTourByIdAsync(tourId);
         return Ok(tour.ToDto());
+    }
+
+    /// <summary>
+    /// Returns statistics about a tour. If <paramref name="userId"/> is provided, additional personalized statistics will be included in the response.
+    /// </summary>
+    /// <param name="tourId">ID of the tour</param>
+    /// <param name="userId">(optional) ID of the user</param>
+    /// <param name="rarityThreshold">Optional inclusive rarity threshold between 0 and 1.</param>
+    /// <param name="cancellationToken">Token to cancel the operation.</param>
+    /// <returns></returns>
+    [HttpGet("{tourId}/stats")]
+    [OutputCache(Duration = CacheExpiration.Maximum, Tags = [CacheTags.AlbumsAll, CacheTags.SongsAll, CacheTags.ConcertsAll, CacheTags.ConcertBookmarksAll, CacheTags.SetlistsAll])]
+    public async Task<ActionResult<TourStatsResponseDto>> GetTourStatsAsync([FromRoute] string tourId,
+        [FromQuery] string? userId = null, [FromQuery] decimal? rarityThreshold = null, CancellationToken cancellationToken = default)
+    {
+        if (rarityThreshold is < 0 or > 1)
+            return BadRequest(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "rarityThreshold must be between 0 and 1." });
+        if (userId is not null && string.IsNullOrWhiteSpace(userId))
+            return BadRequest(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "userId must not be empty." });
+
+        // fetch the tour information to ensure it exists
+        var tour = await tourService.GetTourByIdAsync(tourId) ?? throw new TourNotFoundException(tourId);
+        
+        // Scope to load stats for the tour (not personalized)
+        var tourScope = new StatsScope(tourId: tour.Id);
+        var (tourConcertStats, tourSongStats) = await statisticsService.GetConcertAndSongStatsAsync(tourScope, cancellationToken);
+        var tourSongRarity = await statisticsService.GetSongRarityStatsAsync(tourScope, new StatsScope(), rarityThreshold, cancellationToken);
+        var tourSongRarityDict = tourSongRarity.Songs.ToDictionary(s => s.SongId, s => s);
+        
+        PersonalizedTourStatsDto? personalizedStatsDto = null;
+        if (userId is not null)
+        {
+            // Scope to load stats for the tour and user (personalized)
+            var personalizedScope = new StatsScope(tourId: tour.Id, userId: userId);
+            var (personalizedTourConcertStats, personalizedTourSongStats) = await statisticsService.GetConcertAndSongStatsAsync(personalizedScope, cancellationToken);
+            var personalizedSongRarity = await statisticsService.GetSongRarityStatsAsync(personalizedScope, tourScope, rarityThreshold, cancellationToken);
+            var personalizedSongRarityDict = personalizedSongRarity.Songs.ToDictionary(s => s.SongId, s => s);
+            personalizedStatsDto = new PersonalizedTourStatsDto
+            {
+                Songs = [.. personalizedTourSongStats.Select(song => song.ToDtoWithRarity(personalizedSongRarityDict.GetValueOrDefault(song.SongId)))],
+                Concerts = personalizedTourConcertStats.ToDto(),
+            };
+        }
+        
+        // build the response DTO
+        var responseDto = new TourStatsResponseDto
+        {
+            Tour = tour.ToDto(),
+            Concerts = tourConcertStats.ToDto(),
+            Songs = [.. tourSongStats.Select(song => song.ToDtoWithRarity(tourSongRarityDict.GetValueOrDefault(song.SongId)))],
+            Personalized = personalizedStatsDto,
+        };
+        
+        return Ok(responseDto);
     }
     
     /// <summary>

@@ -6,6 +6,26 @@
   }
 </ng-template>
 
+<p-dialog [(visible)]="showShareImageDialog" [modal]="true" header="Share your statistics" [dismissableMask]="true" [closeOnEscape]="true">
+  <div class="flex flex-col gap-4 justify-content-center">
+    @if (shareImageUrl()) {
+      <img [src]="shareImageUrl()!" alt="Share image" />
+    } @else {
+      <div>
+        <p-progress-spinner></p-progress-spinner>
+        <p>Preparing image...</p>
+      </div>
+    }
+  </div>
+  <ng-template #footer>
+    <div class="flex gap-2 justify-content-between">
+      <button type="button" pButton severity="primary" (click)="onShareImageClicked()"><i class="pi pi-link"></i> Share</button>
+      <button type="button" pButton severity="primary" (click)="onCopyImageClicked()"><i class="pi pi-copy"></i> Copy</button>
+      <button type="button" pButton severity="secondary" variant="outlined" (click)="showShareImageDialog.set(false)">Close</button>
+    </div>
+  </ng-template>
+</p-dialog>
+
 @if (resolverError()) {
   <p-message severity="error" icon="pi pi-exclamation-triangle">
     This user profile does not exist.
@@ -43,7 +63,7 @@
     }
 
     @if (songStats()) {
-      <p>Seen <b>{{ songStats()?.numberOfSongs }} different songs</b> live</p>
+      <p>Seen <b>{{ songStats()?.numberOfSongs }} different songs</b> live. @if (rareSongCount() > 0) { <b>{{ rareSongCount() }}</b> of them were <b>rare</b>! }</p>
     } @else if (isLoadingSongStats()) {
       <p-skeleton width="50%" />
     }
@@ -98,6 +118,12 @@
                                 {{ item.playCount }} {{ item.playCount == 1 ? "time" : "times" }}
                               </div>
                             </div>
+
+                            @if (item.rarity.isRare) {
+                              <div class="flex sm:flex-row sm:items-center pl-2 gap-4 align-items-center justify-content-end">
+                                <p-tag value="Rare!" severity="warn" [pTooltip]="item.songTitle + ' was only played at ' + item.rarity.referenceConcertCount + ' concerts!'" />
+                              </div>
+                            }
                           </div>
                         }
                       </div>

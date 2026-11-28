@@ -3,9 +3,9 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   ConcertDetailsShortDto,
   ProblemDetailsDto,
-  PublicUserDto,
+  PublicUserDto, SongStatsWithRarityDto,
   UserConcertStatsResponseDto,
-  UserSongStatsResponseDto, UserSongStatsResponseSongsInnerDto
+  UserSongStatsResponseDto
 } from '../../../../modules/lpshows-api/v3';
 import Artwork = MusicKit.Artwork;
 import { Card } from 'primeng/card';
@@ -18,7 +18,7 @@ import { Button, ButtonDirective, ButtonIcon, ButtonLabel } from 'primeng/button
 import { DataView } from 'primeng/dataview';
 import { AppleMusicArtworkComponent } from '../../music/apple-music-artwork/apple-music-artwork.component';
 import { AppleMusicService } from '../../../../services/music/apple-music.service';
-import { NgTemplateOutlet } from '@angular/common';
+import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import {
   ScrollArea,
   ScrollAreaContent,
@@ -31,6 +31,9 @@ import { Tooltip } from 'primeng/tooltip';
 import { AuthService } from '../../../../auth/auth.service';
 import { MatomoTracker } from 'ngx-matomo-client';
 import { Skeleton } from 'primeng/skeleton';
+import { Dialog } from 'primeng/dialog';
+import { ProgressSpinner } from 'primeng/progressspinner';
+import { MessageService } from 'primeng/api';
 
 @Component({
   imports: [
@@ -51,8 +54,9 @@ import { Skeleton } from 'primeng/skeleton';
     ScrollAreaHandle,
     Tag,
     Tooltip,
-    Button,
     Skeleton,
+    Dialog,
+    ProgressSpinner,
   ],
   selector: 'app-user-profile-page',
   styleUrl: './user-profile-page.component.css',
@@ -65,22 +69,29 @@ export class UserProfilePageComponent {
   private readonly authService = inject(AuthService);
   private readonly appleMusicService = inject(AppleMusicService);
   private readonly tracker = inject(MatomoTracker);
+  private readonly messageService = inject(MessageService);
 
   protected username = signal<string>("");
   protected isOwnProfile = signal<boolean>(false);
   protected resolverError = signal<ProblemDetailsDto | null>(null);
 
   protected songStats = signal<UserSongStatsResponseDto | null>(null);
+  protected rareSongCount = signal<number>(0);
   protected concertStats = signal<UserConcertStatsResponseDto | null>(null);
 
   protected concertPins = signal<ConcertMapPin[]>([]);
 
   protected showShareButton = signal<boolean>(false);
+  protected showShareImageDialog = signal<boolean>(false);
+  protected shareImageUrl = signal<string | null>(null);
 
   protected isLoadingConcertStats = signal<boolean>(false);
   protected isLoadingSongStats = signal<boolean>(false);
 
   protected isSharing = signal<boolean>(false);
+
+  // The file object that will be used for sharing inside the dialog
+  private shareImageFile: File | null = null;
 
   // map that stores the artwork for an Apple Music Song ID
   songArtworks$ = signal<Map<string, Artwork>>(new Map<string, Artwork>());
@@ -103,10 +114,10 @@ export class UserProfilePageComponent {
     this.isOwnProfile.set(currentUserId == currentProfilePageId);
   });
 
-  /*private songStatsUpdatedEffect = effect(() => {
-    this.loadThumbnails(this.songStats()?.songs ?? []).then();
+  private songStatsUpdatedEffect = effect(() => {
     console.debug("Song stats updated");
-  });*/
+    this.rareSongCount.set((this.songStats()?.songs ?? []).filter(s => s.rarity?.isRare).length);
+  });
 
   private isLoadingThumbnails: boolean = false;
 
@@ -132,22 +143,66 @@ export class UserProfilePageComponent {
   async onShareStatsClicked() {
     console.debug("Share stats clicked");
     this.isSharing.set(true);
+    this.showShareImageDialog.set(true);
+
     try {
       let response = await this.userStatsService.getUserConcertStatsSharePic(this.user()?.id!);
       console.debug("response:", response);
-      let shareData = {
-        files: [response],
-      };
-      if (navigator.share) {
-        await navigator.share(shareData);
-        this.tracker.trackEvent('share', 'user_stats', this.user()?.username);
-      } else {
-        console.warn("navigator.canShare() returned false");
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        this.shareImageUrl.set(e.target?.result as string);
+        this.shareImageFile = response;
       }
+      reader.readAsDataURL(new Blob([await response.bytes()]));
     } catch (e) {
       console.error("Failed to share profile stats:", e);
     } finally {
       this.isSharing.set(false);
+    }
+  }
+
+  async onShareImageClicked() {
+    if (this.shareImageFile == null) {
+      console.warn("shareImageFile not found");
+      this.messageService.add({severity: 'error', summary: 'Failed to share image', detail: "Image to share not found"});
+      return;
+    }
+
+    let shareData = {
+      files: [this.shareImageFile],
+    };
+
+    if (navigator.share) {
+      await navigator.share(shareData);
+      this.tracker.trackEvent('share', 'user_stats', this.user()?.username);
+    } else {
+      console.warn("navigator.canShare() returned false");
+      this.messageService.add({severity: 'error', detail: 'Failed to share image'});
+    }
+  }
+
+  async onCopyImageClicked() {
+    if (this.shareImageFile == null) {
+      console.warn("shareImageFile not found");
+      this.messageService.add({severity: 'error', summary: 'Failed to copy image', detail: "Image to copy not found"});
+      return;
+    }
+
+    if (navigator.clipboard) {
+      // copy file to clipboard
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            [this.shareImageFile.type]: this.shareImageFile
+          })
+        ]);
+        console.debug("Copied image to clipboard");
+        this.messageService.add({severity: 'success', detail:'Image copied to clipboard'});
+      } catch (e) {
+        console.error("Failed to copy image to clipboard:", e);
+        this.messageService.add({severity: 'error', detail: 'Failed to copy image to clipboard'});
+      }
     }
   }
 
@@ -196,7 +251,7 @@ export class UserProfilePageComponent {
     }
   }
 
-  private async loadThumbnails(songs: UserSongStatsResponseSongsInnerDto[]) {
+  private async loadThumbnails(songs: SongStatsWithRarityDto[]) {
     if (this.isLoadingThumbnails) {
       return;
     }
