@@ -4692,26 +4692,33 @@ components:
           default: true
         concertRemindersStatus:
           type: array
-          nullable: true
-          description: Bookmark statuses for which reminders are sent; defaults to all statuses. Empty or null items are ignored.
+          description: minimum Status of the concerts for which the user wants to receive reminders
           items:
             type: string
-            nullable: true
-            pattern: '^(None|Bookmarked|Attending|)$'
+            enum:
+              - None
+              - Bookmarked
+              - Attending
+            default: None
+            nullable: false
         receiveMainStageTimeUpdates:
           type: boolean
           default: true
         mainStageTimeUpdatesStatus:
           type: array
-          nullable: true
-          description: Bookmark statuses for which stage-time updates are sent; defaults to all statuses. Empty or null items are ignored.
+          description: minimum Status of the concerts for which the user wants to receive updates of the stage time
           items:
             type: string
-            nullable: true
-            pattern: '^(None|Bookmarked|Attending|)$'
+            enum:
+              - None
+              - Bookmarked
+              - Attending
+            default: None
+            nullable: false
         receiveSetlistSongPremiereAlerts:
           type: boolean
           default: true
+          
     AddTourLegRequest:
       required:
         - id
