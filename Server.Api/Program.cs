@@ -5,6 +5,7 @@ using Amazon.DynamoDBv2.DataModel;
 using Amazon.S3;
 using Amazon.SimpleNotificationService;
 using AppleDeveloperToken;
+using Common.Contracts.Generated.Models;
 using Common.Database;
 using Common.Jobs;
 using Common.Server.ClientIp;
@@ -405,6 +406,8 @@ builder.Services.AddControllers(options =>
     })
     .AddJsonOptions(options =>
     {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<RegisterPushEndpointRequestDto.ConcertRemindersStatusEnum>(allowIntegerValues: false));
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<RegisterPushEndpointRequestDto.MainStageTimeUpdatesStatusEnum>(allowIntegerValues: false));
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 

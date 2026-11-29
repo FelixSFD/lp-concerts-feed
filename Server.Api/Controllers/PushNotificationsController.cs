@@ -1,5 +1,4 @@
 using Common.Contracts.Generated.Models;
-using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Mvc;
 using Server.Api.Services;
 
@@ -8,7 +7,6 @@ namespace Server.Api.Controllers;
 /// <summary>Manages device registrations for push notifications.</summary>
 [ApiController]
 [Route("v3/notifications/push")]
-[HttpLogging(HttpLoggingFields.None)]
 public class PushNotificationsController(PushEndpointService service) : ControllerBase
 {
     /// <summary>Registers or updates a device for push notifications.</summary>
@@ -30,7 +28,7 @@ public class PushNotificationsController(PushEndpointService service) : Controll
         return NoContent();
     }
 
-    private static bool ValidStatuses(IEnumerable<string?>? statuses) => statuses == null || statuses.All(status =>
-        string.IsNullOrEmpty(status) || status is "None" or "Bookmarked" or "Attending");
+    private static bool ValidStatuses<T>(IEnumerable<T>? statuses) where T : struct, Enum =>
+        statuses == null || statuses.All(Enum.IsDefined);
 }
 

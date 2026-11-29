@@ -3,7 +3,10 @@ using Amazon.DynamoDBv2.DataModel;
 using Amazon.SimpleNotificationService;
 using Amazon.SimpleNotificationService.Model;
 using Common.Contracts.Generated.Models;
+using LPCalendar.DataStructure;
 using LPCalendar.DataStructure.Entities;
+using ReminderStatus = Common.Contracts.Generated.Models.RegisterPushEndpointRequestDto.ConcertRemindersStatusEnum;
+using StageStatus = Common.Contracts.Generated.Models.RegisterPushEndpointRequestDto.MainStageTimeUpdatesStatusEnum;
 
 namespace Server.Api.Services;
 
@@ -38,9 +41,21 @@ public class PushEndpointService(
             ReceiveSetlistSongPremiereAlerts = request.ReceiveSetlistSongPremiereAlerts.GetValueOrDefault(true)
         };
         if (request.ConcertRemindersStatus != null)
-            endpoint.ConcertRemindersStatusStrings = request.ConcertRemindersStatus.Where(s => !string.IsNullOrEmpty(s)).Select(s => s!).ToArray();
+            endpoint.ConcertRemindersStatus = request.ConcertRemindersStatus.Select(status => status switch
+            {
+                ReminderStatus.None => ConcertBookmark.BookmarkStatus.None,
+                ReminderStatus.Bookmarked => ConcertBookmark.BookmarkStatus.Bookmarked,
+                ReminderStatus.Attending => ConcertBookmark.BookmarkStatus.Attending,
+                _ => throw new ArgumentOutOfRangeException(nameof(request), status, "Invalid concert reminder status.")
+            }).ToArray();
         if (request.MainStageTimeUpdatesStatus != null)
-            endpoint.MainStageTimeUpdatesStatusStrings = request.MainStageTimeUpdatesStatus.Where(s => !string.IsNullOrEmpty(s)).Select(s => s!).ToArray();
+            endpoint.MainStageTimeUpdatesStatus = request.MainStageTimeUpdatesStatus.Select(status => status switch
+            {
+                StageStatus.None => ConcertBookmark.BookmarkStatus.None,
+                StageStatus.Bookmarked => ConcertBookmark.BookmarkStatus.Bookmarked,
+                StageStatus.Attending => ConcertBookmark.BookmarkStatus.Attending,
+                _ => throw new ArgumentOutOfRangeException(nameof(request), status, "Invalid stage time update status.")
+            }).ToArray();
 
         await dynamoDb.SaveAsync(endpoint, new SaveConfig { OverrideTableName = tableName }, cancellationToken);
 
