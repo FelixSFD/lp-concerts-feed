@@ -7,6 +7,23 @@ servers:
   - url: /
   - url: http://localhost:5133
 paths:
+  /v3/notifications/push:
+    put:
+      tags: [PushNotifications]
+      operationId: RegisterPushEndpoint
+      summary: Register or update a device for push notifications
+      description: No authentication is required. The supplied user ID is not verified. Re-registering a device removes its previous user associations.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterPushEndpointRequest'
+      responses:
+        '204':
+          description: Device registered successfully
+        '400':
+          description: Invalid request or notification preferences
   /v3/CalendarSubscriptions:
     post:
       tags: [CalendarSubscriptions]
@@ -4658,6 +4675,43 @@ components:
         type: string
   
   schemas:
+    RegisterPushEndpointRequest:
+      type: object
+      required: [deviceToken]
+      properties:
+        userId:
+          type: string
+          nullable: true
+          description: User ID, or null for an anonymous device.
+        deviceToken:
+          type: string
+          minLength: 1
+          description: Device token issued by Apple.
+        receiveConcertReminders:
+          type: boolean
+          default: true
+        concertRemindersStatus:
+          type: array
+          nullable: true
+          description: Bookmark statuses for which reminders are sent; defaults to all statuses. Empty or null items are ignored.
+          items:
+            type: string
+            nullable: true
+            pattern: '^(None|Bookmarked|Attending|)$'
+        receiveMainStageTimeUpdates:
+          type: boolean
+          default: true
+        mainStageTimeUpdatesStatus:
+          type: array
+          nullable: true
+          description: Bookmark statuses for which stage-time updates are sent; defaults to all statuses. Empty or null items are ignored.
+          items:
+            type: string
+            nullable: true
+            pattern: '^(None|Bookmarked|Attending|)$'
+        receiveSetlistSongPremiereAlerts:
+          type: boolean
+          default: true
     AddTourLegRequest:
       required:
         - id

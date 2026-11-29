@@ -1,6 +1,9 @@
 using System.Configuration;
 using System.Text.Json.Serialization;
+using Amazon.DynamoDBv2;
+using Amazon.DynamoDBv2.DataModel;
 using Amazon.S3;
+using Amazon.SimpleNotificationService;
 using AppleDeveloperToken;
 using Common.Database;
 using Common.Jobs;
@@ -15,6 +18,7 @@ using Database.Tours;
 using Database.Tours.Repositories;
 using Database.Users;
 using Database.Users.Repositories;
+using LPCalendar.DataStructure.Converters;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpLogging;
@@ -36,6 +40,7 @@ using Server.Api.Config;
 using Server.Api.ExceptionHandling;
 using Server.Api.HealthChecks;
 using Server.Api.RateLimiting;
+using Server.Api.Services;
 using Service.Setlists;
 using Service.Calendar;
 using Service.SharePics;
@@ -308,6 +313,17 @@ builder.Services.AddCalendarGeneration((services, opt) =>
 });
 builder.Services.AddScoped<CalendarSubscriptionGenerationCoordinator>();
 builder.Services.AddAWSService<IAmazonS3>();
+builder.Services.AddAWSService<IAmazonDynamoDB>();
+builder.Services.AddAWSService<IAmazonSimpleNotificationService>();
+builder.Services.AddSingleton<IDynamoDBContext>(services =>
+{
+    var context = new DynamoDBContextBuilder()
+        .WithDynamoDBClient(services.GetRequiredService<IAmazonDynamoDB>)
+        .Build();
+    context.RegisterCustomConverters();
+    return context;
+});
+builder.Services.AddScoped<PushEndpointService>();
 builder.Services.AddSharePicService(
     builder.Configuration.GetValue<string>("SharePics:Gotenberg:BaseUrl") ?? throw new ConfigurationErrorsException("SharePics:GotenbergBaseUrl is missing!"),
     builder.Configuration.GetValue<string>("SharePics:TemplateBaseDir") ?? throw new ConfigurationErrorsException("SharePics:Templates:BaseDir is missing!")
