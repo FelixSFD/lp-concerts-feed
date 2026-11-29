@@ -5,10 +5,11 @@ using Amazon.SimpleNotificationService.Model;
 using Common.Contracts.Generated.Models;
 using LPCalendar.DataStructure;
 using LPCalendar.DataStructure.Entities;
+using Microsoft.Extensions.Configuration;
 using ReminderStatus = Common.Contracts.Generated.Models.RegisterPushEndpointRequestDto.ConcertRemindersStatusEnum;
 using StageStatus = Common.Contracts.Generated.Models.RegisterPushEndpointRequestDto.MainStageTimeUpdatesStatusEnum;
 
-namespace Server.Api.Services;
+namespace Service.PushNotifications;
 
 /// <summary>Registers SNS endpoints and maintains their DynamoDB user associations.</summary>
 public class PushEndpointService(
@@ -67,4 +68,5 @@ public class PushEndpointService(
             await dynamoDb.DeleteAsync(oldEndpoint, new DeleteConfig { OverrideTableName = tableName }, cancellationToken);
     }
 }
+
 

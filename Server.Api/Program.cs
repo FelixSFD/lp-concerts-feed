@@ -41,7 +41,7 @@ using Server.Api.Config;
 using Server.Api.ExceptionHandling;
 using Server.Api.HealthChecks;
 using Server.Api.RateLimiting;
-using Server.Api.Services;
+using Service.PushNotifications;
 using Service.Setlists;
 using Service.Calendar;
 using Service.SharePics;

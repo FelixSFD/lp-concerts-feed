@@ -1,6 +1,6 @@
 using Common.Contracts.Generated.Models;
 using Microsoft.AspNetCore.Mvc;
-using Server.Api.Services;
+using Service.PushNotifications;
 
 namespace Server.Api.Controllers;
 
