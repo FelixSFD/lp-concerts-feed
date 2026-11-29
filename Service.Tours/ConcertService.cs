@@ -7,6 +7,8 @@ using Database.Tours.Repositories;
 using LPCalendar.DataStructure;
 using LPCalendar.DataStructure.Tours;
 using Microsoft.Extensions.Logging;
+using Service.PushNotifications;
+using Service.PushNotifications.Notifications;
 using Service.Tours.DataStructure;
 using Service.Tours.Exceptions;
 
@@ -18,7 +20,12 @@ namespace Service.Tours;
 /// <param name="concertRepository"></param>
 /// <param name="concertTypeRepository"></param>
 /// <param name="logger"></param>
-public class ConcertService(IConcertRepository concertRepository, IConcertTypeRepository concertTypeRepository, IUserConcertBookmarkRepository userConcertBookmarkRepository, ILogger<ConcertService> logger)
+public class ConcertService(
+    IConcertRepository concertRepository,
+    IConcertTypeRepository concertTypeRepository,
+    IUserConcertBookmarkRepository userConcertBookmarkRepository,
+    IPushNotificationSender pushNotificationSender,
+    ILogger<ConcertService> logger)
 {
     #region Concert Types
     
@@ -107,11 +114,25 @@ public class ConcertService(IConcertRepository concertRepository, IConcertTypeRe
     {
         logger.LogDebug("Requested to update the concert with ID: {concertId}", concertId);
         var concert = await concertRepository.GetByPrimaryKeyWithoutReferencesAsync(concertId) ?? throw new ConcertNotFoundException(concertId);
+        var previousStageTime = concert.MainStageTime;
         concert.UpdateFromRequestBo(request);
         concertRepository.Update(concert);
         await concertRepository.SaveChangesAsync();
         logger.LogDebug("Successfully updated concert with ID: {concertId}", concert.Id);
         var concertDetails = await concertRepository.GetByPrimaryKeyAsync(concert.Id) ?? throw new ConcertNotFoundException(concert.Id);
+        
+        if (previousStageTime != concertDetails.MainStageTime && concertDetails.MainStageTime != null)
+        {
+            logger.LogInformation("Main stage time changed for concert {concertId}. Previous: {previousStageTime}, New: {newStageTime}", concert.Id, previousStageTime, concertDetails.MainStageTime);
+            var notification = new StageTimeConfirmedNotification
+            {
+                ConcertId = concert.Id,
+                MainStageTime = concertDetails.MainStageTime!.Value,
+                TimeZone = TimeZoneInfo.FindSystemTimeZoneById(concertDetails.Venue.TimeZone),
+            };
+            await pushNotificationSender.SendNotificationAsync(notification);
+        }
+        
         return concertDetails.ToBo();
     }
 
