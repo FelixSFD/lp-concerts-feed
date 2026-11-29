@@ -399,6 +399,13 @@ builder.Services
         };
     });
 
+// Register push notifications
+builder.Services.AddPushNotificationSender(opt =>
+{
+    opt.ApnsCertificatePath = builder.Configuration.GetValue<string>("PushNotifications:ApnsCertificatePath") ?? throw new ConfigurationErrorsException("PushNotifications:ApnsCertificatePath is missing!");
+    opt.ApnsCertificatePassword = builder.Configuration.GetValue<string>("PushNotifications:ApnsCertificatePassword");
+});
+
 // register API controllers
 builder.Services.AddControllers(options =>
     {

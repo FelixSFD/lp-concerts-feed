@@ -63,7 +63,7 @@ public static class PushNotificationSenderServiceRegistrationExtensions
         {
             var logger = provider.GetRequiredService<ILogger<PushNotificationSender>>();
             var apnsService = provider.GetRequiredService<IApnsService>();
-            var apnsCertificate = X509Certificate2.CreateFromEncryptedPemFile(options.ApnsCertificatePath, options.ApnsCertificatePassword ?? string.Empty);
+            var apnsCertificate = new X509Certificate2(options.ApnsCertificatePath, options.ApnsCertificatePassword);
             return new PushNotificationSender(apnsService, options, apnsCertificate, logger);
         });
         return services;
