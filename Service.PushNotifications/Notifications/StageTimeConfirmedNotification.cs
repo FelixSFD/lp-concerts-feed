@@ -1,3 +1,5 @@
+using dotAPNS;
+
 namespace Service.PushNotifications.Notifications;
 
 /// <summary>
@@ -11,6 +13,16 @@ public class StageTimeConfirmedNotification : BasePushNotification
     public required string ConcertId { get; set; }
 
     /// <summary>
+    /// Name of the city where the concert is taking place.
+    /// </summary>
+    public required string CityName { get; set; }
+    
+    /// <summary>
+    /// Name of the country where the concert is taking place.
+    /// </summary>
+    public required string CountryName { get; set; }
+
+    /// <summary>
     /// The confirmed main stage time for the concert.
     /// </summary>
     public required DateTime MainStageTime { get; set; }
@@ -20,9 +32,14 @@ public class StageTimeConfirmedNotification : BasePushNotification
     /// </summary>
     public required TimeZoneInfo TimeZone { get; set; }
     
-    internal override string GetApnsMessagePayload()
+    internal override ApplePush GetApnsMessagePayload()
     {
-        // Implement the payload generation logic here
-        return "{}";
+        return new ApplePush(ApplePushType.Alert)
+            .AddAlert($"Linkin Park in {CityName}",
+                $"Stage time for Linkin Park confirmed: {MainStageTime:HH:mm} ({TimeZone.Id})")
+            .AddCollapseId($"stage_time_confirmed_{ConcertId}")
+            .AddCustomProperty("thread-id", ConcertId, true)
+            .AddMutableContent()
+            .AddCategory("concertStartTimeConfirmed");
     }
 }

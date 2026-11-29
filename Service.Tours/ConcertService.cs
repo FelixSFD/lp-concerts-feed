@@ -128,9 +128,17 @@ public class ConcertService(
             {
                 ConcertId = concert.Id,
                 MainStageTime = concertDetails.MainStageTime!.Value,
+                CityName = concertDetails.Venue.City.Name,
+                CountryName = concertDetails.Venue.City.Country.Name,
                 TimeZone = TimeZoneInfo.FindSystemTimeZoneById(concertDetails.Venue.TimeZone),
             };
-            await pushNotificationSender.SendNotificationAsync(notification);
+            try
+            {
+                await pushNotificationSender.SendNotificationAsync(notification);
+            } catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to send stage time confirmed notification for concert {concertId}. The concert was saved anyway.", concert.Id);
+            }
         }
         
         return concertDetails.ToBo();

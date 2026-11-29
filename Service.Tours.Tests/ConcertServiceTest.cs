@@ -7,6 +7,7 @@ using LPCalendar.DataStructure;
 using LPCalendar.DataStructure.Tours;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using Service.PushNotifications;
 using Service.Tours.Exceptions;
 
 namespace Service.Tours.Tests;
@@ -24,7 +25,8 @@ public class ConcertServiceTest
         _concertRepository = Substitute.For<IConcertRepository>();
         _concertTypeRepository = Substitute.For<IConcertTypeRepository>();
         _userConcertBookmarkRepository = Substitute.For<IUserConcertBookmarkRepository>();
-        _service = new ConcertService(_concertRepository, _concertTypeRepository, _userConcertBookmarkRepository, logger);
+        var notificationSender = Substitute.For<IPushNotificationSender>();
+        _service = new ConcertService(_concertRepository, _concertTypeRepository, _userConcertBookmarkRepository, notificationSender, logger);
     }
 
     [Theory]
