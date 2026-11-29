@@ -17,6 +17,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Common.Contracts\Common.Contracts.csproj" />
+        <ProjectReference Include="..\Common.Telemetry\Common.Telemetry.csproj" />
         <ProjectReference Include="..\DataStructure\DataStructure.csproj" />
     </ItemGroup>
 
