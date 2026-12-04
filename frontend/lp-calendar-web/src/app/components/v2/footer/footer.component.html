@@ -1,8 +1,12 @@
 <footer class="app-footer">
   <div class="app-footer-photos" aria-hidden="true">
-    @for (photo of stripPhotos; track photo) {
-      <img src="photo-strip-2/{{ photo }}" alt="" loading="lazy" />
-    }
+    <div class="app-footer-photos-track">
+      @for (photo of stripPhotosLooped(); track $index) {
+        <span class="app-footer-photo">
+          <img src="photo-strip-2/{{ photo }}" alt="" loading="lazy" />
+        </span>
+      }
+    </div>
   </div>
 
   <div class="app-footer-inner app-frame">
