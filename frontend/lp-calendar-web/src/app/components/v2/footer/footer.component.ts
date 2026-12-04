@@ -1,8 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgOptimizedImage } from '@angular/common';
 import { DateTime } from 'luxon';
 import { environment } from '../../../../environments/environment';
+
+const PHOTO_STRIP_COPIES = 4;
 
 @Component({
   selector: 'app-footer',
@@ -14,8 +16,7 @@ export class FooterComponent {
   protected readonly currentYear = DateTime.now().year;
   protected readonly environment = environment;
 
-  /** Photos strip (public/photo-strip-2) */
-  protected readonly stripPhotos = [
+  protected readonly stripPhotos = signal<string[]>([
     'Linkin Park Paris JONDBARKER-1196.webp',
     'Linkin Park Paris JONDBARKER-300.webp',
     'Linkin Park Paris JONDBARKER-544.webp',
@@ -25,5 +26,9 @@ export class FooterComponent {
     'Shinoda Amsterdam JonDBarker00552.webp',
     'Shinoda Amsterdam JonDBarker00054.webp',
     'Linkin Park Paris JONDBARKER-402.webp',
-  ];
+  ]);
+
+  protected readonly stripPhotosLooped = computed<string[]>(() =>
+    Array.from({ length: PHOTO_STRIP_COPIES }).flatMap(() => this.stripPhotos()),
+  );
 }
