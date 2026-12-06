@@ -32,6 +32,9 @@ public class StageTimeConfirmedNotification : BasePushNotification
     /// </summary>
     public required TimeZoneInfo TimeZone { get; set; }
     
+    /// <inheritdoc/>
+    internal override string TypeName => nameof(StageTimeConfirmedNotification);
+    
     internal override ApplePush GetApnsMessagePayload()
     {
         return new ApplePush(ApplePushType.Alert)

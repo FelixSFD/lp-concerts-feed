@@ -13,4 +13,7 @@ public static partial class Log
     
     [LoggerMessage(LogLevel.Error, "Failed to send push notification of type {notificationType}. Reason: {reason}")]
     public static partial void FailedToSendPushNotification(ILogger logger, string notificationType, ApnsResponseReason reason);
+    
+    [LoggerMessage(LogLevel.Debug, "Notification of type {notificationType} sent to device with token-ID {deviceTokenId}")]
+    public static partial void NotificationSentToDevice(ILogger logger, string notificationType, string deviceTokenId);
 }

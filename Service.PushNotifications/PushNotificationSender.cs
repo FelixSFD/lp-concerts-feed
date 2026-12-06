@@ -21,6 +21,8 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
         CancellationToken cancellationToken = default)
     {
         using var activity = ActivitySource.StartActivity();
+        activity?.AddTag("notificationType", notification.TypeName);
+        activity?.AddTag("userId", userId ?? "all");
         
         cancellationToken.ThrowIfCancellationRequested();
         var filter = filters.SingleOrDefault(f => f.NotificationType == notification.GetType())
@@ -34,9 +36,12 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
                 continue;
 
             cancellationToken.ThrowIfCancellationRequested();
+            
             var apnsPayload = notification.GetApnsMessagePayload().AddToken(device.Token);
             Log.GeneratedApnsPayload(logger, apnsPayload.Category);
+            
             await SendApnsNotificationAsync(apnsPayload, cancellationToken);
+            Log.NotificationSentToDevice(logger, notification.TypeName, device.Id);
         }
     }
     
@@ -44,6 +49,10 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
     private async Task SendApnsNotificationAsync(ApplePush apnsPayload, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        
+        using var activity = ActivitySource.StartActivity();
+        activity?.AddTag("apnsCategory", apnsPayload.Category);
+        
         var response = await apnsService.SendPush(apnsPayload, apnsCertificate, true);
         if (response.IsSuccessful)
         {

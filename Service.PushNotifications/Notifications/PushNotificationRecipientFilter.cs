@@ -1,3 +1,4 @@
+using Common.Utils.Diagnostics;
 using Database.Users.DataObjects;
 
 namespace Service.PushNotifications.Notifications;
@@ -14,8 +15,22 @@ internal abstract class PushNotificationRecipientFilter<TNotification> : IPushNo
 {
     public Type NotificationType => typeof(TNotification);
 
-    public Task<bool> CanReceiveAsync(BasePushNotification notification, DeviceTokenDo device, CancellationToken cancellationToken) =>
-        CanReceiveAsync((TNotification)notification, device, cancellationToken);
+    /// <summary>
+    /// Determines whether the specified device can receive the given notification.
+    /// This method is called for each device that is a potential recipient of the notification.
+    /// </summary>
+    /// <param name="notification">The notification to be sent.</param>
+    /// <param name="device">The device that may receive the notification.</param>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains a boolean indicating whether the device can receive the notification.</returns>
+    public Task<bool> CanReceiveAsync(BasePushNotification notification, DeviceTokenDo device, CancellationToken cancellationToken)
+    {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.AddTag("notificationType", notification.TypeName);
+        activity?.AddTag("deviceTokenId", device.Id);
+        
+        return CanReceiveAsync((TNotification)notification, device, cancellationToken);
+    }
 
     protected abstract Task<bool> CanReceiveAsync(TNotification notification, DeviceTokenDo device, CancellationToken cancellationToken);
 }
