@@ -140,16 +140,20 @@ public class SqlDeviceTokenRepositoryTests : UsersDbIntegrationTestsBase
         Assert.Equal(1, await DbContext.DeviceTokens.CountAsync());
     }
 
-    /// <summary>Token and platform identity is case-sensitive and includes trailing spaces.</summary>
+    /// <summary>Tokens compare exactly, while platform identity follows the database's case-insensitive collation.</summary>
     [Fact]
-    public async Task Register_UsesExactPlatformAndToken()
+    public async Task Register_UsesExactTokenAndCaseInsensitivePlatform()
     {
         var repository = new SqlDeviceTokenRepository(DbContext);
         foreach (var (platform, token) in new[] { ("iOS", "abc"), ("iOS", "ABC"), ("iOS", "abc "), ("ios", "abc") })
             await RegisterAsync(repository, new DeviceTokenDo { Token = token, Platform = platform });
         var longToken = new string('é', DeviceTokenDo.DeviceTokenMaxLength);
         await RegisterAsync(repository, new DeviceTokenDo { Token = longToken, Platform = "iOS" });
-        Assert.Equal(5, await DbContext.DeviceTokens.CountAsync());
+        var devices = await DbContext.DeviceTokens.AsNoTracking().ToArrayAsync();
+        Assert.Equal(4, devices.Length);
+        Assert.Contains(devices, d => d.Platform == "iOS" && d.Token == "abc");
+        Assert.Contains(devices, d => d.Platform == "iOS" && d.Token == "ABC");
+        Assert.Contains(devices, d => d.Platform == "iOS" && d.Token == "abc ");
         Assert.Equal(longToken, (await DbContext.DeviceTokens.AsNoTracking().SingleAsync(d => d.Token == longToken)).Token);
     }
 
