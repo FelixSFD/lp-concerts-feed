@@ -395,7 +395,7 @@ public class ConcertServiceTest
 
         await _service.UpdateConcertAsync(concert.Id, request);
 
-        _notificationQueue.Received(shouldQueue ? 1 : 0).TryEnqueue(
+        _notificationQueue.Received(shouldQueue ? 2 : 1).TryEnqueue(
             Arg.Any<BasePushNotification>(), Arg.Any<string?>());
         _notificationQueue.Received(shouldQueue ? 1 : 0).TryEnqueue(
             Arg.Is<StageTimeConfirmedNotification>(n => n.ConcertId == concert.Id &&
