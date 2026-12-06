@@ -31,4 +31,10 @@ public static partial class Log
     
     [LoggerMessage(11004, LogLevel.Debug, "Finished processing of queued push notification of type {notificationType}")]
     public static partial void ProcessingQueuedNotificationOfTypeSuccess(ILogger logger, string notificationType);
+    
+    [LoggerMessage(11005, LogLevel.Debug, "Failed to send notification of type {notificationType} to device with token-ID {deviceTokenId}")]
+    public static partial void FailedToSendNotificationToDevice(ILogger logger, string notificationType, string deviceTokenId, Exception exception);
+    
+    [LoggerMessage(11006, LogLevel.Warning, "Failed to send notification of type {notificationType} to device with token-ID {deviceTokenId} because the token is expired.")]
+    public static partial void FailedToSendNotificationToDeviceExpiredToken(ILogger logger, string notificationType, string deviceTokenId, Exception exception);
 }

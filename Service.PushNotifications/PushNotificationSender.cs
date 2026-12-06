@@ -7,6 +7,7 @@ using dotAPNS;
 using dotAPNS.AspNetCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Service.PushNotifications.Exceptions;
 using Service.PushNotifications.Notifications;
 
 namespace Service.PushNotifications;
@@ -39,9 +40,15 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
             
             var apnsPayload = notification.GetApnsMessagePayload().AddToken(device.Token);
             Log.GeneratedApnsPayload(logger, apnsPayload.Category);
-            
-            await SendApnsNotificationAsync(apnsPayload, cancellationToken);
-            Log.NotificationSentToDevice(logger, notification.TypeName, device.Id);
+
+            try
+            {
+                await SendApnsNotificationAsync(apnsPayload, cancellationToken);
+                Log.NotificationSentToDevice(logger, notification.TypeName, device.Id);
+            } catch (Exception ex)
+            {
+                Log.FailedToSendNotificationToDevice(logger, notification.TypeName, device.Id, ex);
+            }
         }
     }
     
@@ -61,6 +68,13 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
         else
         {
             Log.FailedToSendPushNotification(logger, apnsPayload.Category, response.Reason);
+
+            throw response.Reason switch
+            {
+                ApnsResponseReason.ExpiredToken => new DeviceTokenExpiredException(apnsPayload.Token),
+                _ => new PushNotificationSenderException(
+                    $"Failed to send push notification. APNS response: {response.Reason} - {response.ReasonString}")
+            };
         }
     }
 }
