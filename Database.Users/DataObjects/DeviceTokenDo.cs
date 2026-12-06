@@ -34,7 +34,7 @@ public class DeviceTokenDo : BaseDo, ITimestampedDataObject
     public const int DeviceTokenMaxLength = 512;
     
     /// <summary>The platform used for APNs registrations.</summary>
-    public const string PlatformApple = "iOS";
+    public const string PlatformApple = "Apple";
 
     /// <summary>Stable identifier of the registration.</summary>
     [Key, MaxLength(36)]

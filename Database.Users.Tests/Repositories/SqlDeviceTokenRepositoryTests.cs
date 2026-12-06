@@ -15,8 +15,8 @@ public class SqlDeviceTokenRepositoryTests : UsersDbIntegrationTestsBase
     {
         var used = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
         var repository = new SqlDeviceTokenRepository(DbContext);
-        await RegisterAsync(repository, new DeviceTokenDo { Token = "abc", Platform = "iOS" });
-        await RegisterAsync(repository, new DeviceTokenDo { Token = "abc", Platform = "iOS" });
+        await RegisterAsync(repository, new DeviceTokenDo { Token = "abc", Platform = "Apple" });
+        await RegisterAsync(repository, new DeviceTokenDo { Token = "abc", Platform = "Apple" });
         DbContext.ChangeTracker.Clear();
         var first = await DbContext.DeviceTokens.SingleAsync();
         Assert.Null(first.UserId);
@@ -29,7 +29,7 @@ public class SqlDeviceTokenRepositoryTests : UsersDbIntegrationTestsBase
 
         await RegisterAsync(repository, new DeviceTokenDo
         {
-            Token = "abc", Platform = "iOS", UserId = "owner", ReceiveConcertReminders = false,
+            Token = "abc", Platform = "Apple", UserId = "owner", ReceiveConcertReminders = false,
             ConcertRemindersStatus = NotificationBookmarkStatuses.Empty,
             MainStageTimeUpdatesStatus = NotificationBookmarkStatuses.Attending
         });
@@ -43,7 +43,7 @@ public class SqlDeviceTokenRepositoryTests : UsersDbIntegrationTestsBase
         Assert.Equal(NotificationBookmarkStatuses.Empty, updated.ConcertRemindersStatus);
         Assert.Equal(NotificationBookmarkStatuses.Attending, updated.MainStageTimeUpdatesStatus);
 
-        await RegisterAsync(repository, new DeviceTokenDo { Token = "abc", Platform = "iOS", UserId = null });
+        await RegisterAsync(repository, new DeviceTokenDo { Token = "abc", Platform = "Apple", UserId = null });
         Assert.Null((await DbContext.DeviceTokens.AsNoTracking().SingleAsync()).UserId);
     }
 
@@ -52,11 +52,11 @@ public class SqlDeviceTokenRepositoryTests : UsersDbIntegrationTestsBase
     public async Task Register_SameUserWithDifferentTokensKeepsBothDevices()
     {
         var repository = new SqlDeviceTokenRepository(DbContext);
-        await RegisterAsync(repository, new DeviceTokenDo { Platform = "iOS", Token = "device-1", UserId = "owner" });
-        await RegisterAsync(repository, new DeviceTokenDo { Platform = "iOS", Token = "device-2", UserId = "owner" });
+        await RegisterAsync(repository, new DeviceTokenDo { Platform = "Apple", Token = "device-1", UserId = "owner" });
+        await RegisterAsync(repository, new DeviceTokenDo { Platform = "Apple", Token = "device-2", UserId = "owner" });
         await RegisterAsync(repository, new DeviceTokenDo
         {
-            Platform = "iOS", Token = "device-1", UserId = "owner", ReceiveConcertReminders = false
+            Platform = "Apple", Token = "device-1", UserId = "owner", ReceiveConcertReminders = false
         });
 
         var devices = await DbContext.DeviceTokens.AsNoTracking().ToArrayAsync();
@@ -73,20 +73,20 @@ public class SqlDeviceTokenRepositoryTests : UsersDbIntegrationTestsBase
         var repository = new SqlDeviceTokenRepository(DbContext);
         foreach (var device in new[]
                  {
-                     new DeviceTokenDo { Platform = "iOS", Token = "anonymous" },
-                     new DeviceTokenDo { Platform = "iOS", Token = "one", UserId = "owner" },
-                     new DeviceTokenDo { Platform = "iOS", Token = "two", UserId = "owner" },
-                     new DeviceTokenDo { Platform = "iOS", Token = "other", UserId = "other" },
-                     new DeviceTokenDo { Platform = "iOS", Token = "case-user", UserId = "OWNER" },
+                     new DeviceTokenDo { Platform = "Apple", Token = "anonymous" },
+                     new DeviceTokenDo { Platform = "Apple", Token = "one", UserId = "owner" },
+                     new DeviceTokenDo { Platform = "Apple", Token = "two", UserId = "owner" },
+                     new DeviceTokenDo { Platform = "Apple", Token = "other", UserId = "other" },
+                     new DeviceTokenDo { Platform = "Apple", Token = "case-user", UserId = "OWNER" },
                      new DeviceTokenDo { Platform = "Android", Token = "android", UserId = "owner" },
-                     new DeviceTokenDo { Platform = "ios", Token = "lowercase", UserId = "owner" }
+                     new DeviceTokenDo { Platform = "apple", Token = "lowercase", UserId = "owner" }
                  })
             await RegisterAsync(repository, device);
 
         var all = new List<string>();
-        await foreach (var device in repository.FindRecipientsAsync("iOS")) all.Add(device.Token);
+        await foreach (var device in repository.FindRecipientsAsync("Apple")) all.Add(device.Token);
         var owner = new List<string>();
-        await foreach (var device in repository.FindRecipientsAsync("iOS", "owner")) owner.Add(device.Token);
+        await foreach (var device in repository.FindRecipientsAsync("Apple", "owner")) owner.Add(device.Token);
         Assert.Equal(["anonymous", "case-user", "one", "other", "two"], all.Order());
         Assert.Equal(["one", "two"], owner.Order());
     }
@@ -96,7 +96,7 @@ public class SqlDeviceTokenRepositoryTests : UsersDbIntegrationTestsBase
     public async Task Repository_BaseCrudPreservesConcurrentUsage()
     {
         var repository = new SqlDeviceTokenRepository(DbContext);
-        var device = new DeviceTokenDo { Platform = "iOS", Token = "device" };
+        var device = new DeviceTokenDo { Platform = "Apple", Token = "device" };
         repository.Add(device);
         await repository.SaveChangesAsync();
         DbContext.ChangeTracker.Clear();
@@ -133,10 +133,10 @@ public class SqlDeviceTokenRepositoryTests : UsersDbIntegrationTestsBase
     public async Task Register_DuplicateIdForDifferentTokenFails()
     {
         var repository = new SqlDeviceTokenRepository(DbContext);
-        await RegisterAsync(repository, new DeviceTokenDo { Id = "same-id", Platform = "iOS", Token = "device-1" });
+        await RegisterAsync(repository, new DeviceTokenDo { Id = "same-id", Platform = "Apple", Token = "device-1" });
         DbContext.ChangeTracker.Clear();
         await Assert.ThrowsAsync<DbUpdateException>(() => RegisterAsync(repository,
-            new DeviceTokenDo { Id = "same-id", Platform = "iOS", Token = "device-2" }));
+            new DeviceTokenDo { Id = "same-id", Platform = "Apple", Token = "device-2" }));
         Assert.Equal(1, await DbContext.DeviceTokens.CountAsync());
     }
 
@@ -145,15 +145,15 @@ public class SqlDeviceTokenRepositoryTests : UsersDbIntegrationTestsBase
     public async Task Register_UsesExactTokenAndCaseInsensitivePlatform()
     {
         var repository = new SqlDeviceTokenRepository(DbContext);
-        foreach (var (platform, token) in new[] { ("iOS", "abc"), ("iOS", "ABC"), ("iOS", "abc "), ("ios", "abc") })
+        foreach (var (platform, token) in new[] { ("Apple", "abc"), ("Apple", "ABC"), ("Apple", "abc "), ("apple", "abc") })
             await RegisterAsync(repository, new DeviceTokenDo { Token = token, Platform = platform });
         var longToken = new string('é', DeviceTokenDo.DeviceTokenMaxLength);
-        await RegisterAsync(repository, new DeviceTokenDo { Token = longToken, Platform = "iOS" });
+        await RegisterAsync(repository, new DeviceTokenDo { Token = longToken, Platform = "Apple" });
         var devices = await DbContext.DeviceTokens.AsNoTracking().ToArrayAsync();
         Assert.Equal(4, devices.Length);
-        Assert.Contains(devices, d => d.Platform == "iOS" && d.Token == "abc");
-        Assert.Contains(devices, d => d.Platform == "iOS" && d.Token == "ABC");
-        Assert.Contains(devices, d => d.Platform == "iOS" && d.Token == "abc ");
+        Assert.Contains(devices, d => d.Platform == "Apple" && d.Token == "abc");
+        Assert.Contains(devices, d => d.Platform == "Apple" && d.Token == "ABC");
+        Assert.Contains(devices, d => d.Platform == "Apple" && d.Token == "abc ");
         Assert.Equal(longToken, (await DbContext.DeviceTokens.AsNoTracking().SingleAsync(d => d.Token == longToken)).Token);
     }
 
