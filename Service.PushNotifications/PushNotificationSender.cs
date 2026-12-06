@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Security.Cryptography.X509Certificates;
 using Common.Utils.Diagnostics;
+using Database.Users.DataObjects;
+using Database.Users.Repositories;
 using dotAPNS;
 using dotAPNS.AspNetCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +11,9 @@ using Service.PushNotifications.Notifications;
 
 namespace Service.PushNotifications;
 
-internal class PushNotificationSender(IApnsService apnsService, PushNotificationSenderOptions options, X509Certificate2 apnsCertificate, ILogger<PushNotificationSender> logger) : IPushNotificationSender
+internal class PushNotificationSender(IApnsService apnsService, X509Certificate2 apnsCertificate,
+    IDeviceTokenRepository devices, IEnumerable<IPushNotificationRecipientFilter> filters,
+    ILogger<PushNotificationSender> logger) : IPushNotificationSender
 {
     private static readonly ActivitySource ActivitySource = ActivitySourceProvider.Default;
     
@@ -18,15 +22,28 @@ internal class PushNotificationSender(IApnsService apnsService, PushNotification
     {
         using var activity = ActivitySource.StartActivity();
         
-        var apnsPayload = notification.GetApnsMessagePayload();
-        Log.GeneratedApnsPayload(logger, apnsPayload.Category);
-        
-        await SendApnsNotificationAsync(apnsPayload, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var filter = filters.SingleOrDefault(f => f.NotificationType == notification.GetType())
+            ?? throw new InvalidOperationException($"No recipient filter registered for {notification.GetType().FullName}.");
+
+        await foreach (var device in devices.FindRecipientsAsync(DeviceTokenDo.PlatformApple, userId, cancellationToken))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            // Anonymous devices receive everything and filter notifications locally.
+            if (device.UserId is not null && !await filter.CanReceiveAsync(notification, device, cancellationToken))
+                continue;
+
+            cancellationToken.ThrowIfCancellationRequested();
+            var apnsPayload = notification.GetApnsMessagePayload().AddToken(device.Token);
+            Log.GeneratedApnsPayload(logger, apnsPayload.Category);
+            await SendApnsNotificationAsync(apnsPayload, cancellationToken);
+        }
     }
     
     
     private async Task SendApnsNotificationAsync(ApplePush apnsPayload, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var response = await apnsService.SendPush(apnsPayload, apnsCertificate, true);
         if (response.IsSuccessful)
         {
@@ -59,12 +76,15 @@ public static class PushNotificationSenderServiceRegistrationExtensions
         var options = new PushNotificationSenderOptions();
         configure?.Invoke(options);
         services.AddApns();
+        services.AddScoped<IPushNotificationRecipientFilter, StageTimeConfirmedRecipientFilter>();
         services.AddScoped<IPushNotificationSender, PushNotificationSender>(provider =>
         {
             var logger = provider.GetRequiredService<ILogger<PushNotificationSender>>();
             var apnsService = provider.GetRequiredService<IApnsService>();
             var apnsCertificate = new X509Certificate2(options.ApnsCertificatePath, options.ApnsCertificatePassword);
-            return new PushNotificationSender(apnsService, options, apnsCertificate, logger);
+            return new PushNotificationSender(apnsService, apnsCertificate,
+                provider.GetRequiredService<IDeviceTokenRepository>(),
+                provider.GetServices<IPushNotificationRecipientFilter>(), logger);
         });
         return services;
     }

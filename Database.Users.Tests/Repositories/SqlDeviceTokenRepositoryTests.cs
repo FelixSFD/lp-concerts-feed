@@ -69,6 +69,31 @@ public class SqlDeviceTokenRepositoryTests : UsersDbIntegrationTestsBase
         Assert.True(devices.Single(d => d.Token == "device-2").ReceiveConcertReminders);
     }
 
+    /// <summary>Recipient queries select the requested platform and optionally one user.</summary>
+    [Fact]
+    public async Task FindRecipients_FiltersPlatformAndOptionalUser()
+    {
+        var repository = new SqlDeviceTokenRepository(DbContext);
+        foreach (var device in new[]
+                 {
+                     new DeviceTokenDo { Platform = "iOS", Token = "anonymous" },
+                     new DeviceTokenDo { Platform = "iOS", Token = "one", UserId = "owner" },
+                     new DeviceTokenDo { Platform = "iOS", Token = "two", UserId = "owner" },
+                     new DeviceTokenDo { Platform = "iOS", Token = "other", UserId = "other" },
+                     new DeviceTokenDo { Platform = "iOS", Token = "case-user", UserId = "OWNER" },
+                     new DeviceTokenDo { Platform = "Android", Token = "android", UserId = "owner" },
+                     new DeviceTokenDo { Platform = "ios", Token = "lowercase", UserId = "owner" }
+                 })
+            await RegisterAsync(repository, device);
+
+        var all = new List<string>();
+        await foreach (var device in repository.FindRecipientsAsync("iOS")) all.Add(device.Token);
+        var owner = new List<string>();
+        await foreach (var device in repository.FindRecipientsAsync("iOS", "owner")) owner.Add(device.Token);
+        Assert.Equal(new[] { "anonymous", "case-user", "one", "other", "two" }, all.Order());
+        Assert.Equal(new[] { "one", "two" }, owner.Order());
+    }
+
     /// <summary>The base CRUD methods work and registration updates do not overwrite concurrent usage.</summary>
     [Fact]
     public async Task Repository_BaseCrudPreservesConcurrentUsage()

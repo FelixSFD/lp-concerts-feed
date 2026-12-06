@@ -14,6 +14,23 @@ public class SqlDeviceTokenRepository(UsersDbContext dbContext)
         dbContext.DeviceTokens.SingleOrDefaultAsync(d => d.Platform == platform && d.Token == token, cancellationToken);
 
     /// <inheritdoc />
+    public async IAsyncEnumerable<DeviceTokenDo> FindRecipientsAsync(string platform, string? userId = null,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var query = dbContext.DeviceTokens.AsNoTracking().Where(d => d.Platform == platform);
+        if (userId is not null)
+            query = query.Where(d => d.UserId == userId);
+
+        await foreach (var device in query.AsAsyncEnumerable().WithCancellation(cancellationToken))
+        {
+            // MySQL string comparisons may ignore case or trailing spaces; identifiers must match exactly.
+            if (string.Equals(device.Platform, platform, StringComparison.Ordinal) &&
+                (userId is null || string.Equals(device.UserId, userId, StringComparison.Ordinal)))
+                yield return device;
+        }
+    }
+
+    /// <inheritdoc />
     public override void Update(DeviceTokenDo data)
     {
         var entry = dbContext.Entry(data);
