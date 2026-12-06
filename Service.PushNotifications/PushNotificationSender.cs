@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
 using Common.Utils.Diagnostics;
 using Database.Users.DataObjects;
@@ -99,7 +100,13 @@ public static class PushNotificationSenderServiceRegistrationExtensions
         var options = new PushNotificationSenderOptions();
         configure?.Invoke(options);
         services.AddApns();
-        services.AddScoped<IPushNotificationRecipientFilter, StageTimeConfirmedRecipientFilter>();
+        
+        // Register all recipient filters automatically by scanning the assembly for implementations of IPushNotificationRecipientFilter
+        Assembly.GetAssembly(typeof(PushNotificationSender))?.GetTypes()
+            .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IPushNotificationRecipientFilter).IsAssignableFrom(t))
+            .ToList()
+            .ForEach(t => services.AddScoped(typeof(IPushNotificationRecipientFilter), t));
+        
         services.AddScoped<IPushNotificationSender, PushNotificationSender>(provider =>
         {
             var logger = provider.GetRequiredService<ILogger<PushNotificationSender>>();

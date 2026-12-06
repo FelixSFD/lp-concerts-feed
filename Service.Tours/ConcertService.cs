@@ -29,7 +29,7 @@ public class ConcertService(
     IPushNotificationQueue pushNotificationQueue,
     ILogger<ConcertService> logger)
 {
-    private static ActivitySource ActivitySource = ActivitySourceProvider.Default;
+    private static readonly ActivitySource ActivitySource = ActivitySourceProvider.Default;
     
     #region Concert Types
     
@@ -106,6 +106,7 @@ public class ConcertService(
         await concertRepository.SaveChangesAsync();
         logger.LogDebug("Successfully created concert with ID: {concertId}", concert.Id);
         var concertDetails = await concertRepository.GetByPrimaryKeyAsync(concert.Id) ?? throw new ConcertNotFoundException("new");
+        SendSilentSyncNotification();
         return concertDetails.ToBo();
     }
     
@@ -126,6 +127,8 @@ public class ConcertService(
         await concertRepository.SaveChangesAsync();
         logger.LogDebug("Successfully updated concert with ID: {concertId}", concert.Id);
         var concertDetails = await concertRepository.GetByPrimaryKeyAsync(concert.Id) ?? throw new ConcertNotFoundException(concert.Id);
+        
+        SendSilentSyncNotification();
         
         if (previousStageTime != concertDetails.MainStageTime && concertDetails.MainStageTime != null)
         {
@@ -336,6 +339,8 @@ public class ConcertService(
         }
         
         await concertRepository.SaveChangesAsync();
+
+        SendSilentSyncNotification();
     }
 
     /// <summary>
@@ -459,5 +464,24 @@ public class ConcertService(
             .GetUpcomingBookmarkedConcertsForAsync(userId, status.ToDo(), cancellationToken)
             .Take(limit)
             .Select(DoMapper.ToBoWithDetails);
+    }
+    
+    /// <summary>
+    /// Sends a silent push notification to all devices to trigger a sync of the concert data.
+    /// This is useful when concert data has changed and we want to ensure that all devices have the latest information.
+    /// </summary>
+    private void SendSilentSyncNotification()
+    {
+        using var activity = ActivitySource.StartActivity();
+            
+        try
+        {
+            var notification = new ConcertSyncSilentPushNotification();
+            pushNotificationQueue.TryEnqueue(notification);
+        }
+        catch (Exception ex)
+        {
+            Log.FailedToQueueSilentSyncNotification(logger, ex);
+        }
     }
 }

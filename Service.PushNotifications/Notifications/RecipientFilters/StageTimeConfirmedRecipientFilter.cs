@@ -3,7 +3,7 @@ using Database.Tours.Repositories;
 using Database.Users.DataObjects;
 using Microsoft.Extensions.Logging;
 
-namespace Service.PushNotifications.Notifications;
+namespace Service.PushNotifications.Notifications.RecipientFilters;
 
 internal sealed class StageTimeConfirmedRecipientFilter(IUserConcertBookmarkRepository bookmarks, ILogger<StageTimeConfirmedRecipientFilter> logger)
     : PushNotificationRecipientFilter<StageTimeConfirmedNotification>(logger)

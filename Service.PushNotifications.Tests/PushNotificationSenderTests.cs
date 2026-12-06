@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Service.PushNotifications.Notifications;
+using Service.PushNotifications.Notifications.RecipientFilters;
 using Xunit;
 
 namespace Service.PushNotifications.Tests;

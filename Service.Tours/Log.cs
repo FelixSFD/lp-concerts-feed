@@ -78,4 +78,7 @@ public static partial class Log
 
     [LoggerMessage(10054, LogLevel.Error, "Failed to queue stage time confirmed notification for concert {concertId}. The concert was saved anyway.")]
     public static partial void FailedToQueueStageTimeNotification(ILogger logger, string concertId, Exception exception);
+    
+    [LoggerMessage(10055, LogLevel.Error, "Failed to queue silent sync notification. The concert was saved anyway.")]
+    public static partial void FailedToQueueSilentSyncNotification(ILogger logger, Exception exception);
 }
