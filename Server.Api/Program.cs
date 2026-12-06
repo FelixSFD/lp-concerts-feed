@@ -372,6 +372,7 @@ builder.Services.AddRateLimitPolicies();
 
 // Register Quartz
 builder.Services.AddJobServices(builder.Configuration.GetValue<string>("Quartz:ConnectionString") ?? throw new ConfigurationErrorsException("Quartz:ConnectionString is missing!"), 
+        builder.Configuration.GetValue<string>("Quartz:InstanceName", "LPshows"), 
     builder.Configuration.GetValue("Quartz:Dashboard:Readonly", true));
 
 // Register authentication schemes, and specify the default authentication scheme
