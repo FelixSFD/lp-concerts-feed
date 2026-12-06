@@ -72,4 +72,10 @@ public static partial class Log
 
     [LoggerMessage(10052, LogLevel.Debug, "Loaded song rarity data; Reference user: {referenceUserId}; Reference tour: {referenceTourId}; Concerts with setlists: {concertsWithSetlists}; Song-concert counts: {numberOfSongConcertCounts}")]
     public static partial void LoadedSongRarityData(ILogger logger, string? referenceUserId, string? referenceTourId, int concertsWithSetlists, int numberOfSongConcertCounts);
+
+    [LoggerMessage(10053, LogLevel.Information, "Main stage time changed for concert {concertId}. Previous: {previousStageTime}, New: {newStageTime}")]
+    public static partial void MainStageTimeChanged(ILogger logger, string concertId, DateTime? previousStageTime, DateTime? newStageTime);
+
+    [LoggerMessage(10054, LogLevel.Error, "Failed to queue stage time confirmed notification for concert {concertId}. The concert was saved anyway.")]
+    public static partial void FailedToQueueStageTimeNotification(ILogger logger, string concertId, Exception exception);
 }

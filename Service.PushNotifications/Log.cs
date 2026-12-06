@@ -16,4 +16,19 @@ public static partial class Log
     
     [LoggerMessage(LogLevel.Debug, "Notification of type {notificationType} sent to device with token-ID {deviceTokenId}")]
     public static partial void NotificationSentToDevice(ILogger logger, string notificationType, string deviceTokenId);
+
+    [LoggerMessage(11000, LogLevel.Warning, "Push notification queue is full; notification of type {notificationType} was dropped")]
+    public static partial void PushNotificationQueueFull(ILogger logger, string notificationType);
+
+    [LoggerMessage(11001, LogLevel.Error, "Failed to send queued push notification of type {notificationType}")]
+    public static partial void BackgroundPushNotificationFailed(ILogger logger, string notificationType, Exception exception);
+    
+    [LoggerMessage(11002, LogLevel.Information, "Stopping processing of queued push notifications...")]
+    public static partial void StoppingNotificationQueueProcessing(ILogger logger);
+    
+    [LoggerMessage(11003, LogLevel.Debug, "Starting processing of queued push notification of type {notificationType}")]
+    public static partial void ProcessingQueuedNotificationOfTypeStart(ILogger logger, string notificationType);
+    
+    [LoggerMessage(11004, LogLevel.Debug, "Finished processing of queued push notification of type {notificationType}")]
+    public static partial void ProcessingQueuedNotificationOfTypeSuccess(ILogger logger, string notificationType);
 }

@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using Common.Database;
 using Common.Database.Repositories;
+using Common.Utils.Diagnostics;
 using Common.Utils.Pagination;
 using Database.Tours.DataObjects;
 using Database.Tours.Filters;
@@ -24,9 +26,11 @@ public class ConcertService(
     IConcertRepository concertRepository,
     IConcertTypeRepository concertTypeRepository,
     IUserConcertBookmarkRepository userConcertBookmarkRepository,
-    IPushNotificationSender pushNotificationSender,
+    IPushNotificationQueue pushNotificationQueue,
     ILogger<ConcertService> logger)
 {
+    private static ActivitySource ActivitySource = ActivitySourceProvider.Default;
+    
     #region Concert Types
     
     /// <summary>
@@ -113,6 +117,8 @@ public class ConcertService(
     public async Task<RawConcertBo> UpdateConcertAsync(string concertId, UpdateConcertRequestBo request)
     {
         logger.LogDebug("Requested to update the concert with ID: {concertId}", concertId);
+        using var activity = ActivitySource.StartActivity();
+        
         var concert = await concertRepository.GetByPrimaryKeyWithoutReferencesAsync(concertId) ?? throw new ConcertNotFoundException(concertId);
         var previousStageTime = concert.MainStageTime;
         concert.UpdateFromRequestBo(request);
@@ -123,25 +129,43 @@ public class ConcertService(
         
         if (previousStageTime != concertDetails.MainStageTime && concertDetails.MainStageTime != null)
         {
-            logger.LogInformation("Main stage time changed for concert {concertId}. Previous: {previousStageTime}, New: {newStageTime}", concert.Id, previousStageTime, concertDetails.MainStageTime);
+            SendStageTimeConfirmedNotification(previousStageTime, concertDetails);
+        }
+        
+        return concertDetails.ToBo();
+    }
+
+    /// <summary>
+    /// Sends a <see cref="StageTimeConfirmedNotification"/> if the main stage time of a concert has changed.
+    /// </summary>
+    /// <param name="previousStageTime"></param>
+    /// <param name="concertDetails"></param>
+    private void SendStageTimeConfirmedNotification(DateTime? previousStageTime,
+        ConcertDo concertDetails)
+    {
+        if (!concertDetails.MainStageTime.HasValue)
+            return;
+        
+        Log.MainStageTimeChanged(logger, concertDetails.Id, previousStageTime, concertDetails.MainStageTime);
+            
+        using var activity = ActivitySource.StartActivity();
+            
+        try
+        {
             var notification = new StageTimeConfirmedNotification
             {
-                ConcertId = concert.Id,
-                MainStageTime = concertDetails.MainStageTime!.Value,
+                ConcertId = concertDetails.Id,
+                MainStageTime = concertDetails.MainStageTime.Value,
                 CityName = concertDetails.Venue.City.Name,
                 CountryName = concertDetails.Venue.City.Country.Name,
                 TimeZone = TimeZoneInfo.FindSystemTimeZoneById(concertDetails.Venue.TimeZone),
             };
-            try
-            {
-                await pushNotificationSender.SendNotificationAsync(notification);
-            } catch (Exception ex)
-            {
-                logger.LogError(ex, "Failed to send stage time confirmed notification for concert {concertId}. The concert was saved anyway.", concert.Id);
-            }
+            pushNotificationQueue.TryEnqueue(notification);
         }
-        
-        return concertDetails.ToBo();
+        catch (Exception ex)
+        {
+            Log.FailedToQueueStageTimeNotification(logger, concertDetails.Id, ex);
+        }
     }
 
     /// <summary>
