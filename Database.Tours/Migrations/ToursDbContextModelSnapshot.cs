@@ -16,7 +16,7 @@ namespace Database.Tours.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.9")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             modelBuilder.Entity("Database.Tours.DataObjects.CityDo", b =>
@@ -165,6 +165,30 @@ namespace Database.Tours.Migrations
                     b.HasIndex("VenueId");
 
                     b.ToTable("Concert");
+                });
+
+            modelBuilder.Entity("Database.Tours.DataObjects.ConcertNotificationHistoryDo", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ConcertId")
+                        .IsRequired()
+                        .HasMaxLength(63)
+                        .HasColumnType("varchar(63)");
+
+                    b.Property<int>("EventType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("datetime");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConcertId");
+
+                    b.ToTable("ConcertNotificationHistory");
                 });
 
             modelBuilder.Entity("Database.Tours.DataObjects.ConcertTypeDo", b =>
@@ -528,6 +552,17 @@ namespace Database.Tours.Migrations
                     b.Navigation("Type");
 
                     b.Navigation("Venue");
+                });
+
+            modelBuilder.Entity("Database.Tours.DataObjects.ConcertNotificationHistoryDo", b =>
+                {
+                    b.HasOne("Database.Tours.DataObjects.ConcertDo", "Concert")
+                        .WithMany()
+                        .HasForeignKey("ConcertId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Concert");
                 });
 
             modelBuilder.Entity("Database.Tours.DataObjects.PreviousVenueNameDo", b =>

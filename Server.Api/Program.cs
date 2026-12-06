@@ -291,6 +291,7 @@ builder.Services.AddScoped<ITourRepository, SqlTourRepository>();
 builder.Services.AddScoped<IConcertTypeRepository, SqlConcertTypeRepository>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IConcertRepository, SqlConcertRepository>();
+builder.Services.AddScoped<IConcertNotificationHistoryRepository, SqlConcertNotificationHistoryRepository>();
 builder.Services.AddScoped<IUserRepository, SqlUserRepository>();
 builder.Services.AddScoped<ICalendarSubscriptionRepository, SqlCalendarSubscriptionRepository>();
 builder.Services.AddScoped<IDeviceTokenRepository, SqlDeviceTokenRepository>();

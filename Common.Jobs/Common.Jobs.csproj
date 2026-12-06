@@ -19,6 +19,7 @@
       <ProjectReference Include="..\Database.Tours\Database.Tours.csproj" />
       <ProjectReference Include="..\Database.Users\Database.Users.csproj" />
       <ProjectReference Include="..\Service.Calendar\Service.Calendar.csproj" />
+      <ProjectReference Include="..\Service.PushNotifications\Service.PushNotifications.csproj" />
       <ProjectReference Include="..\Service.SharePics\Service.SharePics.csproj" />
       <ProjectReference Include="..\Service.Tours\Service.Tours.csproj" />
       <ProjectReference Include="..\Service.Users\Service.Users.csproj" />
