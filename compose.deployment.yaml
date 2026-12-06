@@ -24,6 +24,8 @@ services:
       - ./appsettings.Production.json:/app/appsettings.Production.json:ro
       - ./.aws_config:/app/.aws_config
       - ./templates:/app/Templates:ro
+      # map certificate for APNS
+      - ${APNS_CERT_PATH}:/certs/apns_cert.p12:ro
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - AWS_PROFILE=${AWS_PROFILE}
@@ -44,6 +46,9 @@ services:
       - App_Quartz__ConnectionString=${QUARTZ_CONNECTION_STRING}
       # can set Readonly to false because auth is enabled for /quartz
       - App_Quartz__Dashboard__Readonly=false
+      # Configure push notifications
+      - App_PushNotifications__ApnsCertificatePath=/certs/apns_cert.p12
+      - App_PushNotifications__ApnsCertificatePassword=${APNS_CERT_PASSWORD}
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.${TRAEFIK_ROUTER_API_SERVER}.entrypoints=websecure"
