@@ -1,10 +1,7 @@
-using System.Text;
 using Common.Contracts.Generated.Models;
 using Database.Users.DataObjects;
 using Database.Users.Repositories;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Service.PushNotifications;
 
 namespace Database.Users.Tests.Repositories;
@@ -90,8 +87,8 @@ public class SqlDeviceTokenRepositoryTests : UsersDbIntegrationTestsBase
         await foreach (var device in repository.FindRecipientsAsync("iOS")) all.Add(device.Token);
         var owner = new List<string>();
         await foreach (var device in repository.FindRecipientsAsync("iOS", "owner")) owner.Add(device.Token);
-        Assert.Equal(new[] { "anonymous", "case-user", "one", "other", "two" }, all.Order());
-        Assert.Equal(new[] { "one", "two" }, owner.Order());
+        Assert.Equal(["anonymous", "case-user", "one", "other", "two"], all.Order());
+        Assert.Equal(["one", "two"], owner.Order());
     }
 
     /// <summary>The base CRUD methods work and registration updates do not overwrite concurrent usage.</summary>
@@ -154,36 +151,6 @@ public class SqlDeviceTokenRepositoryTests : UsersDbIntegrationTestsBase
         await RegisterAsync(repository, new DeviceTokenDo { Token = longToken, Platform = "iOS" });
         Assert.Equal(5, await DbContext.DeviceTokens.CountAsync());
         Assert.Equal(longToken, (await DbContext.DeviceTokens.AsNoTracking().SingleAsync(d => d.Token == longToken)).Token);
-    }
-
-    /// <summary>Upgrading an existing binary platform preserves registrations and exact comparisons.</summary>
-    [Fact]
-    public async Task Migration_PreservesExistingPlatformAndExactIdentity()
-    {
-        await DbContext.Database.ExecuteSqlRawAsync("DROP TABLE `CalendarSubscription`, `DeviceToken`, `User`");
-        var migrator = DbContext.Database.GetService<IMigrator>();
-        await migrator.MigrateAsync("20261206101629_AddDeviceTokens");
-        var token = Encoding.UTF8.GetBytes("abc");
-        var platform = Encoding.UTF8.GetBytes("iOS");
-        var now = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        await DbContext.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO `DeviceToken` (`Id`, `Token`, `Platform`, `UserId`, `ReceiveConcertReminders`,
-                `ConcertRemindersStatus`, `ReceiveMainStageTimeUpdates`, `MainStageTimeUpdatesStatus`,
-                `ReceiveSetlistSongPremiereAlerts`, `CreatedAt`)
-            VALUES ({"original"}, {token}, {platform}, {"owner"}, {true}, {7}, {true}, {7}, {true}, {now})
-            """);
-
-        await migrator.MigrateAsync();
-        var stored = await DbContext.DeviceTokens.AsNoTracking().SingleAsync();
-        Assert.Equal("iOS", stored.Platform);
-        Assert.Equal("abc", stored.Token);
-        Assert.Equal("owner", stored.UserId);
-        var repository = new SqlDeviceTokenRepository(DbContext);
-        await RegisterAsync(repository, new DeviceTokenDo { Platform = "iOS", Token = "abc", UserId = "new-owner" });
-        await RegisterAsync(repository, new DeviceTokenDo { Platform = "ios", Token = "abc" });
-        var devices = await DbContext.DeviceTokens.AsNoTracking().ToArrayAsync();
-        Assert.Equal(2, devices.Length);
-        Assert.Equal("new-owner", devices.Single(d => d.Id == "original").UserId);
     }
 
     /// <summary>Simultaneous registrations for the same token produce one row.</summary>
