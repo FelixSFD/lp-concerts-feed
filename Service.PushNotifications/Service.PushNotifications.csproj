@@ -7,8 +7,6 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="AWSSDK.DynamoDBv2" Version="4.0.14" />
-        <PackageReference Include="AWSSDK.SimpleNotificationService" Version="4.0.2.16" />
         <PackageReference Include="dotAPNS" Version="4.6.0" />
         <PackageReference Include="dotAPNS.AspNetCore" Version="2.2.2" />
         <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.14" />
@@ -18,7 +16,7 @@
     <ItemGroup>
         <ProjectReference Include="..\Common.Contracts\Common.Contracts.csproj" />
         <ProjectReference Include="..\Common.Telemetry\Common.Telemetry.csproj" />
-        <ProjectReference Include="..\DataStructure\DataStructure.csproj" />
+        <ProjectReference Include="..\Database.Users\Database.Users.csproj" />
     </ItemGroup>
 
 </Project>

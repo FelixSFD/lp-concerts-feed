@@ -12,7 +12,10 @@ paths:
       tags: [PushNotifications]
       operationId: RegisterPushEndpoint
       summary: Register or update a device for push notifications
-      description: No authentication is required. The supplied user ID is not verified. Re-registering a device removes its previous user associations.
+      description: Anonymous registration is allowed. If userId is supplied, it must match the authenticated user. Re-registering a device replaces its previous user association. Device tokens must be kept secret.
+      security:
+        - {}
+        - Bearer: []
       requestBody:
         required: true
         content:
@@ -24,6 +27,10 @@ paths:
           description: Device registered successfully
         '400':
           description: Invalid request or notification preferences
+        '401':
+          description: Missing or invalid authentication for a supplied user ID, or invalid credentials
+        '403':
+          description: The supplied user ID does not match the authenticated user
   /v3/CalendarSubscriptions:
     post:
       tags: [CalendarSubscriptions]
@@ -4683,9 +4690,12 @@ components:
           type: string
           nullable: true
           description: User ID, or null for an anonymous device.
+          minLength: 1
+          maxLength: 63
         deviceToken:
           type: string
           minLength: 1
+          maxLength: 512
           description: Device token issued by Apple.
         receiveConcertReminders:
           type: boolean

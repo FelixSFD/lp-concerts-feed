@@ -60,6 +60,60 @@ namespace Database.Users.Migrations
                     b.ToTable("CalendarSubscription");
                 });
 
+            modelBuilder.Entity("Database.Users.DataObjects.DeviceTokenDo", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)");
+
+                    b.Property<int>("ConcertRemindersStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<DateTimeOffset?>("LastUsedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<int>("MainStageTimeUpdatesStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<bool>("ReceiveConcertReminders")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("ReceiveMainStageTimeUpdates")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("ReceiveSetlistSongPremiereAlerts")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<byte[]>("Token")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("varbinary(2048)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(63)
+                        .HasColumnType("varchar(63)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Platform", "Token")
+                        .IsUnique();
+
+                    b.ToTable("DeviceToken");
+                });
+
             modelBuilder.Entity("Database.Users.DataObjects.UserDo", b =>
                 {
                     b.Property<string>("Id")

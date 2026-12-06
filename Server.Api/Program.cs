@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.DataModel;
 using Amazon.S3;
-using Amazon.SimpleNotificationService;
 using AppleDeveloperToken;
 using Common.Contracts.Generated.Models;
 using Common.Database;
@@ -294,6 +293,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IConcertRepository, SqlConcertRepository>();
 builder.Services.AddScoped<IUserRepository, SqlUserRepository>();
 builder.Services.AddScoped<ICalendarSubscriptionRepository, SqlCalendarSubscriptionRepository>();
+builder.Services.AddScoped<IDeviceTokenRepository, SqlDeviceTokenRepository>();
 builder.Services.AddScoped<IUserConcertBookmarkRepository, SqlUserConcertBookmarkRepository>();
 builder.Services.AddScoped<IAlbumRepository, SqlAlbumRepository>();
 builder.Services.AddScoped<LocationService>();
@@ -315,7 +315,6 @@ builder.Services.AddCalendarGeneration((services, opt) =>
 builder.Services.AddScoped<CalendarSubscriptionGenerationCoordinator>();
 builder.Services.AddAWSService<IAmazonS3>();
 builder.Services.AddAWSService<IAmazonDynamoDB>();
-builder.Services.AddAWSService<IAmazonSimpleNotificationService>();
 builder.Services.AddSingleton<IDynamoDBContext>(services =>
 {
     var context = new DynamoDBContextBuilder()

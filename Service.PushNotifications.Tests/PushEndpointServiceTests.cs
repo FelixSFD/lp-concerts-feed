@@ -1,15 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Configuration;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using Amazon.DynamoDBv2.DataModel;
-using Amazon.SimpleNotificationService;
-using Amazon.SimpleNotificationService.Model;
 using Common.Contracts.Generated.Models;
-using LPCalendar.DataStructure.Entities;
-using Microsoft.Extensions.Configuration;
+using Database.Users.DataObjects;
+using Database.Users.Repositories;
 using NSubstitute;
 using Service.PushNotifications;
 using Xunit;
@@ -21,97 +12,130 @@ namespace Service.PushNotifications.Tests;
 public class PushEndpointServiceTests
 {
     [Fact]
-    public async Task Register_SavesPreferencesAndRemovesOtherUsers()
+    public async Task Register_SavesPreferencesAndUser()
     {
-        var sns = Substitute.For<IAmazonSimpleNotificationService>();
-        var db = Substitute.For<IDynamoDBContext>();
-        var search = Substitute.For<IAsyncSearch<NotificationUserEndpoint>>();
-        var old = new NotificationUserEndpoint { UserId = "old", EndpointArn = "endpoint" };
-        var current = new NotificationUserEndpoint { UserId = "user", EndpointArn = "endpoint" };
-        sns.CreatePlatformEndpointAsync(Arg.Any<CreatePlatformEndpointRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new CreatePlatformEndpointResponse { EndpointArn = "endpoint" });
-        db.QueryAsync<NotificationUserEndpoint>("endpoint", Arg.Any<QueryConfig>()).Returns(search);
-        search.GetRemainingAsync(Arg.Any<CancellationToken>()).Returns(new List<NotificationUserEndpoint> { old, current });
-        var service = new PushEndpointService(sns, db, Config(), TimeProvider.System);
+        var repository = NewRepository();
+        var service = new PushEndpointService(repository);
         var request = new RegisterPushEndpointRequestDto
         {
             UserId = "user", DeviceToken = "token", ReceiveConcertReminders = false,
-            ConcertRemindersStatus = [ReminderStatus.Attending, ReminderStatus.None, ReminderStatus.Bookmarked],
-            MainStageTimeUpdatesStatus = [StageStatus.Bookmarked, StageStatus.None, StageStatus.Attending]
+            ConcertRemindersStatus = [ReminderStatus.Attending, ReminderStatus.None],
+            MainStageTimeUpdatesStatus = [StageStatus.Bookmarked]
         };
         using var cts = new CancellationTokenSource();
 
         await service.RegisterAsync(request, cts.Token);
 
-        await sns.Received(1).CreatePlatformEndpointAsync(Arg.Is<CreatePlatformEndpointRequest>(r =>
-            r.PlatformApplicationArn == "application" && r.Token == "token"), cts.Token);
-        await db.Received(1).SaveAsync(Arg.Is<NotificationUserEndpoint>(e =>
-            e.UserId == "user" && e.EndpointArn == "endpoint" && e.LastChange != null &&
+        await repository.Received(1).TryAddAsync(Arg.Is<DeviceTokenDo>(e =>
+            e.UserId == "user" && e.Token == "token" && e.Platform == DeviceTokenDo.PlatformApple &&
             !e.ReceiveConcertReminders && e.ReceiveMainStageTimeUpdates && e.ReceiveSetlistSongPremiereAlerts &&
-            e.ConcertRemindersStatusStrings.AsEnumerable().SequenceEqual(new[] { "Attending", "None", "Bookmarked" }) &&
-            e.MainStageTimeUpdatesStatusStrings.AsEnumerable().SequenceEqual(new[] { "Bookmarked", "None", "Attending" })),
-            Arg.Is<SaveConfig>(c => c.OverrideTableName == "registrations"), cts.Token);
-        db.Received(1).QueryAsync<NotificationUserEndpoint>("endpoint", Arg.Is<QueryConfig>(c =>
-            c.OverrideTableName == "registrations" && c.IndexName == NotificationUserEndpoint.EndpointArnIndex));
-        await db.Received(1).DeleteAsync(old, Arg.Is<DeleteConfig>(c => c.OverrideTableName == "registrations"), cts.Token);
-        await db.DidNotReceive().DeleteAsync(current, Arg.Any<DeleteConfig>(), Arg.Any<CancellationToken>());
+            e.ConcertRemindersStatus == (NotificationBookmarkStatuses.Attending | NotificationBookmarkStatuses.None) &&
+            e.MainStageTimeUpdatesStatus == NotificationBookmarkStatuses.Bookmarked), cts.Token);
     }
 
     [Fact]
     public async Task Register_EmptyStatusListsRemainEmpty()
     {
-        var sns = Substitute.For<IAmazonSimpleNotificationService>();
-        var db = Substitute.For<IDynamoDBContext>();
-        var search = Substitute.For<IAsyncSearch<NotificationUserEndpoint>>();
-        sns.CreatePlatformEndpointAsync(Arg.Any<CreatePlatformEndpointRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new CreatePlatformEndpointResponse { EndpointArn = "endpoint" });
-        db.QueryAsync<NotificationUserEndpoint>("endpoint", Arg.Any<QueryConfig>()).Returns(search);
-        search.GetRemainingAsync(Arg.Any<CancellationToken>()).Returns(new List<NotificationUserEndpoint>());
+        var repository = NewRepository();
 
-        await new PushEndpointService(sns, db, Config(), TimeProvider.System).RegisterAsync(
+        await new PushEndpointService(repository).RegisterAsync(
             new RegisterPushEndpointRequestDto { DeviceToken = "token", ConcertRemindersStatus = [], MainStageTimeUpdatesStatus = [] }, CancellationToken.None);
 
-        await db.Received(1).SaveAsync(Arg.Is<NotificationUserEndpoint>(e =>
-            e.ConcertRemindersStatusStrings.Length == 0 && e.MainStageTimeUpdatesStatusStrings.Length == 0),
-            Arg.Any<SaveConfig>(), CancellationToken.None);
+        await repository.Received(1).TryAddAsync(Arg.Is<DeviceTokenDo>(e =>
+            e.ConcertRemindersStatus == NotificationBookmarkStatuses.Empty && e.MainStageTimeUpdatesStatus == NotificationBookmarkStatuses.Empty), CancellationToken.None);
     }
 
     [Fact]
     public async Task Register_AnonymousDeviceUsesDefaultPreferences()
     {
-        var sns = Substitute.For<IAmazonSimpleNotificationService>();
-        var db = Substitute.For<IDynamoDBContext>();
-        var search = Substitute.For<IAsyncSearch<NotificationUserEndpoint>>();
-        sns.CreatePlatformEndpointAsync(Arg.Any<CreatePlatformEndpointRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new CreatePlatformEndpointResponse { EndpointArn = "endpoint" });
-        db.QueryAsync<NotificationUserEndpoint>("endpoint", Arg.Any<QueryConfig>()).Returns(search);
-        search.GetRemainingAsync(Arg.Any<CancellationToken>()).Returns(new List<NotificationUserEndpoint>());
+        var repository = NewRepository();
 
-        await new PushEndpointService(sns, db, Config(), TimeProvider.System)
+        await new PushEndpointService(repository)
             .RegisterAsync(new RegisterPushEndpointRequestDto { DeviceToken = "token" }, CancellationToken.None);
 
-        await db.Received(1).SaveAsync(Arg.Is<NotificationUserEndpoint>(e =>
-            e.UserId == NotificationUserEndpoint.NoUser && e.ReceiveConcertReminders && e.ReceiveMainStageTimeUpdates &&
-            e.ReceiveSetlistSongPremiereAlerts && e.ConcertRemindersStatusStrings.Length == 3 &&
-            e.MainStageTimeUpdatesStatusStrings.Length == 3), Arg.Any<SaveConfig>(), CancellationToken.None);
+        await repository.Received(1).TryAddAsync(Arg.Is<DeviceTokenDo>(e =>
+            e.UserId == null && e.ReceiveConcertReminders && e.ReceiveMainStageTimeUpdates &&
+            e.ReceiveSetlistSongPremiereAlerts && e.ConcertRemindersStatus == NotificationBookmarkStatuses.All &&
+            e.MainStageTimeUpdatesStatus == NotificationBookmarkStatuses.All), CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData(ReminderStatus.None, StageStatus.None, NotificationBookmarkStatuses.None)]
+    [InlineData(ReminderStatus.Bookmarked, StageStatus.Bookmarked, NotificationBookmarkStatuses.Bookmarked)]
+    [InlineData(ReminderStatus.Attending, StageStatus.Attending, NotificationBookmarkStatuses.Attending)]
+    public async Task Register_MapsEachStatus(ReminderStatus reminder, StageStatus stage, NotificationBookmarkStatuses expected)
+    {
+        var repository = NewRepository();
+        await new PushEndpointService(repository).RegisterAsync(new RegisterPushEndpointRequestDto
+        {
+            DeviceToken = "token", ConcertRemindersStatus = [reminder, reminder], MainStageTimeUpdatesStatus = [stage]
+        }, CancellationToken.None);
+        await repository.Received(1).TryAddAsync(Arg.Is<DeviceTokenDo>(e =>
+            e.ConcertRemindersStatus == expected && e.MainStageTimeUpdatesStatus == expected), CancellationToken.None);
     }
 
     [Fact]
-    public async Task Register_MissingConfigurationFailsBeforeCallingAws()
+    public async Task Register_InvalidStatusDoesNotSave()
     {
-        var sns = Substitute.For<IAmazonSimpleNotificationService>();
-        var service = new PushEndpointService(sns, Substitute.For<IDynamoDBContext>(),
-            new ConfigurationBuilder().Build(), TimeProvider.System);
-        await Assert.ThrowsAsync<ConfigurationErrorsException>(() => service.RegisterAsync(
-            new RegisterPushEndpointRequestDto { DeviceToken = "token" }, CancellationToken.None));
-        await sns.DidNotReceive().CreatePlatformEndpointAsync(Arg.Any<CreatePlatformEndpointRequest>(), Arg.Any<CancellationToken>());
+        var repository = NewRepository();
+        var service = new PushEndpointService(repository);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => service.RegisterAsync(
+            new RegisterPushEndpointRequestDto { DeviceToken = "token", ConcertRemindersStatus = [(ReminderStatus)999] }, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => service.RegisterAsync(
+            new RegisterPushEndpointRequestDto { DeviceToken = "token", MainStageTimeUpdatesStatus = [(StageStatus)999] }, CancellationToken.None));
+        await repository.DidNotReceive().FindByTokenAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await repository.DidNotReceive().TryAddAsync(Arg.Any<DeviceTokenDo>(), Arg.Any<CancellationToken>());
     }
 
-    private static IConfiguration Config() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    [Fact]
+    public async Task Register_UpdatesExistingDeviceAndPreservesIdentityAndUsage()
     {
-        ["PushNotifications:PlatformApplicationArn"] = "application",
-        ["PushNotifications:NotificationRegistrationsTableName"] = "registrations"
-    }).Build();
+        var repository = NewRepository();
+        var used = new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var existing = new DeviceTokenDo { Id = "old-id", Token = "token", Platform = DeviceTokenDo.PlatformApple, UserId = "old", LastUsedAt = used };
+        using var cts = new CancellationTokenSource();
+        repository.FindByTokenAsync(DeviceTokenDo.PlatformApple, "token", cts.Token).Returns(existing);
+
+        await new PushEndpointService(repository).RegisterAsync(new RegisterPushEndpointRequestDto
+        {
+            DeviceToken = "token", UserId = null, ReceiveConcertReminders = false,
+            ConcertRemindersStatus = [], MainStageTimeUpdatesStatus = [StageStatus.Attending]
+        }, cts.Token);
+
+        Assert.Equal("old-id", existing.Id);
+        Assert.Equal(used, existing.LastUsedAt);
+        Assert.Null(existing.UserId);
+        Assert.False(existing.ReceiveConcertReminders);
+        Assert.Equal(NotificationBookmarkStatuses.Empty, existing.ConcertRemindersStatus);
+        Assert.Equal(NotificationBookmarkStatuses.Attending, existing.MainStageTimeUpdatesStatus);
+        repository.Received(1).Update(existing);
+        await repository.Received(1).SaveChangesAsync(cts.Token);
+        await repository.DidNotReceive().TryAddAsync(Arg.Any<DeviceTokenDo>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Register_WhenConcurrentInsertWins_ReloadsAndUpdatesDevice()
+    {
+        var repository = NewRepository();
+        var existing = new DeviceTokenDo { Token = "token", Platform = DeviceTokenDo.PlatformApple, UserId = "old" };
+        repository.FindByTokenAsync(DeviceTokenDo.PlatformApple, "token", Arg.Any<CancellationToken>())
+            .Returns((DeviceTokenDo?)null, existing);
+        repository.TryAddAsync(Arg.Any<DeviceTokenDo>(), Arg.Any<CancellationToken>()).Returns(false);
+
+        await new PushEndpointService(repository).RegisterAsync(
+            new RegisterPushEndpointRequestDto { DeviceToken = "token", UserId = "new" }, CancellationToken.None);
+
+        Assert.Equal("new", existing.UserId);
+        repository.Received(1).Update(existing);
+        await repository.Received(1).SaveChangesAsync(CancellationToken.None);
+    }
+
+    private static IDeviceTokenRepository NewRepository()
+    {
+        var repository = Substitute.For<IDeviceTokenRepository>();
+        repository.TryAddAsync(Arg.Any<DeviceTokenDo>(), Arg.Any<CancellationToken>()).Returns(true);
+        return repository;
+    }
 }
 
 

@@ -1,6 +1,8 @@
 using Common.Database.DataObjects;
 using Database.Users.DataObjects;
 using Microsoft.EntityFrameworkCore;
+using MySql.EntityFrameworkCore.Extensions;
+using System.Text;
 
 namespace Database.Users;
 
@@ -12,6 +14,7 @@ public class UsersDbContext(DbContextOptions<UsersDbContext> options) : DbContex
 {
     public DbSet<UserDo> Users { get; set; }
     public DbSet<CalendarSubscriptionDo> CalendarSubscriptions { get; set; }
+    public DbSet<DeviceTokenDo> DeviceTokens { get; set; }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -22,6 +25,11 @@ public class UsersDbContext(DbContextOptions<UsersDbContext> options) : DbContex
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        // Token bytes must compare exactly, including case and trailing spaces.
+        modelBuilder.Entity<DeviceTokenDo>().Property(d => d.Token)
+            .HasConversion(value => Encoding.UTF8.GetBytes(value), value => Encoding.UTF8.GetString(value))
+            .HasColumnType("varbinary(2048)");
 
         modelBuilder.Entity<CalendarSubscriptionDo>()
             .HasOne(cs => cs.User)
