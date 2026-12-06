@@ -7,6 +7,7 @@ using Database.Users.Repositories;
 using dotAPNS;
 using dotAPNS.AspNetCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Service.PushNotifications.Notifications;
@@ -16,6 +17,9 @@ namespace Service.PushNotifications.Tests;
 
 public class PushNotificationSenderTests
 {
+    private readonly ILogger<StageTimeConfirmedRecipientFilter> _filterLogger =
+        NullLogger<StageTimeConfirmedRecipientFilter>.Instance;
+    
     [Theory]
     [InlineData(null, NotificationBookmarkStatuses.None, true)]
     [InlineData(null, NotificationBookmarkStatuses.Bookmarked, false)]
@@ -32,7 +36,7 @@ public class PushNotificationSenderTests
         using var cts = new CancellationTokenSource();
         bookmarks.GetByUserIdAndConcertIdAsync("user", "concert", cts.Token).Returns(status is null ? null :
             new UserConcertBookmarkDo { UserId = "user", ConcertId = "concert", Status = status.Value });
-        IPushNotificationRecipientFilter filter = new StageTimeConfirmedRecipientFilter(bookmarks);
+        IPushNotificationRecipientFilter filter = new StageTimeConfirmedRecipientFilter(bookmarks, _filterLogger);
         var device = Device("token", "user", selected);
 
         Assert.Equal(expected, await filter.CanReceiveAsync(Notification(), device, cts.Token));
@@ -45,7 +49,7 @@ public class PushNotificationSenderTests
     public async Task StageTimeFilter_DisabledOrEmpty_DoesNotLoadBookmark(bool enabled, NotificationBookmarkStatuses selected)
     {
         var bookmarks = Substitute.For<IUserConcertBookmarkRepository>();
-        IPushNotificationRecipientFilter filter = new StageTimeConfirmedRecipientFilter(bookmarks);
+        IPushNotificationRecipientFilter filter = new StageTimeConfirmedRecipientFilter(bookmarks, _filterLogger);
         var device = Device("token", "user", selected);
         device.ReceiveMainStageTimeUpdates = enabled;
 
@@ -76,7 +80,7 @@ public class PushNotificationSenderTests
         var sent = new List<ApplePush>();
         using var certificate = CreateCertificate();
         apns.SendPush(Arg.Do<ApplePush>(sent.Add), certificate, true).Returns(ApnsResponse.Successful());
-        var sender = Sender(apns, certificate, devices, new StageTimeConfirmedRecipientFilter(bookmarks));
+        var sender = Sender(apns, certificate, devices, new StageTimeConfirmedRecipientFilter(bookmarks, _filterLogger));
 
         await sender.SendNotificationAsync(Notification());
 
@@ -96,7 +100,7 @@ public class PushNotificationSenderTests
         var sent = new List<ApplePush>();
         using var certificate = CreateCertificate();
         apns.SendPush(Arg.Do<ApplePush>(sent.Add), certificate, true).Returns(ApnsResponse.Successful());
-        var sender = Sender(apns, certificate, devices, new StageTimeConfirmedRecipientFilter(bookmarks));
+        var sender = Sender(apns, certificate, devices, new StageTimeConfirmedRecipientFilter(bookmarks, _filterLogger));
         using var cts = new CancellationTokenSource();
 
         await sender.SendNotificationAsync(Notification(), "user", cts.Token);
@@ -123,7 +127,7 @@ public class PushNotificationSenderTests
         var bookmarks = Substitute.For<IUserConcertBookmarkRepository>();
         using var certificate = CreateCertificate();
         var sender = Sender(Substitute.For<IApnsService>(), certificate, devices,
-            new StageTimeConfirmedRecipientFilter(bookmarks), new StageTimeConfirmedRecipientFilter(bookmarks));
+            new StageTimeConfirmedRecipientFilter(bookmarks, _filterLogger), new StageTimeConfirmedRecipientFilter(bookmarks, _filterLogger));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => sender.SendNotificationAsync(Notification()));
         devices.DidNotReceive().FindRecipientsAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
@@ -137,7 +141,7 @@ public class PushNotificationSenderTests
         using var certificate = CreateCertificate();
         apns.SendPush(Arg.Any<ApplePush>(), certificate, true)
             .Returns(ApnsResponse.Error(default, "error"), ApnsResponse.Successful());
-        var sender = Sender(apns, certificate, devices, new StageTimeConfirmedRecipientFilter(Substitute.For<IUserConcertBookmarkRepository>()));
+        var sender = Sender(apns, certificate, devices, new StageTimeConfirmedRecipientFilter(Substitute.For<IUserConcertBookmarkRepository>(), _filterLogger));
 
         await sender.SendNotificationAsync(Notification());
 
@@ -167,7 +171,7 @@ public class PushNotificationSenderTests
             cts.Cancel();
             return ApnsResponse.Successful();
         });
-        var sender = Sender(apns, certificate, devices, new StageTimeConfirmedRecipientFilter(Substitute.For<IUserConcertBookmarkRepository>()));
+        var sender = Sender(apns, certificate, devices, new StageTimeConfirmedRecipientFilter(Substitute.For<IUserConcertBookmarkRepository>(), _filterLogger));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sender.SendNotificationAsync(Notification(), cancellationToken: cts.Token));
         await apns.Received(1).SendPush(Arg.Any<ApplePush>(), certificate, true);

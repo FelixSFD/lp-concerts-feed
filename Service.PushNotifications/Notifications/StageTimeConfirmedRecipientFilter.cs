@@ -1,11 +1,12 @@
 using Database.Tours.DataObjects;
 using Database.Tours.Repositories;
 using Database.Users.DataObjects;
+using Microsoft.Extensions.Logging;
 
 namespace Service.PushNotifications.Notifications;
 
-internal sealed class StageTimeConfirmedRecipientFilter(IUserConcertBookmarkRepository bookmarks)
-    : PushNotificationRecipientFilter<StageTimeConfirmedNotification>
+internal sealed class StageTimeConfirmedRecipientFilter(IUserConcertBookmarkRepository bookmarks, ILogger<StageTimeConfirmedRecipientFilter> logger)
+    : PushNotificationRecipientFilter<StageTimeConfirmedNotification>(logger)
 {
     protected override async Task<bool> CanReceiveAsync(StageTimeConfirmedNotification notification, DeviceTokenDo device,
         CancellationToken cancellationToken)

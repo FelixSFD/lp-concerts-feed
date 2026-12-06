@@ -16,6 +16,12 @@ public static partial class Log
     
     [LoggerMessage(LogLevel.Debug, "Notification of type {notificationType} sent to device with token-ID {deviceTokenId}")]
     public static partial void NotificationSentToDevice(ILogger logger, string notificationType, string deviceTokenId);
+    
+    [LoggerMessage(LogLevel.Trace, "'{filterType}' is checking if we can send this notification to device with token-ID '{deviceTokenId}'")]
+    public static partial void ApplyDeviceTokenFilterStart(ILogger logger, string filterType, string deviceTokenId);
+    
+    [LoggerMessage(LogLevel.Debug, "'{filterType}' result for token ID '{deviceTokenId}': {result}")]
+    public static partial void ApplyDeviceTokenFilterResult(ILogger logger, string filterType, string deviceTokenId, bool result);
 
     [LoggerMessage(11000, LogLevel.Warning, "Push notification queue is full; notification of type {notificationType} was dropped")]
     public static partial void PushNotificationQueueFull(ILogger logger, string notificationType);
