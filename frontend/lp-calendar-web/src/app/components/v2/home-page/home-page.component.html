@@ -233,6 +233,41 @@
   <h2 id="explore-heading" class="section-title">Explore</h2>
 
   <div class="bento-grid">
+    <!-- Calendar Feed Card -->
+    <div id="calendar-feed" class="bento-tile calendar-tile" [class.bento-tile-highlighted]="calendarFeedHighlighted()">
+      <i class="pi pi-calendar bento-tile-icon" aria-hidden="true"></i>
+      <h3 class="bento-tile-title">Calendar feed</h3>
+      <p class="bento-tile-copy">Choose which event times to include, then create a feed for your calendar app.</p>
+      <p-tag class="calendar-auto-tag" severity="success" icon="pi pi-check" value="Updates automatically" [rounded]="true" />
+      @if (calendarAuthError(); as authError) {
+        <p-message severity="warn" icon="pi pi-exclamation-triangle" class="calendar-auth-message">
+          {{ authError }}
+          <p-button label="Log in" icon="pi pi-sign-in" [text]="true" (onClick)="login()" />
+        </p-message>
+      }
+      <app-calendar-feed-builder
+        class="calendar-feed-options"
+        (settingsChange)="calendarSettings.set($event)"
+      />
+      @if (calendarManagementId(); as subscriptionId) {
+        <p-button
+          class="cta-glow"
+          label="Manage calendar"
+          icon="pi pi-arrow-right"
+          [routerLink]="['/calendar-subscriptions', subscriptionId]"
+        />
+      } @else {
+        <p-button
+          class="cta-glow"
+          label="Create calendar"
+          icon="pi pi-arrow-right"
+          [loading]="creatingCalendar()"
+          [disabled]="!calendarReady() || !!calendarAuthError()"
+          (onClick)="createCalendar()"
+        />
+      }
+    </div>
+
     <!-- Tour Map Card -->
     <a class="bento-tile" [routerLink]="['/map']">
       <i class="pi pi-globe bento-tile-icon" aria-hidden="true"></i>
@@ -278,40 +313,6 @@
       </a>
     </div>
 
-    <!-- Calendar Feed Card -->
-    <div id="calendar-feed" class="bento-tile calendar-tile" [class.bento-tile-highlighted]="calendarFeedHighlighted()">
-      <i class="pi pi-calendar bento-tile-icon" aria-hidden="true"></i>
-      <h3 class="bento-tile-title">Calendar feed</h3>
-      <p class="bento-tile-copy">Choose which event times to include, then create a feed for your calendar app.</p>
-      <p-tag class="calendar-auto-tag" severity="success" icon="pi pi-check" value="Updates automatically" [rounded]="true" />
-      @if (calendarAuthError(); as authError) {
-        <p-message severity="warn" icon="pi pi-exclamation-triangle" class="calendar-auth-message">
-          {{ authError }}
-          <p-button label="Log in" icon="pi pi-sign-in" [text]="true" (onClick)="login()" />
-        </p-message>
-      }
-      <app-calendar-feed-builder
-        class="calendar-feed-options"
-        (settingsChange)="calendarSettings.set($event)"
-      />
-      @if (calendarManagementId(); as subscriptionId) {
-        <p-button
-          class="cta-glow"
-          label="Manage calendar"
-          icon="pi pi-arrow-right"
-          [routerLink]="['/calendar-subscriptions', subscriptionId]"
-        />
-      } @else {
-        <p-button
-          class="cta-glow"
-          label="Create calendar"
-          icon="pi pi-arrow-right"
-          [loading]="creatingCalendar()"
-          [disabled]="!calendarReady() || !!calendarAuthError()"
-          (onClick)="createCalendar()"
-        />
-      }
-    </div>
   </div>
 </section>
 
