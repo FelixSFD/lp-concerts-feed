@@ -14,22 +14,6 @@
     />
   }
   <div class="hero-grid">
-    <div class="hero-carousel-navigation hidden lg:flex" role="group" aria-label="Hero photo navigation">
-      @for (image of heroImages; track image.src; let index = $index) {
-        <button
-          type="button"
-          class="hero-carousel-dot"
-          [class.hero-carousel-dot-current]="image === currentHeroImage()"
-          [attr.aria-label]="'Show photo ' + (index + 1) + ' of ' + heroImages.length"
-          [attr.aria-current]="image === currentHeroImage() ? 'true' : null"
-          [attr.aria-busy]="image === pendingHeroImage() ? 'true' : null"
-          (click)="selectHeroImage(index)"
-        ></button>
-      }
-      @if (heroImageLoadFailed()) {
-        <span class="hero-carousel-error" role="status">Could not load photo. Please try again.</span>
-      }
-    </div>
     <div class="hero-body">
       <p-tag class="hero-badge" value="Created By Fans" [rounded]="true" />
 
@@ -91,25 +75,62 @@
       </div>
     }
 
-    <div class="hero-attribution">
-      @if (currentHeroImage().attribution; as attribution) {
-        Photo by
-        @if (attribution.url) {
-          <a [href]="attribution.url" target="_blank" rel="noopener noreferrer">
-            @if (attribution.icon) {
-              <i [class]="'pi hero-attribution-icon ' + attribution.icon" aria-hidden="true"></i>
-            }
-            {{ attribution.text }}
-          </a>
-        } @else {
-          <span>
-            @if (attribution.icon) {
-              <i [class]="'pi hero-attribution-icon ' + attribution.icon" aria-hidden="true"></i>
-            }
-            {{ attribution.text }}
-          </span>
+    <div class="hero-footer">
+      <div class="hero-carousel-controls" role="group" aria-label="Hero photo navigation">
+        <button
+          type="button"
+          class="hero-carousel-button"
+          aria-label="Previous photo"
+          (click)="showPreviousPhoto()"
+        >
+          <i class="pi pi-chevron-left" aria-hidden="true"></i>
+        </button>
+
+        <span class="hero-carousel-counter">{{ heroCounter() }}</span>
+
+        <button
+          type="button"
+          class="hero-carousel-button"
+          [attr.aria-label]="slideshowPaused() ? 'Play slideshow' : 'Pause slideshow'"
+          (click)="toggleSlideshow()"
+        >
+          <i [class]="'pi ' + (slideshowPaused() ? 'pi-play' : 'pi-pause')" aria-hidden="true"></i>
+        </button>
+
+        <button
+          type="button"
+          class="hero-carousel-button"
+          aria-label="Next photo"
+          (click)="showNextPhoto()"
+        >
+          <i class="pi pi-chevron-right" aria-hidden="true"></i>
+        </button>
+
+        @if (heroImageLoadFailed()) {
+          <span class="hero-carousel-error" role="status">Could not load photo.</span>
         }
-      }
+      </div>
+
+      <div class="hero-attribution">
+        @if (currentHeroImage().attribution; as attribution) {
+          <span class="hero-attribution-label">Photo by</span>
+
+          @if (attribution.icon) {
+            <i [class]="'pi hero-attribution-icon ' + attribution.icon" aria-hidden="true"></i>
+          }
+
+          @if (attribution.url) {
+            <a
+              class="hero-attribution-name"
+              [href]="attribution.url"
+              target="_blank"
+              rel="noopener noreferrer"
+            >{{ attribution.text }}</a>
+          } @else {
+            <span class="hero-attribution-name">{{ attribution.text }}</span>
+          }
+        }
+      </div>
     </div>
   </div>
 </header>

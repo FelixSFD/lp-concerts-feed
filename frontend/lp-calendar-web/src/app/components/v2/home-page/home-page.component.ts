@@ -66,6 +66,13 @@ export class HomePageComponent implements OnInit {
   protected readonly previousHeroImage = signal<HeroImage | null>(null);
   protected readonly pendingHeroImage = signal<HeroImage | null>(null);
   protected readonly heroImageLoadFailed = signal(false);
+  protected readonly slideshowPaused = signal(false);
+  protected readonly currentHeroIndex = computed(() => this.heroImages.indexOf(this.currentHeroImage()));
+  protected readonly heroCounter = computed(() => {
+    const total = this.heroImages.length;
+    const position = String(this.currentHeroIndex() + 1).padStart(String(total).length, '0');
+    return `${position} / ${total}`;
+  });
   private nextHeroImageIndex = 1;
   private heroTimer: ReturnType<typeof setTimeout> | undefined;
   private heroImageRequestVersion = 0;
@@ -170,15 +177,30 @@ export class HomePageComponent implements OnInit {
 
   private scheduleNextHeroImage(): void {
     clearTimeout(this.heroTimer);
-    if (this.heroSlideshowStarted && !this.heroReducedMotion?.matches &&
+    if (this.heroSlideshowStarted && !this.slideshowPaused() && !this.heroReducedMotion?.matches &&
         !this.pendingHeroImage() && !this.destroyRef.destroyed && this.heroImages.length > 1) {
       this.heroTimer = setTimeout(() => this.showHeroImage(this.nextHeroImageIndex, true), 7000);
     }
   }
 
-  /** Shows the selected photo and restarts the automatic slideshow. */
-  protected selectHeroImage(index: number): void {
-    this.showHeroImage(index, false);
+  protected showPreviousPhoto(): void {
+    const total = this.heroImages.length;
+    this.showHeroImage((this.currentHeroIndex() - 1 + total) % total, false);
+  }
+
+  protected showNextPhoto(): void {
+    this.showHeroImage((this.currentHeroIndex() + 1) % this.heroImages.length, false);
+  }
+
+  protected toggleSlideshow(): void {
+    const paused = !this.slideshowPaused();
+    this.slideshowPaused.set(paused);
+
+    if (paused) {
+      clearTimeout(this.heroTimer);
+    } else {
+      this.scheduleNextHeroImage();
+    }
   }
 
   private showHeroImage(index: number, automatic: boolean): void {
