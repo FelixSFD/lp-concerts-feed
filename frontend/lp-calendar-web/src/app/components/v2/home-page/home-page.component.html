@@ -1,4 +1,18 @@
 <header class="hero">
+  @for (image of loadedHeroImages(); track image.src; let isFirst = $first) {
+    <img
+      class="hero-photo"
+      [class.hero-photo-current]="image === currentHeroImage()"
+      [class.hero-photo-previous]="image === previousHeroImage()"
+      [class.hero-photo-fade]="image === currentHeroImage() && previousHeroImage() !== null"
+      [src]="image.src"
+      [attr.fetchpriority]="isFirst ? 'high' : null"
+      (load)="onHeroImageReady(image)"
+      (error)="onHeroImageReady(image, true)"
+      alt=""
+      aria-hidden="true"
+    />
+  }
   <div class="hero-grid">
     <div class="hero-body">
       <p-tag class="hero-badge" value="Created By Fans" [rounded]="true" />
@@ -8,6 +22,14 @@
         A concert calendar built and kept up to date by the community - track
         every show, setlist and venue in one place.
       </p>
+
+      <div class="hero-actions">
+        <p-button
+          label="Add to calendar"
+          icon="pi pi-calendar-plus"
+          (onClick)="scrollToCalendarFeed()"
+        />
+      </div>
     </div>
 
     @if (nextConcert) {
@@ -52,14 +74,66 @@
         <span class="next-show-empty-sub">
           The next date appears here the moment it is confirmed.
         </span>
-        <p-button
-          class="next-show-cta"
-          label="Add to calendar"
-          icon="pi pi-calendar-plus"
-          (onClick)="scrollToCalendarFeed()"
-        />
       </div>
     }
+
+    <div class="hero-footer">
+      <div class="hero-carousel-controls" role="group" aria-label="Hero photo navigation">
+        <button
+          type="button"
+          class="hero-carousel-button"
+          aria-label="Previous photo"
+          (click)="showPreviousPhoto()"
+        >
+          <i class="pi pi-chevron-left" aria-hidden="true"></i>
+        </button>
+
+        <span class="hero-carousel-counter">{{ heroCounter() }}</span>
+
+        <button
+          type="button"
+          class="hero-carousel-button"
+          [attr.aria-label]="slideshowPaused() ? 'Play slideshow' : 'Pause slideshow'"
+          (click)="toggleSlideshow()"
+        >
+          <i [class]="'pi ' + (slideshowPaused() ? 'pi-play' : 'pi-pause')" aria-hidden="true"></i>
+        </button>
+
+        <button
+          type="button"
+          class="hero-carousel-button"
+          aria-label="Next photo"
+          (click)="showNextPhoto()"
+        >
+          <i class="pi pi-chevron-right" aria-hidden="true"></i>
+        </button>
+
+        @if (heroImageLoadFailed()) {
+          <span class="hero-carousel-error" role="status">Could not load photo.</span>
+        }
+      </div>
+
+      <div class="hero-attribution">
+        @if (currentHeroImage().attribution; as attribution) {
+          <span class="hero-attribution-label">Photo by</span>
+
+          @if (attribution.icon) {
+            <i [class]="'pi hero-attribution-icon ' + attribution.icon" aria-hidden="true"></i>
+          }
+
+          @if (attribution.url) {
+            <a
+              class="hero-attribution-name"
+              [href]="attribution.url"
+              target="_blank"
+              rel="noopener noreferrer"
+            >{{ attribution.text }}</a>
+          } @else {
+            <span class="hero-attribution-name">{{ attribution.text }}</span>
+          }
+        }
+      </div>
+    </div>
   </div>
 </header>
 
@@ -159,6 +233,41 @@
   <h2 id="explore-heading" class="section-title">Explore</h2>
 
   <div class="bento-grid">
+    <!-- Calendar Feed Card -->
+    <div id="calendar-feed" class="bento-tile calendar-tile" [class.bento-tile-highlighted]="calendarFeedHighlighted()">
+      <i class="pi pi-calendar bento-tile-icon" aria-hidden="true"></i>
+      <h3 class="bento-tile-title">Calendar feed</h3>
+      <p class="bento-tile-copy">Choose which event times to include, then create a feed for your calendar app.</p>
+      <p-tag class="calendar-auto-tag" severity="success" icon="pi pi-check" value="Updates automatically" [rounded]="true" />
+      @if (calendarAuthError(); as authError) {
+        <p-message severity="warn" icon="pi pi-exclamation-triangle" class="calendar-auth-message">
+          {{ authError }}
+          <p-button label="Log in" icon="pi pi-sign-in" [text]="true" (onClick)="login()" />
+        </p-message>
+      }
+      <app-calendar-feed-builder
+        class="calendar-feed-options"
+        (settingsChange)="calendarSettings.set($event)"
+      />
+      @if (calendarManagementId(); as subscriptionId) {
+        <p-button
+          class="cta-glow"
+          label="Manage calendar"
+          icon="pi pi-arrow-right"
+          [routerLink]="['/calendar-subscriptions', subscriptionId]"
+        />
+      } @else {
+        <p-button
+          class="cta-glow"
+          label="Create calendar"
+          icon="pi pi-arrow-right"
+          [loading]="creatingCalendar()"
+          [disabled]="!calendarReady() || !!calendarAuthError()"
+          (onClick)="createCalendar()"
+        />
+      }
+    </div>
+
     <!-- Tour Map Card -->
     <a class="bento-tile" [routerLink]="['/map']">
       <i class="pi pi-globe bento-tile-icon" aria-hidden="true"></i>
@@ -204,40 +313,6 @@
       </a>
     </div>
 
-    <!-- Calendar Feed Card -->
-    <div id="calendar-feed" class="bento-tile calendar-tile">
-      <i class="pi pi-calendar bento-tile-icon" aria-hidden="true"></i>
-      <h3 class="bento-tile-title">Calendar feed</h3>
-      <p class="bento-tile-copy">Choose which event times to include, then create a feed for your calendar app.</p>
-      <p-tag class="calendar-auto-tag" severity="success" icon="pi pi-check" value="Updates automatically" [rounded]="true" />
-      @if (calendarAuthError(); as authError) {
-        <p-message severity="warn" icon="pi pi-exclamation-triangle" class="calendar-auth-message">
-          {{ authError }}
-          <p-button label="Log in" icon="pi pi-sign-in" [text]="true" (onClick)="login()" />
-        </p-message>
-      }
-      <app-calendar-feed-builder
-        class="calendar-feed-options"
-        (settingsChange)="calendarSettings.set($event)"
-      />
-      @if (calendarManagementId(); as subscriptionId) {
-        <p-button
-          class="cta-glow"
-          label="Manage calendar"
-          icon="pi pi-arrow-right"
-          [routerLink]="['/calendar-subscriptions', subscriptionId]"
-        />
-      } @else {
-        <p-button
-          class="cta-glow"
-          label="Create calendar"
-          icon="pi pi-arrow-right"
-          [loading]="creatingCalendar()"
-          [disabled]="!calendarReady() || !!calendarAuthError()"
-          (onClick)="createCalendar()"
-        />
-      }
-    </div>
   </div>
 </section>
 
