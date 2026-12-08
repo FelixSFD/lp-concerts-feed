@@ -227,9 +227,9 @@ export class HomePageComponent implements OnInit {
     calendarFeed.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
 
     // highlight the card for a short time to make it easier to find
-    setTimeout(() => {
+    clearTimeout(this.calendarFeedHighlightTimer);
+    this.calendarFeedHighlightTimer = setTimeout(() => {
       this.calendarFeedHighlighted.set(true);
-      clearTimeout(this.calendarFeedHighlightTimer);
       this.calendarFeedHighlightTimer = setTimeout(() => this.calendarFeedHighlighted.set(false), 2500);
     }, 300);
   }

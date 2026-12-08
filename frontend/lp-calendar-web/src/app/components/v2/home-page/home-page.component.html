@@ -1,11 +1,12 @@
 <header class="hero">
-  @for (image of loadedHeroImages(); track image.src) {
+  @for (image of loadedHeroImages(); track image.src; let isFirst = $first) {
     <img
       class="hero-photo"
       [class.hero-photo-current]="image === currentHeroImage()"
       [class.hero-photo-previous]="image === previousHeroImage()"
       [class.hero-photo-fade]="image === currentHeroImage() && previousHeroImage() !== null"
       [src]="image.src"
+      [attr.fetchpriority]="isFirst ? 'high' : null"
       (load)="onHeroImageReady(image)"
       (error)="onHeroImageReady(image, true)"
       alt=""
@@ -96,14 +97,14 @@
         @if (attribution.url) {
           <a [href]="attribution.url" target="_blank" rel="noopener noreferrer">
             @if (attribution.icon) {
-              <i class="pi hero-attribution-icon" [class]="attribution.icon" aria-hidden="true"></i>
+              <i [class]="'pi hero-attribution-icon ' + attribution.icon" aria-hidden="true"></i>
             }
             {{ attribution.text }}
           </a>
         } @else {
           <span>
             @if (attribution.icon) {
-              <i class="pi hero-attribution-icon" [class]="attribution.icon" aria-hidden="true"></i>
+              <i [class]="'pi hero-attribution-icon ' + attribution.icon" aria-hidden="true"></i>
             }
             {{ attribution.text }}
           </span>
