@@ -27,42 +27,19 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
         activity?.AddTag("userId", userId ?? "all");
         
         cancellationToken.ThrowIfCancellationRequested();
+        
+        // Load the filter for the notification type. We need exactly one filter per notification type, otherwise we throw an exception.
         var filter = filters.SingleOrDefault(f => f.NotificationType == notification.GetType())
             ?? throw new InvalidOperationException($"No recipient filter registered for {notification.GetType().FullName}.");
 
         var needsSaveTokenDo = false;
         await foreach (var device in devices.FindRecipientsAsync(DeviceTokenDo.PlatformApple, userId, cancellationToken))
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            // Anonymous devices receive everything and filter notifications locally.
-            if (device.UserId is not null && !await filter.CanReceiveAsync(notification, device, cancellationToken))
-                continue;
-
-            cancellationToken.ThrowIfCancellationRequested();
-            
-            var apnsPayload = notification.GetApnsMessagePayload().AddToken(device.Token);
-            Log.GeneratedApnsPayload(logger, apnsPayload.Category);
-
-            try
-            {
-                await SendApnsNotificationAsync(apnsPayload, cancellationToken);
-                Log.NotificationSentToDevice(logger, notification.TypeName, device.Id);
-                device.LastUsedAt = DateTimeOffset.UtcNow;
-                devices.Update(device);
-                needsSaveTokenDo = true;
-            }
-            catch (DeviceTokenExpiredException)
-            {
-                Log.DeviceTokenExpired(logger, device.Id);
-                MarkDeviceTokenAsExpired(device);
-                needsSaveTokenDo = true;
-            }
-            catch (Exception ex)
-            {
-                Log.FailedToSendNotificationToDevice(logger, notification.TypeName, device.Id, ex);
-            }
+            // send the actual notification
+            needsSaveTokenDo |= await SendNotificationToDeviceAsync(notification, device, filter, cancellationToken);
         }
         
+        // the device token DO might have been updated (last used, expired, etc.), so we need to save the changes to the database
         if (needsSaveTokenDo)
         {
             try
@@ -75,8 +52,59 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
             }
         }
     }
-    
-    
+
+    /// <summary>
+    /// Sends a push notification to a specific device token, applying the recipient filter to determine if the notification should be sent.
+    /// If the device token is expired, it will be marked as such in the database.
+    /// </summary>
+    /// <param name="notification">The push notification to send.</param>
+    /// <param name="device">The device token to send the notification to.</param>
+    /// <param name="filter">The recipient filter to determine if the notification should be sent.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>true if the device token was changed and needs to be saved</returns>
+    private async Task<bool> SendNotificationToDeviceAsync(BasePushNotification notification,
+        DeviceTokenDo device, IPushNotificationRecipientFilter filter, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        
+        using var activity = ActivitySource.StartActivity();
+        activity?.AddTag("deviceTokenId", device.Id);
+        activity?.AddTag("deviceTokenPlatform", device.Platform);
+        activity?.AddTag("deviceTokenUserId", device.UserId ?? "anonymous");
+        
+        // Anonymous devices receive everything and filter notifications locally.
+        if (device.UserId is not null && !await filter.CanReceiveAsync(notification, device, cancellationToken))
+            return false;
+
+        cancellationToken.ThrowIfCancellationRequested();
+        
+        var needsSaveTokenDo = false;
+        var apnsPayload = notification.GetApnsMessagePayload().AddToken(device.Token);
+        Log.GeneratedApnsPayload(logger, apnsPayload.Category);
+
+        try
+        {
+            await SendApnsNotificationAsync(apnsPayload, cancellationToken);
+            Log.NotificationSentToDevice(logger, notification.TypeName, device.Id);
+            device.LastUsedAt = DateTimeOffset.UtcNow;
+            devices.Update(device);
+            needsSaveTokenDo = true;
+        }
+        catch (DeviceTokenExpiredException)
+        {
+            Log.DeviceTokenExpired(logger, device.Id);
+            MarkDeviceTokenAsExpired(device);
+            needsSaveTokenDo = true;
+        }
+        catch (Exception ex)
+        {
+            Log.FailedToSendNotificationToDevice(logger, notification.TypeName, device.Id, ex);
+        }
+
+        return needsSaveTokenDo;
+    }
+
+
     private async Task SendApnsNotificationAsync(ApplePush apnsPayload, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
