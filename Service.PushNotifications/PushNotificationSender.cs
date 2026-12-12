@@ -30,6 +30,7 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
         var filter = filters.SingleOrDefault(f => f.NotificationType == notification.GetType())
             ?? throw new InvalidOperationException($"No recipient filter registered for {notification.GetType().FullName}.");
 
+        var needsSaveTokenDo = false;
         await foreach (var device in devices.FindRecipientsAsync(DeviceTokenDo.PlatformApple, userId, cancellationToken))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -46,9 +47,31 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
             {
                 await SendApnsNotificationAsync(apnsPayload, cancellationToken);
                 Log.NotificationSentToDevice(logger, notification.TypeName, device.Id);
-            } catch (Exception ex)
+                device.LastUsedAt = DateTimeOffset.UtcNow;
+                devices.Update(device);
+                needsSaveTokenDo = true;
+            }
+            catch (DeviceTokenExpiredException)
+            {
+                Log.DeviceTokenExpired(logger, device.Id);
+                MarkDeviceTokenAsExpired(device);
+                needsSaveTokenDo = true;
+            }
+            catch (Exception ex)
             {
                 Log.FailedToSendNotificationToDevice(logger, notification.TypeName, device.Id, ex);
+            }
+        }
+        
+        if (needsSaveTokenDo)
+        {
+            try
+            {
+                await devices.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                Log.FailedToSaveUpdatedTokenMetadata(logger, ex);
             }
         }
     }
@@ -76,6 +99,26 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
                 _ => new PushNotificationSenderException(
                     $"Failed to send push notification. APNS response: {response.Reason} - {response.ReasonString}")
             };
+        }
+    }
+    
+    /// <summary>
+    /// Marks a device token as expired in the database. This is usually done when the server receives a response from APNS indicating that the token is no longer valid.
+    /// </summary>
+    /// <remarks>This method will not save the changes. Make sure to call <see cref="IDeviceTokenRepository.SaveChangesAsync(CancellationToken)"/> afterwards.</remarks>
+    /// <param name="deviceToken"></param>
+    private void MarkDeviceTokenAsExpired(DeviceTokenDo deviceToken)
+    {
+        using var activity = ActivitySource.StartActivity();
+        activity?.AddTag("deviceTokenId", deviceToken.Id);
+        
+        try
+        {
+            deviceToken.ExpiresAt = DateTimeOffset.UtcNow;
+            devices.Update(deviceToken);
+        } catch (Exception ex)
+        {
+            Log.FailedToMarkDeviceTokenAsExpired(logger, deviceToken.Id, ex);
         }
     }
 }

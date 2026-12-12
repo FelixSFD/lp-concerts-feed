@@ -43,4 +43,13 @@ public static partial class Log
     
     [LoggerMessage(11006, LogLevel.Warning, "Failed to send notification of type {notificationType} to device with token-ID {deviceTokenId} because the token is expired.")]
     public static partial void FailedToSendNotificationToDeviceExpiredToken(ILogger logger, string notificationType, string deviceTokenId, Exception exception);
+    
+    [LoggerMessage(11007, LogLevel.Information, "Device token with ID '{deviceTokenId}' is expired and should be deleted.")]
+    public static partial void DeviceTokenExpired(ILogger logger, string deviceTokenId);
+    
+    [LoggerMessage(11008, LogLevel.Error, "Failed to mark device token with ID '{deviceTokenId}' as expired.")]
+    public static partial void FailedToMarkDeviceTokenAsExpired(ILogger logger, string deviceTokenId, Exception exception);
+    
+    [LoggerMessage(11009, LogLevel.Error, "Failed to save updated token metadata.")]
+    public static partial void FailedToSaveUpdatedTokenMetadata(ILogger logger, Exception exception);
 }

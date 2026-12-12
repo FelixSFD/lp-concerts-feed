@@ -74,6 +74,9 @@ namespace Database.Users.Migrations
                         .HasColumnType("datetime")
                         .HasDefaultValueSql("NOW()");
 
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("datetime");
+
                     b.Property<DateTimeOffset?>("LastUsedAt")
                         .HasColumnType("datetime");
 

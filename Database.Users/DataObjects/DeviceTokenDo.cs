@@ -75,4 +75,10 @@ public class DeviceTokenDo : BaseDo, ITimestampedDataObject
     
     /// <summary>When a notification was last sent using this token.</summary>
     public DateTimeOffset? LastUsedAt { get; set; }
+    
+    /// <summary>
+    /// When the device token expires and can no longer be used. This is usually set when the server rejected a notification due to an expired token, and the device should re-register for push notifications.
+    /// If null or in the future, the token is considered valid until the server indicates otherwise.
+    /// </summary>
+    public DateTimeOffset? ExpiresAt { get; set; }
 }
