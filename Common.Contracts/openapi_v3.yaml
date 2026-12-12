@@ -7,7 +7,7 @@ servers:
   - url: /
   - url: http://localhost:5133
 paths:
-  /v3/notifications/push:
+  /v3/notifications/push/endpoint:
     put:
       tags: [PushNotifications]
       operationId: RegisterPushEndpoint

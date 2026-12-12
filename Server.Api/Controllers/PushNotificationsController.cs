@@ -21,7 +21,7 @@ public class PushNotificationsController(PushEndpointService service) : Controll
     /// <param name="request">Device token, optional user ID and notification preferences.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>No content when the endpoint has been registered.</returns>
-    [HttpPut]
+    [HttpPut("endpoint")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
