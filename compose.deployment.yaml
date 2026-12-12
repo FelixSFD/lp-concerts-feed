@@ -50,9 +50,9 @@ services:
       - App_PushNotifications__ApnsCertificatePath=/certs/apns_cert.p12
       - App_PushNotifications__ApnsCertificatePassword=${APNS_CERT_PASSWORD}
       # OTEL tracing configuration
-      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT}
-      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME:-lpshows-api-server}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://alloy:4317}
+      - OTEL_EXPORTER_OTLP_PROTOCOL=${OTEL_EXPORTER_OTLP_PROTOCOL:-grpc}
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.${TRAEFIK_ROUTER_API_SERVER}.entrypoints=websecure"
