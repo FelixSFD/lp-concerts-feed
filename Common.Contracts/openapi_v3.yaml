@@ -1,4 +1,4 @@
-openapi: 3.0.4
+openapi: 3.1.0
 info:
   title: LPshows.live API v3
   description: This is the API for the Linkin Park Concert Calendar fan project
@@ -886,43 +886,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SyncConcertsResponse"
-  
-  /v2/concerts/{id}/bookmarks/count:
-    parameters:
-      - $ref: "#/components/parameters/X-LP-Request-Id"
-    get:
-      operationId: GetBookmarkCountForConcertOld
-      summary: Checks how many bookmarks there are for a concert. Use GetBookmarkStatusForConcert if you want to check the status for the current user
-      tags:
-        - concerts
-      parameters:
-        - in: path
-          name: id
-          description: ID of the concert
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Found the number of bookmarks
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/GetConcertBookmarkCountsResponse"
-      x-amazon-apigateway-integration:
-        uri:
-          Fn::Sub:
-            - arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${LambdaArn}/invocations
-            - LambdaArn:
-                Fn::ImportValue:
-                  Fn::Sub: "${BaseProductName}-lambda-concert-bookmarks-read-function"
-        responses:
-          default:
-            statusCode: "200"
-        passthroughBehavior: "when_no_match"
-        httpMethod: "POST"
-        contentHandling: "CONVERT_TO_TEXT"
-        type: "aws_proxy"
   
   /v3/ConcertTypes:
     parameters:
@@ -6085,7 +6048,6 @@ components:
           type: string
           description: URL to the generated image file. The URL will not be valid forever
     
-    # Schemas from v2
     GetConcertBookmarkCountsResponse:
       type: object
       description: Response from server to tell the number of people who bookmarked or attended a show
