@@ -49,6 +49,10 @@ services:
       # Configure push notifications
       - App_PushNotifications__ApnsCertificatePath=/certs/apns_cert.p12
       - App_PushNotifications__ApnsCertificatePassword=${APNS_CERT_PASSWORD}
+      # OTEL tracing configuration
+      - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT}
+      - OTEL_EXPORTER_OTLP_PROTOCOL=grpc
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.${TRAEFIK_ROUTER_API_SERVER}.entrypoints=websecure"
