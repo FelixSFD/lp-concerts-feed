@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using Common.Database;
 using Common.Database.Repositories;
+using Common.Utils.Diagnostics;
 using Common.Utils.Pagination;
 using Database.Tours.DataObjects;
 using Database.Tours.Filters;
@@ -7,6 +9,8 @@ using Database.Tours.Repositories;
 using LPCalendar.DataStructure;
 using LPCalendar.DataStructure.Tours;
 using Microsoft.Extensions.Logging;
+using Service.PushNotifications;
+using Service.PushNotifications.Notifications;
 using Service.Tours.DataStructure;
 using Service.Tours.Exceptions;
 
@@ -18,8 +22,15 @@ namespace Service.Tours;
 /// <param name="concertRepository"></param>
 /// <param name="concertTypeRepository"></param>
 /// <param name="logger"></param>
-public class ConcertService(IConcertRepository concertRepository, IConcertTypeRepository concertTypeRepository, IUserConcertBookmarkRepository userConcertBookmarkRepository, ILogger<ConcertService> logger)
+public class ConcertService(
+    IConcertRepository concertRepository,
+    IConcertTypeRepository concertTypeRepository,
+    IUserConcertBookmarkRepository userConcertBookmarkRepository,
+    IPushNotificationQueue pushNotificationQueue,
+    ILogger<ConcertService> logger)
 {
+    private static readonly ActivitySource ActivitySource = ActivitySourceProvider.Default;
+    
     #region Concert Types
     
     /// <summary>
@@ -95,6 +106,7 @@ public class ConcertService(IConcertRepository concertRepository, IConcertTypeRe
         await concertRepository.SaveChangesAsync();
         logger.LogDebug("Successfully created concert with ID: {concertId}", concert.Id);
         var concertDetails = await concertRepository.GetByPrimaryKeyAsync(concert.Id) ?? throw new ConcertNotFoundException("new");
+        SendSilentSyncNotification();
         return concertDetails.ToBo();
     }
     
@@ -106,13 +118,57 @@ public class ConcertService(IConcertRepository concertRepository, IConcertTypeRe
     public async Task<RawConcertBo> UpdateConcertAsync(string concertId, UpdateConcertRequestBo request)
     {
         logger.LogDebug("Requested to update the concert with ID: {concertId}", concertId);
+        using var activity = ActivitySource.StartActivity();
+        
         var concert = await concertRepository.GetByPrimaryKeyWithoutReferencesAsync(concertId) ?? throw new ConcertNotFoundException(concertId);
+        var previousStageTime = concert.MainStageTime;
         concert.UpdateFromRequestBo(request);
         concertRepository.Update(concert);
         await concertRepository.SaveChangesAsync();
         logger.LogDebug("Successfully updated concert with ID: {concertId}", concert.Id);
         var concertDetails = await concertRepository.GetByPrimaryKeyAsync(concert.Id) ?? throw new ConcertNotFoundException(concert.Id);
+        
+        SendSilentSyncNotification();
+        
+        if (previousStageTime != concertDetails.MainStageTime && concertDetails.MainStageTime != null)
+        {
+            SendStageTimeConfirmedNotification(previousStageTime, concertDetails);
+        }
+        
         return concertDetails.ToBo();
+    }
+
+    /// <summary>
+    /// Sends a <see cref="StageTimeConfirmedNotification"/> if the main stage time of a concert has changed.
+    /// </summary>
+    /// <param name="previousStageTime"></param>
+    /// <param name="concertDetails"></param>
+    private void SendStageTimeConfirmedNotification(DateTime? previousStageTime,
+        ConcertDo concertDetails)
+    {
+        if (!concertDetails.MainStageTime.HasValue)
+            return;
+        
+        Log.MainStageTimeChanged(logger, concertDetails.Id, previousStageTime, concertDetails.MainStageTime);
+            
+        using var activity = ActivitySource.StartActivity();
+            
+        try
+        {
+            var notification = new StageTimeConfirmedNotification
+            {
+                ConcertId = concertDetails.Id,
+                MainStageTime = concertDetails.MainStageTime.Value,
+                CityName = concertDetails.Venue.City.Name,
+                CountryName = concertDetails.Venue.City.Country.Name,
+                TimeZone = TimeZoneInfo.FindSystemTimeZoneById(concertDetails.Venue.TimeZone),
+            };
+            pushNotificationQueue.TryEnqueue(notification);
+        }
+        catch (Exception ex)
+        {
+            Log.FailedToQueueStageTimeNotification(logger, concertDetails.Id, ex);
+        }
     }
 
     /// <summary>
@@ -283,6 +339,8 @@ public class ConcertService(IConcertRepository concertRepository, IConcertTypeRe
         }
         
         await concertRepository.SaveChangesAsync();
+
+        SendSilentSyncNotification();
     }
 
     /// <summary>
@@ -406,5 +464,24 @@ public class ConcertService(IConcertRepository concertRepository, IConcertTypeRe
             .GetUpcomingBookmarkedConcertsForAsync(userId, status.ToDo(), cancellationToken)
             .Take(limit)
             .Select(DoMapper.ToBoWithDetails);
+    }
+    
+    /// <summary>
+    /// Sends a silent push notification to all devices to trigger a sync of the concert data.
+    /// This is useful when concert data has changed and we want to ensure that all devices have the latest information.
+    /// </summary>
+    private void SendSilentSyncNotification()
+    {
+        using var activity = ActivitySource.StartActivity();
+            
+        try
+        {
+            var notification = new ConcertSyncSilentPushNotification();
+            pushNotificationQueue.TryEnqueue(notification);
+        }
+        catch (Exception ex)
+        {
+            Log.FailedToQueueSilentSyncNotification(logger, ex);
+        }
     }
 }

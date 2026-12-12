@@ -1,7 +1,10 @@
 using System.Configuration;
 using System.Text.Json.Serialization;
+using Amazon.DynamoDBv2;
+using Amazon.DynamoDBv2.DataModel;
 using Amazon.S3;
 using AppleDeveloperToken;
+using Common.Contracts.Generated.Models;
 using Common.Database;
 using Common.Jobs;
 using Common.Server.ClientIp;
@@ -15,6 +18,7 @@ using Database.Tours;
 using Database.Tours.Repositories;
 using Database.Users;
 using Database.Users.Repositories;
+using LPCalendar.DataStructure.Converters;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpLogging;
@@ -36,6 +40,7 @@ using Server.Api.Config;
 using Server.Api.ExceptionHandling;
 using Server.Api.HealthChecks;
 using Server.Api.RateLimiting;
+using Service.PushNotifications;
 using Service.Setlists;
 using Service.Calendar;
 using Service.SharePics;
@@ -286,8 +291,10 @@ builder.Services.AddScoped<ITourRepository, SqlTourRepository>();
 builder.Services.AddScoped<IConcertTypeRepository, SqlConcertTypeRepository>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IConcertRepository, SqlConcertRepository>();
+builder.Services.AddScoped<IConcertNotificationHistoryRepository, SqlConcertNotificationHistoryRepository>();
 builder.Services.AddScoped<IUserRepository, SqlUserRepository>();
 builder.Services.AddScoped<ICalendarSubscriptionRepository, SqlCalendarSubscriptionRepository>();
+builder.Services.AddScoped<IDeviceTokenRepository, SqlDeviceTokenRepository>();
 builder.Services.AddScoped<IUserConcertBookmarkRepository, SqlUserConcertBookmarkRepository>();
 builder.Services.AddScoped<IAlbumRepository, SqlAlbumRepository>();
 builder.Services.AddScoped<LocationService>();
@@ -308,6 +315,16 @@ builder.Services.AddCalendarGeneration((services, opt) =>
 });
 builder.Services.AddScoped<CalendarSubscriptionGenerationCoordinator>();
 builder.Services.AddAWSService<IAmazonS3>();
+builder.Services.AddAWSService<IAmazonDynamoDB>();
+builder.Services.AddSingleton<IDynamoDBContext>(services =>
+{
+    var context = new DynamoDBContextBuilder()
+        .WithDynamoDBClient(services.GetRequiredService<IAmazonDynamoDB>)
+        .Build();
+    context.RegisterCustomConverters();
+    return context;
+});
+builder.Services.AddScoped<PushEndpointService>();
 builder.Services.AddSharePicService(
     builder.Configuration.GetValue<string>("SharePics:Gotenberg:BaseUrl") ?? throw new ConfigurationErrorsException("SharePics:GotenbergBaseUrl is missing!"),
     builder.Configuration.GetValue<string>("SharePics:TemplateBaseDir") ?? throw new ConfigurationErrorsException("SharePics:Templates:BaseDir is missing!")
@@ -355,6 +372,7 @@ builder.Services.AddRateLimitPolicies();
 
 // Register Quartz
 builder.Services.AddJobServices(builder.Configuration.GetValue<string>("Quartz:ConnectionString") ?? throw new ConfigurationErrorsException("Quartz:ConnectionString is missing!"), 
+        builder.Configuration.GetValue<string>("Quartz:InstanceName", "LPshows"), 
     builder.Configuration.GetValue("Quartz:Dashboard:Readonly", true));
 
 // Register authentication schemes, and specify the default authentication scheme
@@ -382,6 +400,14 @@ builder.Services
         };
     });
 
+// Register push notifications
+builder.Services.AddPushNotificationSender(opt =>
+{
+    opt.ApnsCertificatePath = builder.Configuration.GetValue<string>("PushNotifications:ApnsCertificatePath") ?? throw new ConfigurationErrorsException("PushNotifications:ApnsCertificatePath is missing!");
+    opt.ApnsCertificatePassword = builder.Configuration.GetValue<string>("PushNotifications:ApnsCertificatePassword");
+});
+builder.Services.AddBackgroundPushNotifications();
+
 // register API controllers
 builder.Services.AddControllers(options =>
     {
@@ -389,6 +415,8 @@ builder.Services.AddControllers(options =>
     })
     .AddJsonOptions(options =>
     {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<RegisterPushEndpointRequestDto.ConcertRemindersStatusEnum>(allowIntegerValues: false));
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<RegisterPushEndpointRequestDto.MainStageTimeUpdatesStatusEnum>(allowIntegerValues: false));
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
@@ -444,10 +472,12 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("EnableS
     });
 }
 
-// enable HTTP logging
-app.UseHttpLogging();
-
-app.UseHttpMetrics();
+// enable HTTP logging & metrics for all requests except health checks
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/health"), appBuilder =>
+{
+    appBuilder.UseHttpLogging();
+    appBuilder.UseHttpMetrics();
+});
 
 app.UseCors();
 

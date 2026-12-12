@@ -43,6 +43,8 @@ jobs:
           envkey_API_HOSTNAME_INTERNAL: ${{ secrets.BACKEND_SERVER_INTERNAL_HOST }}
           envkey_TIME_ZONE_DB_BASE_URL: ${{ vars.TZDB_BASE_URL }}
           envkey_TIME_ZONE_DB_API_KEY: ${{ secrets.TZDB_API_KEY }}
+          envkey_APNS_CERT_PATH: ${{ vars.APNS_CERT_PATH }}
+          envkey_APNS_CERT_PASSWORD: ${{ secrets.APNS_CERT_PASSWORD }}
       - name: Deploy .env file to server
         uses: appleboy/scp-action@v1
         with:

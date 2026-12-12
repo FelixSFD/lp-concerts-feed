@@ -7,6 +7,8 @@ using LPCalendar.DataStructure;
 using LPCalendar.DataStructure.Tours;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using Service.PushNotifications;
+using Service.PushNotifications.Notifications;
 using Service.Tours.Exceptions;
 
 namespace Service.Tours.Tests;
@@ -16,6 +18,7 @@ public class ConcertServiceTest
     private readonly IConcertRepository _concertRepository;
     private readonly IConcertTypeRepository _concertTypeRepository;
     private readonly IUserConcertBookmarkRepository _userConcertBookmarkRepository;
+    private readonly IPushNotificationQueue _notificationQueue;
     private readonly ConcertService _service;
 
     public ConcertServiceTest()
@@ -24,7 +27,8 @@ public class ConcertServiceTest
         _concertRepository = Substitute.For<IConcertRepository>();
         _concertTypeRepository = Substitute.For<IConcertTypeRepository>();
         _userConcertBookmarkRepository = Substitute.For<IUserConcertBookmarkRepository>();
-        _service = new ConcertService(_concertRepository, _concertTypeRepository, _userConcertBookmarkRepository, logger);
+        _notificationQueue = Substitute.For<IPushNotificationQueue>();
+        _service = new ConcertService(_concertRepository, _concertTypeRepository, _userConcertBookmarkRepository, _notificationQueue, logger);
     }
 
     [Theory]
@@ -347,7 +351,6 @@ public class ConcertServiceTest
         
         // call the service
         await _service.UpdateConcertAsync(mockConcert.Id, updateConcertRequest);
-        await Task.Delay(TimeSpan.FromSeconds(3));
         Assert.NotNull(savedConcert);
         Assert.Equal(mockConcert.Id, savedConcert.Id);
         Assert.Equal("updated title", savedConcert.CustomTitle);
@@ -365,6 +368,88 @@ public class ConcertServiceTest
         await _concertRepository
             .Received(1)
             .SaveChangesAsync();
+    }
+
+    [Theory]
+    [InlineData(true, true, true, false)]
+    [InlineData(true, true, false, true)]
+    [InlineData(true, false, false, false)]
+    [InlineData(false, true, false, true)]
+    [InlineData(false, false, false, false)]
+    public async Task UpdateConcertAsync_QueuesOnlyChangedNonNullStageTimes(
+        bool hadStageTime, bool hasStageTime, bool unchanged, bool shouldQueue)
+    {
+        var concert = CreateMockConcert();
+        var oldTime = concert.MainStageTime!.Value;
+        concert.MainStageTime = hadStageTime ? oldTime : null;
+        var newTime = unchanged ? oldTime : oldTime.AddHours(1);
+        var request = new UpdateConcertRequestBo
+        {
+            PostedStartTime = concert.PostedStartTime,
+            VenueId = concert.VenueId,
+            ConcertTypeId = concert.ConcertTypeId,
+            MainStageTime = hasStageTime ? new DateTimeOffset(newTime, TimeSpan.Zero) : null
+        };
+        _concertRepository.GetByPrimaryKeyWithoutReferencesAsync(concert.Id).Returns(concert);
+        _concertRepository.GetByPrimaryKeyAsync(concert.Id).Returns(concert);
+
+        await _service.UpdateConcertAsync(concert.Id, request);
+
+        _notificationQueue.Received(shouldQueue ? 2 : 1).TryEnqueue(
+            Arg.Any<BasePushNotification>(), Arg.Any<string?>());
+        _notificationQueue.Received(shouldQueue ? 1 : 0).TryEnqueue(
+            Arg.Is<StageTimeConfirmedNotification>(n => n.ConcertId == concert.Id &&
+                n.MainStageTime == newTime && n.CityName == "Munich" && n.CountryName == "Germany" &&
+                n.TimeZone.Id == "Europe/Berlin"), null);
+        await _concertRepository.Received(1).SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task UpdateConcertAsync_QueueFailureDoesNotFailSavedUpdate()
+    {
+        var concert = CreateMockConcert();
+        var request = new UpdateConcertRequestBo
+        {
+            PostedStartTime = concert.PostedStartTime,
+            VenueId = concert.VenueId,
+            ConcertTypeId = concert.ConcertTypeId,
+            MainStageTime = new DateTimeOffset(concert.MainStageTime!.Value.AddHours(1), TimeSpan.Zero)
+        };
+        _concertRepository.GetByPrimaryKeyWithoutReferencesAsync(concert.Id).Returns(concert);
+        _concertRepository.GetByPrimaryKeyAsync(concert.Id).Returns(concert);
+        _notificationQueue.TryEnqueue(Arg.Any<StageTimeConfirmedNotification>())
+            .Returns(_ => throw new InvalidOperationException("Queue failed"));
+
+        var result = await _service.UpdateConcertAsync(concert.Id, request);
+
+        Assert.Equal(concert.Id, result.Id);
+        await _concertRepository.Received(1).SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task UpdateConcertAsync_QueuesAfterSaveAndReturnsWhenQueueRejects()
+    {
+        var concert = CreateMockConcert();
+        var request = new UpdateConcertRequestBo
+        {
+            PostedStartTime = concert.PostedStartTime,
+            VenueId = concert.VenueId,
+            ConcertTypeId = concert.ConcertTypeId,
+            MainStageTime = new DateTimeOffset(concert.MainStageTime!.Value.AddHours(1), TimeSpan.Zero)
+        };
+        _concertRepository.GetByPrimaryKeyWithoutReferencesAsync(concert.Id).Returns(concert);
+        _concertRepository.GetByPrimaryKeyAsync(concert.Id).Returns(concert);
+        var save = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _concertRepository.SaveChangesAsync().Returns(_ => save.Task);
+        _notificationQueue.TryEnqueue(Arg.Any<BasePushNotification>()).Returns(false);
+
+        var update = _service.UpdateConcertAsync(concert.Id, request);
+        _notificationQueue.DidNotReceive().TryEnqueue(Arg.Any<BasePushNotification>(), Arg.Any<string?>());
+        save.SetResult();
+        var result = await update.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(concert.Id, result.Id);
+        _notificationQueue.Received(1).TryEnqueue(Arg.Any<StageTimeConfirmedNotification>());
     }
     
     [Fact]

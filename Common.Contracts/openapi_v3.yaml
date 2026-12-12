@@ -7,6 +7,30 @@ servers:
   - url: /
   - url: http://localhost:5133
 paths:
+  /v3/notifications/push/endpoint:
+    put:
+      tags: [PushNotifications]
+      operationId: RegisterPushEndpoint
+      summary: Register or update a device for push notifications
+      description: Anonymous registration is allowed. If userId is supplied, it must match the authenticated user. Re-registering a device replaces its previous user association. Device tokens must be kept secret.
+      security:
+        - {}
+        - Bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterPushEndpointRequest'
+      responses:
+        '204':
+          description: Device registered successfully
+        '400':
+          description: Invalid request or notification preferences
+        '401':
+          description: Missing or invalid authentication for a supplied user ID, or invalid credentials
+        '403':
+          description: The supplied user ID does not match the authenticated user
   /v3/CalendarSubscriptions:
     post:
       tags: [CalendarSubscriptions]
@@ -4658,6 +4682,53 @@ components:
         type: string
   
   schemas:
+    RegisterPushEndpointRequest:
+      type: object
+      required: [deviceToken]
+      properties:
+        userId:
+          type: string
+          nullable: true
+          description: User ID, or null for an anonymous device.
+          minLength: 1
+          maxLength: 63
+        deviceToken:
+          type: string
+          minLength: 1
+          maxLength: 512
+          description: Device token issued by Apple.
+        receiveConcertReminders:
+          type: boolean
+          default: true
+        concertRemindersStatus:
+          type: array
+          description: minimum Status of the concerts for which the user wants to receive reminders
+          items:
+            type: string
+            enum:
+              - None
+              - Bookmarked
+              - Attending
+            default: None
+            nullable: false
+        receiveMainStageTimeUpdates:
+          type: boolean
+          default: true
+        mainStageTimeUpdatesStatus:
+          type: array
+          description: minimum Status of the concerts for which the user wants to receive updates of the stage time
+          items:
+            type: string
+            enum:
+              - None
+              - Bookmarked
+              - Attending
+            default: None
+            nullable: false
+        receiveSetlistSongPremiereAlerts:
+          type: boolean
+          default: true
+          
     AddTourLegRequest:
       required:
         - id

@@ -80,4 +80,12 @@ public static partial class Log
         Message = "Forcefully generating all subscriptions regardless of their last update time..."
     )]
     public static partial void ForceGenerateAllSubscriptionCalendars(ILogger logger);
+
+    [LoggerMessage(EventId = 90012, Level = LogLevel.Information,
+        Message = "Completed concert reminder broadcast for concert '{concertId}'.")]
+    public static partial void ConcertReminderSent(ILogger logger, string concertId);
+
+    [LoggerMessage(EventId = 90013, Level = LogLevel.Error,
+        Message = "Failed to send or record concert reminder for concert '{concertId}'.")]
+    public static partial void ConcertReminderFailed(ILogger logger, string concertId, Exception exception);
 }

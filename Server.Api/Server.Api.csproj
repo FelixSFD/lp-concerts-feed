@@ -37,6 +37,7 @@
       <ProjectReference Include="..\Common.Server\Common.Server.csproj" />
       <ProjectReference Include="..\Common.Utils\Common.Utils.csproj" />
       <ProjectReference Include="..\DataStructure\DataStructure.csproj" />
+      <ProjectReference Include="..\Service.PushNotifications\Service.PushNotifications.csproj" />
       <ProjectReference Include="..\Service.Setlists\Service.Setlists.csproj" />
       <ProjectReference Include="..\Service.SharePics\Service.SharePics.csproj" />
       <ProjectReference Include="..\Service.TimeZones\Service.TimeZones.csproj" />

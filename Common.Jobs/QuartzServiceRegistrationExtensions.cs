@@ -1,7 +1,5 @@
-﻿using Common.Jobs.Jobs;
-using Microsoft.AspNetCore.Builder;
+﻿using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
-using MySql.Data.MySqlClient;
 using Quartz;
 
 namespace Common.Jobs;
@@ -13,16 +11,17 @@ public static class QuartzServiceRegistrationExtensions
     /// </summary>
     /// <param name="services"></param>
     /// <param name="connectionString">Connection string to the DB that stores the job data</param>
+    /// <param name="instanceName">Name of the instance</param>
     /// <param name="dashboardReadonly">true, if the dashboard is readonly</param>
     /// <returns></returns>
-    public static IServiceCollection AddJobServices(this IServiceCollection services, string connectionString, bool dashboardReadonly = true)
+    public static IServiceCollection AddJobServices(this IServiceCollection services, string connectionString, string instanceName, bool dashboardReadonly = true)
     {
         services.AddQuartz(q =>
         {
             q.ConfigureScheduler(options =>
             {
-                options.InstanceName = "LPshows";
-                options.GenerateInstanceId = true;
+                options.InstanceId = $"{Environment.MachineName}_{instanceName}";
+                options.InstanceName = instanceName;
                 options.DefaultTimeZone = TimeZoneInfo.Utc;
             });
             

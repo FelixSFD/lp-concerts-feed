@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Linq.Expressions;
 using Common.Database.DataObjects;
 using Common.Database.Filter;
 using Common.Database.Pagination;
 using Common.Database.Repositories;
+using Common.Utils.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 
 namespace Common.Database.MySql.Repositories;
@@ -43,18 +45,30 @@ public abstract class SqlRepositoryBase<TDataObject> : IRepositoryBase<TDataObje
     /// <inheritdoc/>
     public virtual void Add(TDataObject data)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.AddTag("repository", GetType().FullName);
+        activity?.AddTag("data", data);
+        
         DbSet.Add(data);
     }
     
     /// <inheritdoc/>
     public virtual void Update(TDataObject data)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.AddTag("repository", GetType().FullName);
+        activity?.AddTag("data", data);
+        
         DbSet.Update(data);
     }
 
     /// <inheritdoc/>
     public virtual void Delete(TDataObject data)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.AddTag("repository", GetType().FullName);
+        activity?.AddTag("data", data);
+        
         DbSet.Remove(data);
     }
 
@@ -222,6 +236,8 @@ public abstract class SqlRepositoryBase<TDataObject> : IRepositoryBase<TDataObje
     /// <inheritdoc/>
     public async Task SaveChangesAsync(CancellationToken token = default)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.AddTag("repository", GetType().FullName);
         await Context.SaveChangesAsync(token);
     }
 }
