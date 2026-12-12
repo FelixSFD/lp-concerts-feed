@@ -1,3 +1,4 @@
+using Common.Utils.Diagnostics;
 using Database.Tours.Repositories;
 using LPCalendar.DataStructure.Tours;
 using Microsoft.Extensions.Logging;
@@ -97,6 +98,10 @@ public class TourService(ITourRepository tourRepository, ILogger<TourService> lo
     /// <exception cref="TourLegNotFoundException">if the tour leg does not exist, but the tour itself does exist</exception>
     public async Task<TourLegBo> GetTourLegByIdAsync(string tourId, string legId)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("tourId", tourId);
+        activity?.SetTag("tourLegId", legId);
+        
         logger.LogDebug("Searching for leg '{tourLegId}' in tour with ID: {tourId}", legId, tourId);
         var tour = await tourRepository.GetByPrimaryKeyAsync(tourId) ?? throw new TourNotFoundException(tourId);
         logger.LogDebug("Found tour: {tourName}", tour.Name);
