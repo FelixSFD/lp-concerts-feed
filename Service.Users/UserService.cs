@@ -1,5 +1,6 @@
 ﻿using Common.Database;
 using Common.Database.Repositories;
+using Common.Utils.Diagnostics;
 using Common.Utils.Pagination;
 using Database.Setlists.Repositories;
 using Database.Users.DataObjects;
@@ -56,6 +57,9 @@ public class UserService(IUserRepository userRepository, IAlbumRepository albumR
     /// <exception cref="UserNotFoundException">if the user with the given ID was not found</exception>
     public async Task<UserBo> GetUserById(string id, CancellationToken cancellationToken = default)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("userId", id);
+        
         Log.GetUserByIdStart(logger, id);
         var user = await userRepository.GetByPrimaryKeyAsync(id, cancellationToken) ?? throw new UserNotFoundException(id);
         Log.GetUserByIdSuccess(logger, id, user.Username ?? "no username");

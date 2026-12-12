@@ -1,4 +1,5 @@
 using System.Configuration;
+using System.Diagnostics;
 using System.Text.Json.Serialization;
 using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.DataModel;
@@ -34,6 +35,7 @@ using OpenTelemetry.Trace;
 using Prometheus;
 using Quartz;
 using Quartz.Diagnostics;
+using Server.Api;
 using Server.Api.Cache;
 using Server.Api.Cache.Policies;
 using Server.Api.Config;
@@ -52,6 +54,8 @@ using Service.Users;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddEnvironmentVariables("App_");
+
+builder.Services.AddMiddlewareAnalysis();
 
 builder.Services.AddOpenTelemetry()
     .ConfigureResource(r =>
@@ -434,6 +438,11 @@ builder.Services
     .AddCheck<DbConnectedHealthCheck>("Database Connection");
 
 var app = builder.Build();
+
+// Register the MiddlewareActivityListener to listen for middleware events and create activities
+using var middlewareListener = new MiddlewareActivityListener();
+using var subscription =
+    DiagnosticListener.AllListeners.Subscribe(middlewareListener);
 
 //Add exception handler in the middleware
 app.UseExceptionHandler();
