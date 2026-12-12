@@ -13,7 +13,11 @@ namespace Server.Api.Controllers;
 [ApiController]
 [Route("v3/notifications/push")]
 [OptionalBearerAuthentication]
-[HttpLogging(HttpLoggingFields.None)]
+[HttpLogging(
+    HttpLoggingFields.RequestMethod |
+    HttpLoggingFields.RequestPath |
+    HttpLoggingFields.ResponseStatusCode
+    )]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class PushNotificationsController(PushEndpointService service) : ControllerBase
 {
