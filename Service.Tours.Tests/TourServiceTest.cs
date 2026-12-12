@@ -206,8 +206,8 @@ public class TourServiceTest
         
         // setup mocks
         _tourRepository
-            .GetByPrimaryKeyAsync(mockTour.Id)
-            .Returns(mockTour);
+            .GetTourLegByIdAsync(mockTour.Id, mockLeg1.Id)
+            .Returns(mockLeg1);
         
         // call the service
         var foundLeg = await _service.GetTourLegByIdAsync(mockTour.Id, mockLeg1.Id);
@@ -219,7 +219,10 @@ public class TourServiceTest
         // verify mock calls
         await _tourRepository
             .Received(1)
-            .GetByPrimaryKeyAsync(mockTour.Id);
+            .GetTourLegByIdAsync(mockTour.Id, mockLeg1.Id);
+        await _tourRepository
+            .DidNotReceive()
+            .GetByPrimaryKeyAsync(Arg.Any<string>());
         await _tourRepository
             .DidNotReceive()
             .SaveChangesAsync();
@@ -230,17 +233,21 @@ public class TourServiceTest
     {
         // setup mocks
         _tourRepository
-            .GetByPrimaryKeyAsync("not-found-tour")
-            .Returns((TourDo?)null);
+            .GetTourLegByIdAsync("not-found-tour", "leg-1")
+            .Returns((TourLegDo?)null);
         
         // call the service
-        var exception = await Assert.ThrowsAsync<TourNotFoundException>(async () => await _service.GetTourLegByIdAsync("not-found-tour", "leg-1"));
+        var exception = await Assert.ThrowsAsync<TourLegNotFoundException>(async () => await _service.GetTourLegByIdAsync("not-found-tour", "leg-1"));
         Assert.Equal("not-found-tour", exception.TourId);
+        Assert.Equal("leg-1", exception.LegId);
         
         // verify mock calls
         await _tourRepository
             .Received(1)
-            .GetByPrimaryKeyAsync("not-found-tour");
+            .GetTourLegByIdAsync("not-found-tour", "leg-1");
+        await _tourRepository
+            .DidNotReceive()
+            .GetByPrimaryKeyAsync(Arg.Any<string>());
         await _tourRepository
             .DidNotReceive()
             .SaveChangesAsync();
@@ -255,19 +262,10 @@ public class TourServiceTest
             Name = "From Zero World Tour",
             Legs = [],
         };
-        var mockLeg1 = new TourLegDo
-        {
-            TourId = mockTour.Id,
-            Id = "fz-eu-1",
-            Name = "Leg 1",
-            Tour = mockTour
-        };
-        mockTour.Legs.Add(mockLeg1);
-        
         // setup mocks
         _tourRepository
-            .GetByPrimaryKeyAsync(mockTour.Id)
-            .Returns(mockTour);
+            .GetTourLegByIdAsync(mockTour.Id, "western-australian-leg")
+            .Returns((TourLegDo?)null);
         
         // call the service
         var exception = await Assert.ThrowsAsync<TourLegNotFoundException>(async () =>
@@ -278,7 +276,10 @@ public class TourServiceTest
         // verify mock calls
         await _tourRepository
             .Received(1)
-            .GetByPrimaryKeyAsync(mockTour.Id);
+            .GetTourLegByIdAsync(mockTour.Id, "western-australian-leg");
+        await _tourRepository
+            .DidNotReceive()
+            .GetByPrimaryKeyAsync(Arg.Any<string>());
         await _tourRepository
             .DidNotReceive()
             .SaveChangesAsync();
