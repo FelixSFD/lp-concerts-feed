@@ -18,6 +18,8 @@ namespace Service.PushNotifications.Tests;
 
 public class PushNotificationSenderTests
 {
+    private static readonly DateTimeOffset Now = new(2026, 12, 12, 14, 30, 45, TimeSpan.Zero);
+    private static readonly TimeProvider Clock = new FixedTimeProvider(Now);
     private readonly ILogger<StageTimeConfirmedRecipientFilter> _filterLogger =
         NullLogger<StageTimeConfirmedRecipientFilter>.Instance;
     
@@ -150,6 +152,92 @@ public class PushNotificationSenderTests
     }
 
     [Fact]
+    public async Task MixedResponses_UpdateOnlySuccessfulAndExpiredTokens_AndSaveOnce()
+    {
+        var oldLastUsed = Now.AddDays(-10);
+        var futureExpiry = Now.AddDays(10);
+        var successful = Device("successful", null);
+        successful.LastUsedAt = oldLastUsed;
+        successful.ExpiresAt = futureExpiry;
+        var expired = Device("expired", null);
+        expired.LastUsedAt = oldLastUsed;
+        expired.ExpiresAt = futureExpiry;
+        var failed = Device("failed", null);
+        failed.LastUsedAt = oldLastUsed;
+        failed.ExpiresAt = futureExpiry;
+        var filtered = Device("filtered", "user", NotificationBookmarkStatuses.Empty);
+        filtered.LastUsedAt = oldLastUsed;
+        filtered.ExpiresAt = futureExpiry;
+        var devices = Repository([successful, expired, failed, filtered]);
+        var apns = Substitute.For<IApnsService>();
+        using var certificate = CreateCertificate();
+        using var cts = new CancellationTokenSource();
+        apns.SendPush(Arg.Any<ApplePush>(), certificate, true).Returns(
+            ApnsResponse.Successful(), ApnsResponse.Error(ApnsResponseReason.ExpiredToken, "Unregistered"), ApnsResponse.Error(default, "error"));
+        var sender = Sender(apns, certificate, devices,
+            new StageTimeConfirmedRecipientFilter(Substitute.For<IUserConcertBookmarkRepository>(), _filterLogger));
+
+        await sender.SendNotificationAsync(Notification(), cancellationToken: cts.Token);
+
+        Assert.Equal(Now, successful.LastUsedAt);
+        Assert.Equal(futureExpiry, successful.ExpiresAt);
+        Assert.Equal(oldLastUsed, expired.LastUsedAt);
+        Assert.Equal(Now, expired.ExpiresAt);
+        Assert.Equal(oldLastUsed, failed.LastUsedAt);
+        Assert.Equal(futureExpiry, failed.ExpiresAt);
+        Assert.Equal(oldLastUsed, filtered.LastUsedAt);
+        Assert.Equal(futureExpiry, filtered.ExpiresAt);
+        devices.Received(1).Update(successful);
+        devices.Received(1).Update(expired);
+        devices.DidNotReceive().Update(failed);
+        devices.DidNotReceive().Update(filtered);
+        await devices.Received(1).SaveChangesAsync(cts.Token);
+        await apns.Received(3).SendPush(Arg.Any<ApplePush>(), certificate, true);
+    }
+
+    [Fact]
+    public async Task ExpiredToken_IsSavedWithoutAnySuccessfulSend()
+    {
+        var expired = Device("expired", null);
+        var devices = Repository([expired]);
+        var apns = Substitute.For<IApnsService>();
+        using var certificate = CreateCertificate();
+        apns.SendPush(Arg.Any<ApplePush>(), certificate, true).Returns(ApnsResponse.Error(ApnsResponseReason.ExpiredToken, "Unregistered"));
+        var sender = Sender(apns, certificate, devices,
+            new StageTimeConfirmedRecipientFilter(Substitute.For<IUserConcertBookmarkRepository>(), _filterLogger));
+
+        await sender.SendNotificationAsync(Notification());
+
+        Assert.Equal(Now, expired.ExpiresAt);
+        Assert.Null(expired.LastUsedAt);
+        devices.Received(1).Update(expired);
+        await devices.Received(1).SaveChangesAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task FailedAndFilteredDevices_DoNotUpdateOrSaveTokens()
+    {
+        var failed = Device("failed", null);
+        var filtered = Device("filtered", "user", NotificationBookmarkStatuses.Empty);
+        var devices = Repository([failed, filtered]);
+        var apns = Substitute.For<IApnsService>();
+        using var certificate = CreateCertificate();
+        apns.SendPush(Arg.Any<ApplePush>(), certificate, true).Returns(ApnsResponse.Error(default, "error"));
+        var sender = Sender(apns, certificate, devices,
+            new StageTimeConfirmedRecipientFilter(Substitute.For<IUserConcertBookmarkRepository>(), _filterLogger));
+
+        await sender.SendNotificationAsync(Notification());
+
+        Assert.Null(failed.LastUsedAt);
+        Assert.Null(failed.ExpiresAt);
+        Assert.Null(filtered.LastUsedAt);
+        Assert.Null(filtered.ExpiresAt);
+        devices.DidNotReceive().Update(Arg.Any<DeviceTokenDo>());
+        await devices.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        await apns.Received(1).SendPush(Arg.Any<ApplePush>(), certificate, true);
+    }
+
+    [Fact]
     public void Registration_IncludesStageTimeFilter()
     {
         var services = new ServiceCollection();
@@ -158,6 +246,46 @@ public class PushNotificationSenderTests
         Assert.Contains(services, descriptor => descriptor.ServiceType == typeof(IPushNotificationRecipientFilter) &&
                                                descriptor.ImplementationType == typeof(StageTimeConfirmedRecipientFilter) &&
                                                descriptor.Lifetime == ServiceLifetime.Scoped);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Registration_UsesRegisteredTimeProviderOrSystemTime(bool useCustomClock)
+    {
+        using var certificate = CreateCertificate();
+        var certificatePath = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllBytesAsync(certificatePath, certificate.Export(X509ContentType.Pfx));
+            var device = Device("token", null);
+            var devices = Repository([device]);
+            var apns = Substitute.For<IApnsService>();
+            apns.SendPush(Arg.Any<ApplePush>(), Arg.Any<X509Certificate2>(), true).Returns(ApnsResponse.Successful());
+            var services = new ServiceCollection();
+            services.AddLogging();
+            services.AddSingleton(devices);
+            services.AddSingleton(Substitute.For<IUserConcertBookmarkRepository>());
+            services.AddPushNotificationSender(options => options.ApnsCertificatePath = certificatePath);
+            services.AddSingleton(apns);
+            if (useCustomClock)
+                services.AddSingleton(Clock);
+            await using var provider = services.BuildServiceProvider();
+            using var scope = provider.CreateScope();
+            var sender = scope.ServiceProvider.GetRequiredService<IPushNotificationSender>();
+            var before = DateTimeOffset.UtcNow;
+
+            await sender.SendNotificationAsync(Notification());
+
+            if (useCustomClock)
+                Assert.Equal(Now, device.LastUsedAt);
+            else
+                Assert.InRange(device.LastUsedAt!.Value, before, DateTimeOffset.UtcNow);
+        }
+        finally
+        {
+            File.Delete(certificatePath);
+        }
     }
 
     [Fact]
@@ -180,7 +308,12 @@ public class PushNotificationSenderTests
 
     private static PushNotificationSender Sender(IApnsService apns, X509Certificate2 certificate,
         IDeviceTokenRepository devices, params IPushNotificationRecipientFilter[] filters) =>
-        new(apns, certificate, devices, filters, NullLogger<PushNotificationSender>.Instance);
+        new(apns, certificate, devices, filters, NullLogger<PushNotificationSender>.Instance, Clock);
+
+    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
 
     private static IDeviceTokenRepository Repository(DeviceTokenDo[] registrations)
     {

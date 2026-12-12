@@ -15,7 +15,7 @@ namespace Service.PushNotifications;
 
 internal class PushNotificationSender(IApnsService apnsService, X509Certificate2 apnsCertificate,
     IDeviceTokenRepository devices, IEnumerable<IPushNotificationRecipientFilter> filters,
-    ILogger<PushNotificationSender> logger) : IPushNotificationSender
+    ILogger<PushNotificationSender> logger, TimeProvider timeProvider) : IPushNotificationSender
 {
     private static readonly ActivitySource ActivitySource = ActivitySourceProvider.Default;
     
@@ -86,7 +86,7 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
         {
             await SendApnsNotificationAsync(apnsPayload, cancellationToken);
             Log.NotificationSentToDevice(logger, notification.TypeName, device.Id);
-            device.LastUsedAt = DateTimeOffset.UtcNow;
+            device.LastUsedAt = timeProvider.GetUtcNow();
             devices.Update(device);
             needsSaveTokenDo = true;
         }
@@ -142,7 +142,7 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
         
         try
         {
-            deviceToken.ExpiresAt = DateTimeOffset.UtcNow;
+            deviceToken.ExpiresAt = timeProvider.GetUtcNow();
             devices.Update(deviceToken);
         } catch (Exception ex)
         {
@@ -185,7 +185,8 @@ public static class PushNotificationSenderServiceRegistrationExtensions
             var apnsCertificate = new X509Certificate2(options.ApnsCertificatePath, options.ApnsCertificatePassword);
             return new PushNotificationSender(apnsService, apnsCertificate,
                 provider.GetRequiredService<IDeviceTokenRepository>(),
-                provider.GetServices<IPushNotificationRecipientFilter>(), logger);
+                provider.GetServices<IPushNotificationRecipientFilter>(), logger,
+                provider.GetService<TimeProvider>() ?? TimeProvider.System);
         });
         return services;
     }
