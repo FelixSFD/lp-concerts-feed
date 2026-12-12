@@ -103,9 +103,8 @@ public class TourService(ITourRepository tourRepository, ILogger<TourService> lo
         activity?.SetTag("tourLegId", legId);
         
         logger.LogDebug("Searching for leg '{tourLegId}' in tour with ID: {tourId}", legId, tourId);
-        var tour = await tourRepository.GetByPrimaryKeyAsync(tourId) ?? throw new TourNotFoundException(tourId);
-        logger.LogDebug("Found tour: {tourName}", tour.Name);
-        return tour.Legs.FirstOrDefault(l => l.Id == legId)?.ToBo() ?? throw new TourLegNotFoundException(tourId, legId);
+        var tourLeg = await tourRepository.GetTourLegByIdAsync(tourId, legId) ?? throw new TourLegNotFoundException(tourId, legId);
+        return tourLeg.ToBo();
     }
     
     /// <summary>
