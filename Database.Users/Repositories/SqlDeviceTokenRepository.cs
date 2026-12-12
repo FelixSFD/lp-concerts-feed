@@ -17,7 +17,12 @@ public class SqlDeviceTokenRepository(UsersDbContext dbContext)
     public async IAsyncEnumerable<DeviceTokenDo> FindRecipientsAsync(string platform, string? userId = null,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var query = dbContext.DeviceTokens.AsNoTracking().Where(d => d.Platform == platform);
+        var query = dbContext
+            .DeviceTokens
+            .AsNoTracking()
+            .Where(d => d.Platform == platform)
+            .Where(d => d.ExpiresAt == null || d.ExpiresAt > DateTimeOffset.UtcNow);
+        
         if (userId is not null)
             query = query.Where(d => d.UserId == userId);
 
