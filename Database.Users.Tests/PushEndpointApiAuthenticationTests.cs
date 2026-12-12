@@ -47,10 +47,11 @@ public class PushEndpointApiAuthenticationTests
         app.MapControllers();
         await app.StartAsync();
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
-        using var client = new HttpClient { BaseAddress = new Uri(address) };
+        using var client = new HttpClient();
+        client.BaseAddress = new Uri(address);
 
         Assert.Equal(HttpStatusCode.NoContent, (await Send(null, null)).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync("/v3/notifications/push", new { deviceToken = "secret-device-token" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync("/v3/notifications/push/endpoint", new { deviceToken = "secret-device-token" })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Send("owner", "owner")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Send("owner", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Send(null, "owner")).StatusCode);
@@ -59,17 +60,18 @@ public class PushEndpointApiAuthenticationTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await Send("invalid", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Send("no-id", null)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Send("owner", " ")).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/v3/notifications/push", new { deviceToken = new string('a', 513) })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/v3/notifications/push/endpoint", new { deviceToken = new string('a', 513) })).StatusCode);
         await repository.Received(4).TryAddAsync(Arg.Any<DeviceTokenDo>(), Arg.Any<CancellationToken>());
         await repository.Received(3).TryAddAsync(Arg.Is<DeviceTokenDo>(d => d.UserId == null), Arg.Any<CancellationToken>());
         await repository.Received(1).TryAddAsync(Arg.Is<DeviceTokenDo>(d => d.UserId == "owner"), Arg.Any<CancellationToken>());
         await client.GetAsync("/missing-route");
         Assert.NotEmpty(httpLogs.Messages);
         Assert.DoesNotContain(httpLogs.Messages, message => message.Contains("secret-device-token", StringComparison.Ordinal));
+        return;
 
         async Task<HttpResponseMessage> Send(string? bearer, string? userId)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Put, "/v3/notifications/push");
+            using var request = new HttpRequestMessage(HttpMethod.Put, "/v3/notifications/push/endpoint");
             if (bearer is not null) request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {bearer}");
             request.Content = JsonContent.Create(new { deviceToken = "token", userId });
             return await client.SendAsync(request);
