@@ -16,6 +16,43 @@ public class SqlConcertRepositoryTest : ToursDbIntegrationTestsBase
     }
 
     [Fact]
+    public async Task GetTourLegByIdAsync()
+    {
+        var firstTour = new TourDo
+        {
+            Id = "first-tour",
+            Name = "First Tour",
+            Legs = [new TourLegDo { TourId = "first-tour", Id = "eu", Name = "European Tour" }]
+        };
+        var secondTour = new TourDo
+        {
+            Id = "second-tour",
+            Name = "Second Tour",
+            Legs = [new TourLegDo { TourId = "second-tour", Id = "us", Name = "North American Tour" }]
+        };
+        DbContext.Tours.AddRange(firstTour, secondTour);
+        await DbContext.SaveChangesAsync();
+        DbContext.ChangeTracker.Clear();
+
+        var repository = new SqlTourRepository(DbContext);
+        var firstLeg = await repository.GetTourLegByIdAsync(firstTour.Id, "eu");
+        Assert.NotNull(firstLeg);
+        Assert.Equal(firstTour.Id, firstLeg.TourId);
+        Assert.Equal("eu", firstLeg.Id);
+        Assert.Equal("European Tour", firstLeg.Name);
+
+        var secondLeg = await repository.GetTourLegByIdAsync(secondTour.Id, "us");
+        Assert.NotNull(secondLeg);
+        Assert.Equal(secondTour.Id, secondLeg.TourId);
+        Assert.Equal("us", secondLeg.Id);
+        Assert.Equal("North American Tour", secondLeg.Name);
+
+        Assert.Null(await repository.GetTourLegByIdAsync(firstTour.Id, "us"));
+        Assert.Null(await repository.GetTourLegByIdAsync(firstTour.Id, "missing"));
+        Assert.Null(await repository.GetTourLegByIdAsync("missing", "eu"));
+    }
+
+    [Fact]
     public async Task StatsQueries_SelectCompleteScopesAndLoadReferences()
     {
         var country = new CountryDo { IsoCode = "DEU", Name = "Germany", NativeName = "Deutschland" };
