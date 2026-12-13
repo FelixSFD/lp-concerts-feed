@@ -74,6 +74,10 @@ services:
 
   # Additional configuration for Gotenberg
   gotenberg:
+    networks:
+      - default
+      # needs to be in the monitoring network so that it can send traces to Alloy
+      - monitoring
     environment:
       OTEL_TRACES_EXPORTER: otlp
       OTEL_METRICS_EXPORTER: otlp
