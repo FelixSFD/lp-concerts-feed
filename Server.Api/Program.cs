@@ -482,7 +482,8 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("EnableS
 }
 
 // enable HTTP logging & metrics for all requests except health checks
-app.UseWhen(context => !context.Request.Path.StartsWithSegments("/health"), appBuilder =>
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/health") 
+                       && !context.Request.Path.StartsWithSegments("/metrics"), appBuilder =>
 {
     appBuilder.UseHttpLogging();
     appBuilder.UseHttpMetrics();
