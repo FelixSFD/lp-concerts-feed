@@ -76,8 +76,9 @@ builder.Services.AddOpenTelemetry()
                     if (httpContext.Request.Method == "OPTIONS")
                         return false;
 
-                    // Exclude health check endpoint from tracing
-                    return !httpContext.Request.Path.StartsWithSegments("/health");
+                    // Exclude health check and metrics endpoints from tracing
+                    return !httpContext.Request.Path.StartsWithSegments("/health") 
+                           && !httpContext.Request.Path.StartsWithSegments("/metrics");
                 };
             })
             .AddEntityFrameworkCoreInstrumentation()
