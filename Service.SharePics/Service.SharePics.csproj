@@ -22,4 +22,8 @@
       </None>
     </ItemGroup>
 
+    <ItemGroup>
+      <ProjectReference Include="..\Common.Telemetry\Common.Telemetry.csproj" />
+    </ItemGroup>
+
 </Project>

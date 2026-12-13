@@ -71,3 +71,16 @@ services:
       - "traefik.http.routers.${TRAEFIK_ROUTER_API_SERVER}-quartz.service=${TRAEFIK_SERVICE_API_SERVER}-quartz"
       - "traefik.http.routers.${TRAEFIK_ROUTER_API_SERVER}-quartz.middlewares=default@file,warp-cloudfront@file,traefikAuth@file"
       - "traefik.http.services.${TRAEFIK_SERVICE_API_SERVER}-quartz.loadbalancer.server.port=8080"
+
+  # Additional configuration for Gotenberg
+  gotenberg:
+    networks:
+      - default
+      # needs to be in the monitoring network so that it can send traces to Alloy
+      - monitoring
+    environment:
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: otlp
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://alloy:4317}
+      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-grpc}

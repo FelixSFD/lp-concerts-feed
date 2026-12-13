@@ -8,6 +8,7 @@ using dotAPNS;
 using dotAPNS.AspNetCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Prometheus;
 using Service.PushNotifications.Exceptions;
 using Service.PushNotifications.Notifications;
 
@@ -18,6 +19,32 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
     ILogger<PushNotificationSender> logger, TimeProvider timeProvider) : IPushNotificationSender
 {
     private static readonly ActivitySource ActivitySource = ActivitySourceProvider.Default;
+    
+    private const string NotificationMetricLabelUserIdAll = "all";
+    
+    private static readonly Counter NotificationsSentToDevicesCounter = Metrics.CreateCounter(
+        "lpshows_push_notifications_sent_to_devices_total", 
+        "Counts the number of push notifications sent to devices, labeled by notification type, platform and user ID",
+        new CounterConfiguration
+        {
+            LabelNames = ["notificationType", "platform", "userId"]
+        });
+    
+    private static readonly Counter NotificationsSentToDevicesErrorCounter = Metrics.CreateCounter(
+        "lpshows_push_notifications_sent_to_devices_error_total", 
+        "Counts the number of push notifications sent to devices that resulted in an error, labeled by notification type, platform and user ID",
+        new CounterConfiguration
+        {
+            LabelNames = ["notificationType", "platform", "userId"]
+        });
+    
+    private static readonly Counter NotificationsTriggeredCounter = Metrics.CreateCounter(
+        "lpshows_push_notifications_triggered_total", 
+        "Counts the number of push notifications triggered, labeled by notification type and user ID. This number can be lower than the total notifications sent because it does not reflect the number of devices",
+        new CounterConfiguration
+        {
+            LabelNames = ["notificationType", "userId"]
+        });
     
     public async Task SendNotificationAsync(BasePushNotification notification, string? userId = null,
         CancellationToken cancellationToken = default)
@@ -31,7 +58,11 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
         // Load the filter for the notification type. We need exactly one filter per notification type, otherwise we throw an exception.
         var filter = filters.SingleOrDefault(f => f.NotificationType == notification.GetType())
             ?? throw new InvalidOperationException($"No recipient filter registered for {notification.GetType().FullName}.");
-
+        
+        NotificationsTriggeredCounter
+            .WithLabels(notification.TypeName, userId ?? NotificationMetricLabelUserIdAll)
+            .Inc();
+        
         var needsSaveTokenDo = false;
         await foreach (var device in devices.FindRecipientsAsync(DeviceTokenDo.PlatformApple, userId, cancellationToken))
         {
@@ -99,7 +130,14 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
         catch (Exception ex)
         {
             Log.FailedToSendNotificationToDevice(logger, notification.TypeName, device.Id, ex);
+            NotificationsSentToDevicesErrorCounter
+                .WithLabels(notification.TypeName, device.Platform, device.UserId ?? NotificationMetricLabelUserIdAll)
+                .Inc();
         }
+        
+        NotificationsSentToDevicesCounter
+            .WithLabels(notification.TypeName, device.Platform, device.UserId ?? NotificationMetricLabelUserIdAll)
+            .Inc();
 
         return needsSaveTokenDo;
     }

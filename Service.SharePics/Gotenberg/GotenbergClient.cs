@@ -1,4 +1,5 @@
 using System.Text;
+using Common.Utils.Diagnostics;
 using Microsoft.Extensions.Logging;
 
 namespace Service.SharePics.Gotenberg;
@@ -10,6 +11,7 @@ public class GotenbergClient(
 {
     public async Task<byte[]> ConvertHtmlToPngAsync(string html, GotenbergResourceFile[] additionalFiles, GotenbergOutputConfig outputConfig, CancellationToken cancellationToken = default)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
         using var form = new MultipartFormDataContent();
 
         var htmlContent = new StringContent(

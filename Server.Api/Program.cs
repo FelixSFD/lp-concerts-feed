@@ -1,4 +1,5 @@
 using System.Configuration;
+using System.Diagnostics;
 using System.Text.Json.Serialization;
 using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.DataModel;
@@ -34,6 +35,7 @@ using OpenTelemetry.Trace;
 using Prometheus;
 using Quartz;
 using Quartz.Diagnostics;
+using Server.Api;
 using Server.Api.Cache;
 using Server.Api.Cache.Policies;
 using Server.Api.Config;
@@ -52,6 +54,8 @@ using Service.Users;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddEnvironmentVariables("App_");
+
+builder.Services.AddMiddlewareAnalysis();
 
 builder.Services.AddOpenTelemetry()
     .ConfigureResource(r =>
@@ -72,8 +76,9 @@ builder.Services.AddOpenTelemetry()
                     if (httpContext.Request.Method == "OPTIONS")
                         return false;
 
-                    // Exclude health check endpoint from tracing
-                    return !httpContext.Request.Path.StartsWithSegments("/health");
+                    // Exclude health check and metrics endpoints from tracing
+                    return !httpContext.Request.Path.StartsWithSegments("/health") 
+                           && !httpContext.Request.Path.StartsWithSegments("/metrics");
                 };
             })
             .AddEntityFrameworkCoreInstrumentation()
@@ -435,6 +440,11 @@ builder.Services
 
 var app = builder.Build();
 
+// Register the MiddlewareActivityListener to listen for middleware events and create activities
+using var middlewareListener = new MiddlewareActivityListener();
+using var subscription =
+    DiagnosticListener.AllListeners.Subscribe(middlewareListener);
+
 //Add exception handler in the middleware
 app.UseExceptionHandler();
 
@@ -473,7 +483,8 @@ if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("EnableS
 }
 
 // enable HTTP logging & metrics for all requests except health checks
-app.UseWhen(context => !context.Request.Path.StartsWithSegments("/health"), appBuilder =>
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/health") 
+                       && !context.Request.Path.StartsWithSegments("/metrics"), appBuilder =>
 {
     appBuilder.UseHttpLogging();
     appBuilder.UseHttpMetrics();
