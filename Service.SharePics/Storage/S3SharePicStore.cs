@@ -1,5 +1,6 @@
 using Amazon.S3;
 using Amazon.S3.Model;
+using Common.Utils.Diagnostics;
 using Microsoft.Extensions.Logging;
 
 namespace Service.SharePics.Storage;
@@ -11,6 +12,10 @@ public class S3SharePicStore(IAmazonS3 s3Client, S3SharePicStoreOptions options,
 {
     public async Task StorePermanentAsync(Stream fileStream, string fileKey, CancellationToken cancellationToken = default)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("fileKey", fileKey);
+        activity?.SetTag("bucketName", options.BucketName);
+        
         Log.StoringObjectPermanently(logger, fileKey, options.BucketName);
         await StoreObjectAsync(fileStream, fileKey, cancellationToken);
         Log.StoredObjectPermanently(logger, fileKey, options.BucketName);
@@ -18,6 +23,10 @@ public class S3SharePicStore(IAmazonS3 s3Client, S3SharePicStoreOptions options,
 
     public async Task StoreTemporaryAsync(Stream fileStream, string fileKey, CancellationToken cancellationToken = default)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("fileKey", fileKey);
+        activity?.SetTag("bucketName", options.BucketName);
+        
         Log.StoringObjectTemporarily(logger, fileKey, options.BucketName);
         var tags = new List<Tag>
         {
@@ -40,6 +49,11 @@ public class S3SharePicStore(IAmazonS3 s3Client, S3SharePicStoreOptions options,
     private async Task StoreObjectAsync(Stream fileStream, string fileKey, List<Tag> tags,
         CancellationToken cancellationToken)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("fileKey", fileKey);
+        activity?.SetTag("bucketName", options.BucketName);
+        activity?.SetTag("tags", tags);
+        
         if (!string.IsNullOrWhiteSpace(options.KeyPrefix))
         {
             fileKey = options.KeyPrefix + fileKey;

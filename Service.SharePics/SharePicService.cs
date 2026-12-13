@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Text.RegularExpressions;
+using Common.Utils.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Prometheus;
 using Scriban;
@@ -54,6 +55,12 @@ public partial class SharePicService(IGotenbergClient gotenbergClient, string te
     public async Task<byte[]> GenerateSharePicAsync(SharePicTemplate template,
         uint? width = null, uint? height = null, ushort deviceScaleFactor = 1, CancellationToken cancellationToken = default)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("templateId", template.TemplateId);
+        activity?.SetTag("width", width);
+        activity?.SetTag("height", height);
+        activity?.SetTag("deviceScaleFactor", deviceScaleFactor);
+        
         var stopwatch = Stopwatch.StartNew();
         var pic = await GenerateSharePicAsync(template.TemplateId, template.GetParameterValues(), width, height, deviceScaleFactor, template.MainElementSelector,
             cancellationToken);
@@ -75,6 +82,12 @@ public partial class SharePicService(IGotenbergClient gotenbergClient, string te
     public async Task<string> GenerateStoredSharePicAsync(SharePicTemplate template,
         uint? width = null, uint? height = null, ushort deviceScaleFactor = 1, CancellationToken cancellationToken = default)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("templateId", template.TemplateId);
+        activity?.SetTag("width", width);
+        activity?.SetTag("height", height);
+        activity?.SetTag("deviceScaleFactor", deviceScaleFactor);
+
         var pic = await GenerateSharePicAsync(template, width, height, deviceScaleFactor, cancellationToken);
         var key = $"temp/{template.TemplateId}/{Guid.NewGuid()}.png";
         await sharePicStore.StoreTemporaryAsync(new MemoryStream(pic), key, cancellationToken);
@@ -84,6 +97,13 @@ public partial class SharePicService(IGotenbergClient gotenbergClient, string te
     
     public async Task<byte[]> GenerateSharePicAsync(string templateId, IDictionary<string, object> data, uint? width = null, uint? height = null, ushort deviceScaleFactor = 1, string? elementSelector = null, CancellationToken cancellationToken = default)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("templateId", templateId);
+        activity?.SetTag("elementSelector", elementSelector);
+        activity?.SetTag("width", width);
+        activity?.SetTag("height", height);
+        activity?.SetTag("deviceScaleFactor", deviceScaleFactor);
+        
         Log.LookingForTemplateDirectory(logger, templateId);
         
         var templateDir= Path.Combine(templateBaseDir, templateId);
@@ -126,6 +146,7 @@ public partial class SharePicService(IGotenbergClient gotenbergClient, string te
     
     private static string FillTemplate(string templateHtml, IDictionary<string, object> data)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
         var template = Template.Parse(templateHtml);
         return template.Render(data);
     }
@@ -137,6 +158,7 @@ public partial class SharePicService(IGotenbergClient gotenbergClient, string te
     /// <returns></returns>
     private static string[] GetSupportingFiles(string templateBaseDir)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
         var supportingFilesDir = Path.Combine(templateBaseDir, "_base");
         return
         [
@@ -153,6 +175,7 @@ public partial class SharePicService(IGotenbergClient gotenbergClient, string te
     /// <returns>modified HTML</returns>
     private static string RewriteAssetPaths(string html)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
         var regex = FileSrcPathRegex();
 
         return regex.Replace(html, match =>
