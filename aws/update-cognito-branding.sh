@@ -58,7 +58,45 @@ jq -n \
                 global: {
                     colorSchemeMode: "DYNAMIC"
                 }
-            }
+            },
+            components: {
+                primaryButton: {
+                    darkMode: {
+                        defaults: {
+                            backgroundColor: "9333eaff"
+                        },
+                        hover: {
+                            backgroundColor: "9333eaff"
+                        },
+                        active: {
+                            backgroundColor: "9333eaff"
+                        }
+                    },
+                    lightMode: {
+                        defaults: {
+                            backgroundColor: "9333eaff"
+                        },
+                        hover: {
+                            backgroundColor: "9333eaff"
+                        },
+                        active: {
+                            backgroundColor: "9333eaff"
+                        }
+                    }
+                }
+            },
+           componentClasses: {
+               link: {
+                   darkMode: {
+                       defaults: { textColor: "9333eaff" },
+                       hover: { textColor: "9333eaff" }
+                   },
+                   lightMode: {
+                       defaults: { textColor: "9333eaff" },
+                       hover: { textColor: "9333eaff" }
+                   }
+               }
+           }
         },
         Assets: [
             {
