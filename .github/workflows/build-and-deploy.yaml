@@ -365,4 +365,4 @@ jobs:
     # Update Cognito Branding
     - name: Update Cognito Branding
       if: success()
-      run: ./aws/update-cognito-branding.sh ${{ vars.COGNITO_USER_POOL_ID }} ${{ vars.COGNITO_CLIENT_ID }} ./aws/logos/login_background.png ./aws/logos/logo.png
+      run: ./aws/update-cognito-branding.sh ${{ vars.COGNITO_USER_POOL_ID }} ${{ vars.COGNITO_CLIENT_ID }} ./aws/login/login_background.png ./aws/login/logo.png
