@@ -143,7 +143,7 @@ jobs:
           sed 's/^/  /' certs/cert.p8
         } > ./certs/sign-in-with-apple-private-key.yaml
         
-        ls -la ./certs
+        ls -R ./
 
     # Deploy Backend Services
     - name: Build 05 Backend Template
