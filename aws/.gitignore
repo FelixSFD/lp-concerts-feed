@@ -1,2 +1,5 @@
 *.toml
 .aws-sam/**
+
+# exclude certificates
+certs/**

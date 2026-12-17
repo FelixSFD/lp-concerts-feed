@@ -44,6 +44,16 @@ Parameters:
   AppleMusicApiTeamId:
     Type: String
     Description: ID of the developer team
+  # Sign-in with Apple
+  SWAppleServicesId:
+    Type: String
+    Description: Apple Services ID (OAuth Client ID)
+  SWAppleTeamId:
+    Type: String
+    Description: Apple Developer Team ID
+  SWAppleKeyId:
+    Type: String
+    Description: Apple Sign in with Apple Key ID
 
 
 Globals:
@@ -1119,9 +1129,32 @@ Resources:
           ScopeName: user_access
       UserPoolId: !Ref CognitoAuthorizerUserPoolV3
 
+  CognitoAuthorizerUserPoolV3AppleIdentityProvider:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Properties:
+      UserPoolId: !Ref CognitoAuthorizerUserPoolV3
+      ProviderName: SignInWithApple
+      ProviderType: SignInWithApple
+      ProviderDetails:
+        client_id: !Ref SWAppleServicesId
+        team_id: !Ref SWAppleTeamId
+        key_id: !Ref SWAppleKeyId
+        authorize_scopes: email name
+        # dynamically include the private key from a separate file so we don't have to store it in this template
+        Fn::Transform:
+          Name: AWS::Include
+          Parameters:
+            Location: ./certs/sign-in-with-apple-private-key.yaml
+      AttributeMapping:
+        email: email
+        name: name
+        username: sub
+
   CognitoAuthorizerUserPoolClient:
     Type: AWS::Cognito::UserPoolClient
-    DependsOn: CognitoAuthorizerUserPoolV3ResourceServer
+    DependsOn:
+      - CognitoAuthorizerUserPoolV3ResourceServer
+      - CognitoAuthorizerUserPoolV3AppleIdentityProvider
     Properties:
       AllowedOAuthFlows:
         - implicit
@@ -1153,12 +1186,15 @@ Resources:
       ClientName: !Sub ${UserPoolId}-client
       SupportedIdentityProviders:
         - COGNITO
+        - SignInWithApple
       UserPoolId: !Ref CognitoAuthorizerUserPoolV3
       GenerateSecret: false
       
   CognitoGrafanaUserPoolClient:
     Type: AWS::Cognito::UserPoolClient
-    DependsOn: CognitoAuthorizerUserPoolV3ResourceServer
+    DependsOn:
+      - CognitoAuthorizerUserPoolV3ResourceServer
+      - CognitoAuthorizerUserPoolV3AppleIdentityProvider
     Properties:
       AllowedOAuthFlows:
         - implicit
@@ -1183,6 +1219,7 @@ Resources:
       ClientName: !Sub ${UserPoolId}-grafana-client
       SupportedIdentityProviders:
         - COGNITO
+        - SignInWithApple
       UserPoolId: !Ref CognitoAuthorizerUserPoolV3
       GenerateSecret: false
 
