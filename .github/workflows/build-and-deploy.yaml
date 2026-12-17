@@ -137,7 +137,11 @@ jobs:
     - name: Prepare Sign in with Apple private key
       run: |
         mkdir -p ./certs
-        echo "private_key: |\n    ${{ secrets.SIGN_IN_APPLE_PRIVATE_KEY }}" > ./certs/sign-in-with-apple-private-key.yaml
+        echo "${{ secrets.SIGN_IN_APPLE_PRIVATE_KEY }}" > ./certs/cert.p8
+        {
+          echo 'private_key: |'
+          sed 's/^/  /' certs/cert.p8
+        } > ./certs/sign-in-with-apple-private-key.yaml
 
     # Deploy Backend Services
     - name: Build 05 Backend Template
