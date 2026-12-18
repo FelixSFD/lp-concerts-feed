@@ -1103,6 +1103,9 @@ Resources:
       # the domain here must be built like CognitoAuthorizerUserPoolDomain!
       WebAuthnRelyingPartyID: !Sub "auth.${RootDomain}"
       WebAuthnUserVerification: required
+      MfaConfiguration: OPTIONAL
+      EnabledMfas:
+        - SOFTWARE_TOKEN_MFA
       AutoVerifiedAttributes:
         - email
       UsernameConfiguration:
