@@ -5,7 +5,14 @@ import { addAuthentication } from '../auth/auth.config';
 import { firstValueFrom, map } from 'rxjs';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { getRequestIdParameter } from '../helper/cache-parameter-helper';
-import { ChangePasswordCommand, CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
+import {
+  ChangePasswordCommand,
+  CognitoIdentityProviderClient,
+  GetUserAttributeVerificationCodeCommand,
+  GetUserCommand,
+  UpdateUserAttributesCommand,
+  VerifyUserAttributeCommand
+} from '@aws-sdk/client-cognito-identity-provider';
 import { AuthService } from '../auth/auth.service';
 
 @Injectable({
@@ -135,5 +142,48 @@ export class UsersService {
       PreviousPassword: oldPassword,
       ProposedPassword: newPassword
     }));
+  }
+
+  /** Returns the current Cognito email address and its verification state. */
+  async getCurrentUserEmail(): Promise<{ email: string | null; verified: boolean | null }> {
+    const response = await this.cognito.send(new GetUserCommand({ AccessToken: this.getCognitoAccessToken() }));
+    const email = response.UserAttributes?.find(attribute => attribute.Name === 'email')?.Value ?? null;
+    const verified = response.UserAttributes?.find(attribute => attribute.Name === 'email_verified')?.Value;
+    return { email, verified: !email ? null : verified === 'true' ? true : verified === 'false' ? false : null };
+  }
+
+  /** Requests an email change and returns the verification-code delivery details, if any. */
+  async updateEmailForCurrentUser(email: string) {
+    const response = await this.cognito.send(new UpdateUserAttributesCommand({
+      AccessToken: this.getCognitoAccessToken(),
+      UserAttributes: [{ Name: 'email', Value: email }]
+    }));
+    return response.CodeDeliveryDetailsList?.find(detail => detail.AttributeName === 'email') ?? null;
+  }
+
+  /** Requests a verification code for the current user's email address. */
+  async sendEmailVerificationCode() {
+    const response = await this.cognito.send(new GetUserAttributeVerificationCodeCommand({
+      AccessToken: this.getCognitoAccessToken(),
+      AttributeName: 'email'
+    }));
+    return response.CodeDeliveryDetails;
+  }
+
+  /** Confirms a verification code for the current user's email address. */
+  async verifyCurrentUserEmail(code: string) {
+    await this.cognito.send(new VerifyUserAttributeCommand({
+      AccessToken: this.getCognitoAccessToken(),
+      AttributeName: 'email',
+      Code: code
+    }));
+  }
+
+  private getCognitoAccessToken(): string {
+    const token = this.authService.accessToken;
+    if (!token) {
+      throw new Error('Cannot manage email: user is not authenticated');
+    }
+    return token;
   }
 }

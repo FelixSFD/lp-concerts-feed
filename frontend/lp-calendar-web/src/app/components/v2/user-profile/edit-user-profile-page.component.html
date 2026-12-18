@@ -14,7 +14,17 @@
       <!-- E-Mail -->
       <div class="col-12">
         <label for="emailInput">E-Mail address</label>
-        <input pInputText id="emailInput" disabled autocomplete="off" fluid [value]="email$" />
+        <input pInputText id="emailInput" disabled autocomplete="off" fluid [value]="currentEmail()?.email ?? ''" />
+        @if (isLoadingEmail()) {
+          <small>Loading email verification status...</small>
+        } @else if (currentEmail()?.verified === true) {
+          <p-tag severity="success" value="Verified" />
+        } @else if (currentEmail()?.verified === false) {
+          <p-tag severity="warn" value="Not verified" />
+        } @else {
+          <p-tag severity="secondary" value="Verification status unavailable" />
+          <button pButton type="button" severity="secondary" (click)="refreshEmail()">Retry</button>
+        }
       </div>
 
       <!-- Username -->
@@ -52,6 +62,63 @@
       </div>
     </div>
   </form>
+</p-card>
+
+<p-card class="mt-3">
+  <ng-template #title>
+    Change email address
+  </ng-template>
+
+  @if (!isChangingEmail()) {
+    <button pButton type="button" [disabled]="isSavingEmail()" (click)="isChangingEmail.set(true)">Change email address</button>
+  } @else {
+    <form class="form" [formGroup]="emailForm()" (ngSubmit)="onSaveEmail()">
+      <div class="grid gap-2 mt-2">
+        <div class="col-12">
+          <label for="newEmail">New email address</label>
+          <input pInputText id="newEmail" type="email" formControlName="email" autocomplete="email" required [readOnly]="isSavingEmail()" [invalid]="emailForm().controls.email.touched && emailForm().controls.email.invalid" [attr.aria-describedby]="emailForm().controls.email.touched && emailForm().controls.email.invalid ? 'newEmailError' : null" fluid />
+          @if (emailForm().controls.email.touched && emailForm().controls.email.invalid) {
+            <small id="newEmailError" role="alert">Enter a valid email address.</small>
+          }
+        </div>
+        <div class="col-12 flex gap-2">
+          <button pButton type="submit" [disabled]="emailForm().invalid || isSavingEmail()" [loading]="isSavingEmail()">Save email address</button>
+          <button pButton type="button" severity="secondary" [disabled]="isSavingEmail()" (click)="cancelEmailChange()">Cancel</button>
+        </div>
+      </div>
+    </form>
+  }
+
+  <p-divider />
+  @if (!isVerifyingEmail()) {
+    @if (currentEmail()?.verified === false) {
+      <button pButton type="button" severity="secondary" [disabled]="isSavingEmail()" [loading]="isSavingEmail()" (click)="sendEmailVerificationCode()">Send verification code</button>
+    }
+    <button pButton type="button" severity="secondary" [disabled]="isSavingEmail()" (click)="isVerifyingEmail.set(true)">Enter verification code</button>
+  } @else {
+    <form class="form" [formGroup]="verificationForm()" (ngSubmit)="verifyEmail()">
+      <div class="grid gap-2 mt-2">
+        <div class="col-12">
+          @if (verificationDestination()) {
+            <p>A verification code was sent to {{ verificationDestination() }}.</p>
+          } @else {
+            <p>Enter the verification code sent to your email address.</p>
+          }
+          <p>Closing this form does not cancel a pending email change.</p>
+          <label for="emailVerificationCode">Verification code</label>
+          <input pInputText id="emailVerificationCode" formControlName="code" autocomplete="one-time-code" required [readOnly]="isSavingEmail()" [invalid]="verificationForm().controls.code.touched && verificationForm().controls.code.invalid" [attr.aria-describedby]="verificationForm().controls.code.touched && verificationForm().controls.code.invalid ? 'emailVerificationError' : null" fluid />
+          @if (verificationForm().controls.code.touched && verificationForm().controls.code.invalid) {
+            <small id="emailVerificationError" role="alert">Enter the verification code.</small>
+          }
+        </div>
+        <div class="col-12 flex gap-2">
+          <button pButton type="submit" [disabled]="verificationForm().invalid || isSavingEmail()" [loading]="isSavingEmail()">Verify email</button>
+          <button pButton type="button" severity="secondary" [disabled]="isSavingEmail()" (click)="sendEmailVerificationCode()">Send a new code</button>
+          <button pButton type="button" severity="secondary" [disabled]="isSavingEmail()" (click)="verificationForm().reset(); isVerifyingEmail.set(false); verificationDestination.set(null)">Close</button>
+        </div>
+      </div>
+    </form>
+  }
 </p-card>
 
 <p-card class="mt-3">

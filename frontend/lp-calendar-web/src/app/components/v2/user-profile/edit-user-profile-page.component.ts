@@ -1,5 +1,7 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {OidcSecurityService} from 'angular-auth-oidc-client';
+import { distinctUntilChanged } from 'rxjs';
 
 import {Card} from 'primeng/card';
 import { ButtonDirective } from 'primeng/button';
@@ -13,6 +15,8 @@ import { UsersService } from '../../../services/users.service';
 import { LocationsService } from '../../../services/locations.service';
 import { MessageService } from 'primeng/api';
 import { Select } from 'primeng/select';
+import { Tag } from 'primeng/tag';
+import { AuthService } from '../../../auth/auth.service';
 
 @Component({
   selector: 'app-user-profile-page',
@@ -24,7 +28,8 @@ import { Select } from 'primeng/select';
     Divider,
     ButtonDirective,
     FloatLabel,
-    Select
+    Select,
+    Tag
   ],
   templateUrl: './edit-user-profile-page.component.html',
   styleUrl: './edit-user-profile-page.component.css'
@@ -32,13 +37,20 @@ import { Select } from 'primeng/select';
 export class EditUserProfilePageComponent implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly oidcSecurityService = inject(OidcSecurityService);
+  private readonly authService = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
   private usersService = inject(UsersService);
   private locationsService = inject(LocationsService);
   private messageService = inject(MessageService);
 
   userId$ = ""
-  email$ = ""
-
+  private emailRequestId = 0;
+  protected currentEmail = signal<{ email: string | null; verified: boolean | null } | null>(null);
+  protected isLoadingEmail = signal(false);
+  protected isChangingEmail = signal(false);
+  protected isVerifyingEmail = signal(false);
+  protected isSavingEmail = signal(false);
+  protected verificationDestination = signal<string | null>(null);
   protected isSavingProfile = signal(false);
   protected isChangingPassword = signal(false);
   protected isSavingPassword = signal(false);
@@ -59,12 +71,32 @@ export class EditUserProfilePageComponent implements OnInit {
     return newPassword && confirmPassword && newPassword !== confirmPassword ? { passwordMismatch: true } : null;
   } }));
 
+  protected emailForm = signal(this.formBuilder.nonNullable.group({
+    email: ['', [Validators.required, Validators.email]]
+  }));
+  protected verificationForm = signal(this.formBuilder.nonNullable.group({
+    code: ['', [Validators.required, Validators.pattern(/\S/)]]
+  }));
 
   ngOnInit(): void {
     this.oidcSecurityService.userData$.subscribe((usr) => {
       console.debug("User -->", usr);
       this.userId$ = usr.userData["sub"];
-      this.email$ = usr.userData["email"];
+    });
+
+    this.authService.accessToken$.pipe(distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(token => {
+      if (token) {
+        void this.refreshEmail();
+      } else {
+        this.emailRequestId++;
+        this.currentEmail.set(null);
+        this.isLoadingEmail.set(false);
+        this.isChangingEmail.set(false);
+        this.isVerifyingEmail.set(false);
+        this.verificationDestination.set(null);
+        this.emailForm().reset();
+        this.verificationForm().reset();
+      }
     });
 
     this.locationsService.getCountries().subscribe((countries) => {
@@ -77,6 +109,115 @@ export class EditUserProfilePageComponent implements OnInit {
         originCountryCode: usr.originCountryCode,
       });
     });
+  }
+
+  protected async refreshEmail() {
+    const requestId = ++this.emailRequestId;
+    this.isLoadingEmail.set(true);
+    try {
+      const email = await this.usersService.getCurrentUserEmail();
+      if (requestId === this.emailRequestId) {
+        this.currentEmail.set(email);
+      }
+    } catch {
+      if (requestId === this.emailRequestId) {
+        this.currentEmail.set(null);
+        this.messageService.add({ severity: 'error', summary: 'Unable to load email address', detail: 'Please try again or sign in again.' });
+      }
+    } finally {
+      if (requestId === this.emailRequestId) {
+        this.isLoadingEmail.set(false);
+      }
+    }
+  }
+
+  protected cancelEmailChange() {
+    if (this.isSavingEmail()) return;
+    this.emailForm().reset();
+    this.isChangingEmail.set(false);
+  }
+
+  protected async onSaveEmail() {
+    const form = this.emailForm();
+    if (this.isSavingEmail()) return;
+    if (form.invalid) {
+      form.markAllAsTouched();
+      return;
+    }
+
+    this.isSavingEmail.set(true);
+    try {
+      const delivery = await this.usersService.updateEmailForCurrentUser(form.controls.email.value.trim());
+      form.reset();
+      this.isChangingEmail.set(false);
+      if (delivery) {
+        this.verificationDestination.set(delivery.Destination ?? null);
+        this.verificationForm().reset();
+        this.isVerifyingEmail.set(true);
+        this.messageService.add({ severity: 'info', summary: 'Verification code sent', detail: 'Enter the code to verify the email address.' });
+      } else {
+        this.messageService.add({ severity: 'success', summary: 'Email update requested' });
+      }
+      await this.refreshEmail();
+    } catch (error) {
+      this.showEmailError('Failed to update email address', error);
+    } finally {
+      this.isSavingEmail.set(false);
+    }
+  }
+
+  protected async sendEmailVerificationCode() {
+    if (this.isSavingEmail()) return;
+    this.isSavingEmail.set(true);
+    try {
+      const delivery = await this.usersService.sendEmailVerificationCode();
+      this.verificationDestination.set(delivery?.Destination ?? null);
+      this.verificationForm().reset();
+      this.isVerifyingEmail.set(true);
+      this.messageService.add({ severity: 'info', summary: 'Verification code sent' });
+    } catch (error) {
+      this.showEmailError('Failed to send verification code', error);
+    } finally {
+      this.isSavingEmail.set(false);
+    }
+  }
+
+  protected async verifyEmail() {
+    const form = this.verificationForm();
+    if (this.isSavingEmail()) return;
+    if (form.invalid || !form.controls.code.value.trim()) {
+      form.markAllAsTouched();
+      return;
+    }
+    this.isSavingEmail.set(true);
+    try {
+      await this.usersService.verifyCurrentUserEmail(form.controls.code.value.trim());
+      form.reset();
+      this.isVerifyingEmail.set(false);
+      this.verificationDestination.set(null);
+      this.messageService.add({ severity: 'success', summary: 'Email address verified' });
+      await this.refreshEmail();
+    } catch (error) {
+      this.showEmailError('Failed to verify email address', error);
+    } finally {
+      this.isSavingEmail.set(false);
+    }
+  }
+
+  private showEmailError(summary: string, error: unknown) {
+    let detail = 'Please try again. If the problem persists, sign in again.';
+    if (error instanceof Error) {
+      switch (error.name) {
+        case 'CodeMismatchException': detail = 'The verification code is incorrect.'; break;
+        case 'ExpiredCodeException': detail = 'The verification code has expired. Request a new code.'; break;
+        case 'AliasExistsException': detail = 'This email address is already associated with another account.'; break;
+        case 'TooManyRequestsException':
+        case 'LimitExceededException': detail = 'Too many attempts. Please wait and try again.'; break;
+        case 'CodeDeliveryFailureException': detail = 'The verification code could not be delivered.'; break;
+        case 'NotAuthorizedException': detail = 'Your session may have expired or lacks permission. Sign in again.'; break;
+      }
+    }
+    this.messageService.add({ severity: 'error', summary, detail });
   }
 
   protected async onSaveUserProfileClicked() {
