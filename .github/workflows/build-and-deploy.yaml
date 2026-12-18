@@ -133,12 +133,26 @@ jobs:
         aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         aws-region: eu-central-1
 
+    # Prepare the private key for Sign in with Apple
+    - name: Prepare Sign in with Apple private key
+      working-directory: aws
+      run: |
+        mkdir -p ./certs
+        echo "${{ secrets.SIGN_IN_APPLE_PRIVATE_KEY }}" > ./certs/cert.p8
+        {
+          echo 'private_key: |'
+          sed 's/^/  /' certs/cert.p8
+        } > ./certs/sign-in-with-apple-private-key.yaml
+        
+        ls -R ./
+
     # Deploy Backend Services
     - name: Build 05 Backend Template
       run: sam build -t 05-backend-deployment.yaml
       working-directory: aws
+    
     - name: Deploy 05 Backend Stack
-      run: sam deploy --no-confirm-changeset --no-fail-on-empty-changeset --stack-name ${{ vars.BASE_NAME }}-backend --resolve-s3 --s3-prefix ${{ vars.BASE_NAME }}-${{ github.ref_name }} --region eu-central-1 --capabilities CAPABILITY_IAM --parameter-overrides BaseProductName=${{ vars.BASE_NAME }} CallbackUrl=https://${{ vars.ROOT_DOMAIN }} CognitoSslCertificateArn=${{ vars.COGNITO_TLS_CERT_ARN }} UserPoolId=${{ vars.BASE_NAME }}-user-pool RootDomain=${{ vars.ROOT_DOMAIN }} CorsOrigin=https://${{ vars.ROOT_DOMAIN }} HostedZoneId=${{ vars.HOSTED_ZONE_ID }} PushPlatformAppArn=${{ vars.SNS_PUSH_PLATFORM_APP_ARN }} GatewaySslCertificateArn=${{ vars.SSL_CERT_ARN }} TimeZoneApiKey=${{ secrets.TZDB_API_KEY }} SetlistsDbConnectionStringRead='${{ secrets.SETLISTS_CONNECTION_STRING_READ }}' SetlistsDbConnectionStringWrite='${{ secrets.SETLISTS_CONNECTION_STRING_WRITE }}' AppleMusicApiPrivateKey='${{ secrets.APPLE_MUSIC_API_PRIVATE_KEY }}' AppleMusicApiKeyId=${{ vars.APPLE_MUSIC_API_KEY_ID }} AppleMusicApiTeamId=${{ vars.APPLE_MUSIC_API_TEAM_ID }}
+      run: sam deploy --no-confirm-changeset --no-fail-on-empty-changeset --stack-name ${{ vars.BASE_NAME }}-backend --resolve-s3 --s3-prefix ${{ vars.BASE_NAME }}-${{ github.ref_name }} --region eu-central-1 --capabilities CAPABILITY_IAM --parameter-overrides BaseProductName=${{ vars.BASE_NAME }} CallbackUrl=https://${{ vars.ROOT_DOMAIN }} CognitoSslCertificateArn=${{ vars.COGNITO_TLS_CERT_ARN }} UserPoolId=${{ vars.BASE_NAME }}-user-pool RootDomain=${{ vars.ROOT_DOMAIN }} CorsOrigin=https://${{ vars.ROOT_DOMAIN }} HostedZoneId=${{ vars.HOSTED_ZONE_ID }} PushPlatformAppArn=${{ vars.SNS_PUSH_PLATFORM_APP_ARN }} GatewaySslCertificateArn=${{ vars.SSL_CERT_ARN }} TimeZoneApiKey=${{ secrets.TZDB_API_KEY }} SetlistsDbConnectionStringRead='${{ secrets.SETLISTS_CONNECTION_STRING_READ }}' SetlistsDbConnectionStringWrite='${{ secrets.SETLISTS_CONNECTION_STRING_WRITE }}' AppleMusicApiPrivateKey='${{ secrets.APPLE_MUSIC_API_PRIVATE_KEY }}' AppleMusicApiKeyId=${{ vars.APPLE_MUSIC_API_KEY_ID }} AppleMusicApiTeamId=${{ vars.APPLE_MUSIC_API_TEAM_ID }} SWAppleServicesId=${{ vars.SIGN_IN_APPLE_SERVICES_ID }} SWAppleTeamId=${{ vars.SIGN_IN_APPLE_TEAM_ID }} SWAppleKeyId=${{ vars.SIGN_IN_APPLE_KEY_ID }}
       working-directory: aws
 
     - name: Disallow frontend crawling
@@ -361,3 +375,8 @@ jobs:
         aws s3 cp ./angular-app s3://${{ vars.BASE_NAME }}-web-frontend-bucket-${{ vars.FRONTEND_PRIMARY_REGION }} --exclude index.html --cache-control max-age=31536000 --recursive --metadata GitHubBuildNumber=${{github.run_number}}
         aws s3 cp ./angular-app/index.html s3://${{ vars.BASE_NAME }}-web-frontend-bucket-${{ vars.FRONTEND_PRIMARY_REGION }}/index.html --cache-control max-age=120 --metadata GitHubBuildNumber=${{github.run_number}}
         aws s3 sync ./angular-app s3://${{ vars.BASE_NAME }}-web-frontend-bucket-${{ vars.FRONTEND_PRIMARY_REGION }} --delete --exclude index.html --cache-control max-age=31536000 --metadata GitHubBuildNumber=${{github.run_number}}
+        
+    # Update Cognito Branding
+    - name: Update Cognito Branding
+      if: success()
+      run: ./aws/update-cognito-branding.sh ${{ vars.COGNITO_USER_POOL_ID }} ${{ vars.COGNITO_CLIENT_ID }} ./aws/login/login_background.jpg ./aws/login/logo.png
