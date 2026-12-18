@@ -101,6 +101,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import("./components/v2/user-profile/edit-user-profile-page.component").then(m => m.EditUserProfilePageComponent),
     title: baseTitle + 'Edit User Profile',
+    canActivate: [authGuard],
   },
   {
     path: 'calendar-subscriptions',

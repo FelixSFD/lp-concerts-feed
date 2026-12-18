@@ -1,11 +1,11 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import {OidcSecurityService} from 'angular-auth-oidc-client';
 
-import {RouterLink} from '@angular/router';
 import {Card} from 'primeng/card';
-import { Button, ButtonDirective } from 'primeng/button';
-import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ButtonDirective } from 'primeng/button';
+import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import {InputText} from 'primeng/inputtext';
+import { InputPassword } from 'primeng/inputpassword';
 import { CountryDto, ProblemDetailsDto, UpdateUserProfileDto } from '../../../modules/lpshows-api/v3';
 import { Divider } from 'primeng/divider';
 import { FloatLabel } from 'primeng/floatlabel';
@@ -19,6 +19,7 @@ import { Select } from 'primeng/select';
   imports: [
     Card,
     InputText,
+    InputPassword,
     ReactiveFormsModule,
     Divider,
     ButtonDirective,
@@ -39,12 +40,24 @@ export class EditUserProfilePageComponent implements OnInit {
   email$ = ""
 
   protected isSavingProfile = signal(false);
+  protected isChangingPassword = signal(false);
+  protected isSavingPassword = signal(false);
   protected availableCountries = signal<CountryDto[]>([]);
 
   protected userForm = this.formBuilder.group({
     username: new FormControl('', [Validators.min(3), Validators.required]),
     originCountryCode: new FormControl<string | null>(null, []),
   });
+
+  protected passwordForm = signal(this.formBuilder.nonNullable.group({
+    currentPassword: ['', Validators.required],
+    newPassword: ['', Validators.required],
+    confirmPassword: ['', Validators.required]
+  }, { validators: (control: AbstractControl): ValidationErrors | null => {
+    const newPassword: unknown = control.get('newPassword')?.value;
+    const confirmPassword: unknown = control.get('confirmPassword')?.value;
+    return newPassword && confirmPassword && newPassword !== confirmPassword ? { passwordMismatch: true } : null;
+  } }));
 
 
   ngOnInit(): void {
@@ -87,6 +100,47 @@ export class EditUserProfilePageComponent implements OnInit {
       this.messageService.add({ severity: 'error', summary: 'Failed to update user profile', detail: message });
     } finally {
       this.isSavingProfile.set(false);
+    }
+  }
+
+  protected cancelPasswordChange() {
+    if (this.isSavingPassword()) {
+      return;
+    }
+
+    this.passwordForm().reset();
+    this.isChangingPassword.set(false);
+  }
+
+  protected async onSavePassword() {
+    const form = this.passwordForm();
+    if (this.isSavingPassword()) {
+      return;
+    }
+    if (form.invalid) {
+      form.markAllAsTouched();
+      return;
+    }
+
+    const { currentPassword, newPassword } = form.getRawValue();
+    this.isSavingPassword.set(true);
+    try {
+      await this.usersService.updatePasswordForCurrentUser(currentPassword, newPassword);
+      form.reset();
+      this.isChangingPassword.set(false);
+      this.messageService.add({ severity: 'success', summary: 'Successfully updated your password' });
+    } catch (error) {
+      let detail = 'Please try again. If the problem persists, sign in again.';
+      if (error instanceof Error && error.name === 'NotAuthorizedException') {
+        detail = 'Your current password may be incorrect or your session may have expired. Check your password or sign in again.';
+      } else if (error instanceof Error && error.name === 'InvalidPasswordException') {
+        detail = error.message || 'The new password does not meet the password requirements.';
+      } else if (error instanceof Error && error.name === 'LimitExceededException') {
+        detail = 'Too many attempts. Please wait and try again.';
+      }
+      this.messageService.add({ severity: 'error', summary: 'Failed to update password', detail });
+    } finally {
+      this.isSavingPassword.set(false);
     }
   }
 }

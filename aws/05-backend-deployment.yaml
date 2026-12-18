@@ -1168,6 +1168,7 @@ Resources:
         - email
         - openid
         - profile
+        - aws.cognito.signin.user.admin # allows clients to manage users in the user pool
         - !Sub ${AWS::StackName}_LpConcertsAuthServer/user_access
       ExplicitAuthFlows:
         - ALLOW_REFRESH_TOKEN_AUTH
