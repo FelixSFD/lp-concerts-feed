@@ -165,6 +165,52 @@
 
 <p-card class="mt-3">
   <ng-template #title>
+    Two-factor authentication
+  </ng-template>
+  @if (isLoadingAuthenticator()) {
+    <p>Loading authenticator status...</p>
+  } @else if (authenticatorEnabled() === true) {
+    <p-tag severity="success" value="Authenticator app enabled" />
+  } @else if (authenticatorEnabled() === false) {
+    <p-tag severity="secondary" value="Authenticator app not enabled" />
+  } @else {
+    <p-tag severity="secondary" value="Authenticator status unavailable" />
+    <button pButton type="button" severity="secondary" (click)="refreshAuthenticatorStatus()">Retry</button>
+  }
+
+  @if (authenticatorSecret()) {
+    <p>Enter the setup key in your authenticator app. Keep the key private.</p>
+    @if (authenticatorQrCode()) {
+      <p>Alternatively, scan this QR code.</p>
+      <img [src]="authenticatorQrCode()" alt="Authenticator app setup QR code" width="200" height="200" />
+    }
+    <p>Setup key: <strong class="authenticator-secret">{{ authenticatorSecret() }}</strong></p>
+    <form [formGroup]="authenticatorForm()" (ngSubmit)="confirmAuthenticatorSetup()">
+      <div class="grid gap-2 mt-2">
+        <div class="col-12">
+          <label for="authenticatorCode">Six-digit authenticator code</label>
+          <input pInputText id="authenticatorCode" formControlName="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required [readOnly]="isSavingAuthenticator()" [invalid]="authenticatorForm().controls.code.touched && authenticatorForm().controls.code.invalid" [attr.aria-describedby]="authenticatorForm().controls.code.touched && authenticatorForm().controls.code.invalid ? 'authenticatorCodeError' : null" fluid />
+          @if (authenticatorForm().controls.code.touched && authenticatorForm().controls.code.invalid) {
+            <small id="authenticatorCodeError" role="alert">Enter the six-digit code from your authenticator app.</small>
+          }
+        </div>
+        <div class="col-12 flex gap-2">
+          <button pButton type="submit" [disabled]="authenticatorForm().invalid || isSavingAuthenticator()" [loading]="isSavingAuthenticator()">Verify and enable</button>
+          <button pButton type="button" severity="secondary" [disabled]="isSavingAuthenticator()" (click)="clearAuthenticatorSetup()">Cancel</button>
+        </div>
+      </div>
+    </form>
+  } @else if (authenticatorVerified()) {
+    <p>Your authenticator was verified, but its enabled status could not be confirmed. Retry to finish setup.</p>
+    <button pButton type="button" [disabled]="isSavingAuthenticator()" [loading]="isSavingAuthenticator()" (click)="retryEnableAuthenticator()">Retry enabling</button>
+  } @else if (authenticatorEnabled() === false && !isLoadingAuthenticator()) {
+    <p>Use an authenticator app as your preferred two-factor authentication method when you sign in.</p>
+    <button pButton type="button" [disabled]="isSavingAuthenticator()" [loading]="isSavingAuthenticator()" (click)="startAuthenticatorSetup()">Enable two-factor authentication</button>
+  }
+</p-card>
+
+<p-card class="mt-3">
+  <ng-template #title>
     Delete account
   </ng-template>
   <p>Delete your account. This action cannot be undone.</p>

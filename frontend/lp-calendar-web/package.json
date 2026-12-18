@@ -36,6 +36,7 @@
     "primeflex": "^4.0.0",
     "primeicons": "^8.0.2",
     "primeng": "^22.1.4",
+    "qrcode-generator": "^2.0.4",
     "rxjs": "~7.8.2",
     "timezones-list": "^3.1.0",
     "tslib": "^2.9.1",

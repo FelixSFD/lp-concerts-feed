@@ -6,12 +6,15 @@ import { firstValueFrom, map } from 'rxjs';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { getRequestIdParameter } from '../helper/cache-parameter-helper';
 import {
+  AssociateSoftwareTokenCommand,
   ChangePasswordCommand,
   CognitoIdentityProviderClient,
   DeleteUserCommand,
   GetUserAttributeVerificationCodeCommand,
   GetUserCommand,
+  SetUserMFAPreferenceCommand,
   UpdateUserAttributesCommand,
+  VerifySoftwareTokenCommand,
   VerifyUserAttributeCommand
 } from '@aws-sdk/client-cognito-identity-provider';
 import { AuthService } from '../auth/auth.service';
@@ -177,6 +180,40 @@ export class UsersService {
       AccessToken: this.getCognitoAccessToken(),
       AttributeName: 'email',
       Code: code
+    }));
+  }
+
+  /** Returns whether authenticator-app MFA is enabled for the current user. */
+  async isAuthenticatorMfaEnabled(): Promise<boolean> {
+    const response = await this.cognito.send(new GetUserCommand({ AccessToken: this.getCognitoAccessToken() }));
+    return response.UserMFASettingList?.includes('SOFTWARE_TOKEN_MFA') ?? false;
+  }
+
+  /** Creates a setup key for the current user's authenticator app. */
+  async associateAuthenticator(): Promise<string> {
+    const response = await this.cognito.send(new AssociateSoftwareTokenCommand({ AccessToken: this.getCognitoAccessToken() }));
+    if (!response.SecretCode) {
+      throw new Error('Cognito did not return an authenticator setup key');
+    }
+    return response.SecretCode;
+  }
+
+  /** Verifies the authenticator app's one-time code with Cognito. */
+  async verifyAuthenticator(code: string): Promise<void> {
+    const response = await this.cognito.send(new VerifySoftwareTokenCommand({
+      AccessToken: this.getCognitoAccessToken(),
+      UserCode: code
+    }));
+    if (response.Status !== 'SUCCESS') {
+      throw new Error('Cognito did not verify the authenticator code');
+    }
+  }
+
+  /** Enables and selects authenticator-app MFA for the current user. */
+  async enableAuthenticatorMfa(): Promise<void> {
+    await this.cognito.send(new SetUserMFAPreferenceCommand({
+      AccessToken: this.getCognitoAccessToken(),
+      SoftwareTokenMfaSettings: { Enabled: true, PreferredMfa: true }
     }));
   }
 

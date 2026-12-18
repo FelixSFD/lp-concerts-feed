@@ -2,6 +2,7 @@ import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {OidcSecurityService} from 'angular-auth-oidc-client';
 import { distinctUntilChanged } from 'rxjs';
+import qrcode from 'qrcode-generator';
 
 import {Card} from 'primeng/card';
 import { ButtonDirective } from 'primeng/button';
@@ -49,6 +50,8 @@ export class EditUserProfilePageComponent implements OnInit {
 
   userId$ = ""
   private emailRequestId = 0;
+  private mfaRequestId = 0;
+  private accountSessionId = 0;
   protected currentEmail = signal<{ email: string | null; verified: boolean | null } | null>(null);
   protected isLoadingEmail = signal(false);
   protected isChangingEmail = signal(false);
@@ -59,6 +62,12 @@ export class EditUserProfilePageComponent implements OnInit {
   protected isChangingPassword = signal(false);
   protected isSavingPassword = signal(false);
   protected isDeletingAccount = signal(false);
+  protected authenticatorEnabled = signal<boolean | null>(null);
+  protected isLoadingAuthenticator = signal(false);
+  protected isSavingAuthenticator = signal(false);
+  protected authenticatorSecret = signal<string | null>(null);
+  protected authenticatorQrCode = signal<string | null>(null);
+  protected authenticatorVerified = signal(false);
   protected availableCountries = signal<CountryDto[]>([]);
 
   protected userForm = this.formBuilder.group({
@@ -82,6 +91,9 @@ export class EditUserProfilePageComponent implements OnInit {
   protected verificationForm = signal(this.formBuilder.nonNullable.group({
     code: ['', [Validators.required, Validators.pattern(/\S/)]]
   }));
+  protected authenticatorForm = signal(this.formBuilder.nonNullable.group({
+    code: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]]
+  }));
 
   ngOnInit(): void {
     this.oidcSecurityService.userData$.subscribe((usr) => {
@@ -92,16 +104,28 @@ export class EditUserProfilePageComponent implements OnInit {
     this.authService.accessToken$.pipe(distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(token => {
       if (token) {
         void this.refreshEmail();
+        void this.refreshAuthenticatorStatus();
       } else {
         this.emailRequestId++;
+        this.mfaRequestId++;
+        this.accountSessionId++;
         this.currentEmail.set(null);
         this.isLoadingEmail.set(false);
+        this.authenticatorEnabled.set(null);
+        this.isLoadingAuthenticator.set(false);
+        this.isSavingAuthenticator.set(false);
+        this.clearAuthenticatorSetup();
         this.isChangingEmail.set(false);
         this.isVerifyingEmail.set(false);
         this.verificationDestination.set(null);
         this.emailForm().reset();
         this.verificationForm().reset();
       }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.accountSessionId++;
+      this.clearAuthenticatorSetup();
     });
 
     this.locationsService.getCountries().subscribe((countries) => {
@@ -134,6 +158,132 @@ export class EditUserProfilePageComponent implements OnInit {
         this.isLoadingEmail.set(false);
       }
     }
+  }
+
+  protected async refreshAuthenticatorStatus() {
+    const requestId = ++this.mfaRequestId;
+    this.isLoadingAuthenticator.set(true);
+    try {
+      const enabled = await this.usersService.isAuthenticatorMfaEnabled();
+      if (requestId === this.mfaRequestId) {
+        this.authenticatorEnabled.set(enabled);
+        if (enabled && this.authenticatorVerified()) this.clearAuthenticatorSetup();
+      }
+    } catch (error) {
+      if (requestId === this.mfaRequestId) {
+        this.authenticatorEnabled.set(null);
+        this.showAuthenticatorError('Unable to load two-factor authentication status', error);
+      }
+    } finally {
+      if (requestId === this.mfaRequestId) this.isLoadingAuthenticator.set(false);
+    }
+  }
+
+  protected async startAuthenticatorSetup() {
+    if (this.isSavingAuthenticator() || this.authenticatorEnabled() !== false) return;
+    const sessionId = this.accountSessionId;
+    this.isSavingAuthenticator.set(true);
+    try {
+      const secret = await this.usersService.associateAuthenticator();
+      if (sessionId !== this.accountSessionId) return;
+      this.authenticatorSecret.set(secret);
+      const issuer = encodeURIComponent('LP Concert Calendar');
+      const account = encodeURIComponent(this.currentEmail()?.email || this.userId$ || 'Account');
+      const uri = `otpauth://totp/${issuer}:${account}?secret=${encodeURIComponent(secret)}&issuer=${issuer}`;
+      try {
+        const qr = qrcode(0, 'M');
+        qr.addData(uri);
+        qr.make();
+        const qrCode = qr.createDataURL(4, 16);
+        if (sessionId === this.accountSessionId) this.authenticatorQrCode.set(qrCode);
+      } catch {
+        if (sessionId === this.accountSessionId) {
+          this.messageService.add({ severity: 'warn', summary: 'Unable to generate QR code', detail: 'Enter the setup key manually in your authenticator app.' });
+        }
+      }
+    } catch (error) {
+      if (sessionId === this.accountSessionId) this.showAuthenticatorError('Unable to start authenticator setup', error);
+    } finally {
+      if (sessionId === this.accountSessionId) this.isSavingAuthenticator.set(false);
+    }
+  }
+
+  protected async confirmAuthenticatorSetup() {
+    const form = this.authenticatorForm();
+    if (this.isSavingAuthenticator() || !this.authenticatorSecret()) return;
+    if (form.invalid) {
+      form.markAllAsTouched();
+      return;
+    }
+    const sessionId = this.accountSessionId;
+    this.isSavingAuthenticator.set(true);
+    try {
+      await this.usersService.verifyAuthenticator(form.controls.code.value);
+      if (sessionId !== this.accountSessionId) return;
+      this.authenticatorSecret.set(null);
+      this.authenticatorQrCode.set(null);
+      form.reset();
+      this.authenticatorVerified.set(true);
+      await this.finishAuthenticatorSetup(sessionId);
+    } catch (error) {
+      if (sessionId === this.accountSessionId) this.showAuthenticatorError('Unable to verify authenticator code', error);
+    } finally {
+      if (sessionId === this.accountSessionId) this.isSavingAuthenticator.set(false);
+    }
+  }
+
+  protected async retryEnableAuthenticator() {
+    if (this.isSavingAuthenticator() || !this.authenticatorVerified()) return;
+    const sessionId = this.accountSessionId;
+    this.isSavingAuthenticator.set(true);
+    try {
+      await this.finishAuthenticatorSetup(sessionId);
+    } finally {
+      if (sessionId === this.accountSessionId) this.isSavingAuthenticator.set(false);
+    }
+  }
+
+  private async finishAuthenticatorSetup(sessionId: number) {
+    try {
+      await this.usersService.enableAuthenticatorMfa();
+      if (sessionId !== this.accountSessionId) return;
+      this.mfaRequestId++;
+      this.isLoadingAuthenticator.set(false);
+      this.authenticatorEnabled.set(true);
+      this.clearAuthenticatorSetup();
+      this.messageService.add({ severity: 'success', summary: 'Two-factor authentication enabled' });
+    } catch (error) {
+      if (sessionId === this.accountSessionId) {
+        this.mfaRequestId++;
+        this.isLoadingAuthenticator.set(false);
+        this.authenticatorEnabled.set(null);
+        this.showAuthenticatorError('Unable to confirm two-factor authentication was enabled', error);
+      }
+    }
+  }
+
+  protected clearAuthenticatorSetup() {
+    this.authenticatorSecret.set(null);
+    this.authenticatorQrCode.set(null);
+    this.authenticatorVerified.set(false);
+    this.authenticatorForm().reset();
+  }
+
+  private showAuthenticatorError(summary: string, error: unknown) {
+    let detail = 'Please try again. If the problem persists, sign in again.';
+    if (error instanceof Error) {
+      switch (error.name) {
+        case 'CodeMismatchException':
+        case 'EnableSoftwareTokenMFAException': detail = 'The code is incorrect. Check your authenticator app and try again.'; break;
+        case 'SoftwareTokenMFANotFoundException':
+        case 'InvalidUserPoolConfigurationException': detail = 'Authenticator-app MFA is not available for this user pool.'; break;
+        case 'TooManyRequestsException':
+        case 'LimitExceededException': detail = 'Too many attempts. Please wait and try again.'; break;
+        case 'NotAuthorizedException': detail = 'Your session may have expired or lacks permission. Sign in again.'; break;
+        case 'UserNotFoundException': detail = 'This account no longer exists in Cognito. Sign in again.'; break;
+      }
+    }
+    this.messageService.add({ severity: 'error', summary, detail });
   }
 
   protected cancelEmailChange() {
