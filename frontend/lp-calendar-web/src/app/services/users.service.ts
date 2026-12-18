@@ -1,9 +1,10 @@
 import { effect, inject, Injectable, signal } from '@angular/core';
-import { ProblemDetailsDto, UpdateUserProfileDto, UserDto, UsersApi } from '../modules/lpshows-api/v3';
+import { ProblemDetailsDto, UpdateUserProfileDto, UserDto, UserListResponseDto, UsersApi } from '../modules/lpshows-api/v3';
 import { environment } from '../../environments/environment';
 import { addAuthentication } from '../auth/auth.config';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
+import { getRequestIdParameter } from '../helper/cache-parameter-helper';
 
 @Injectable({
   providedIn: 'root'
@@ -77,6 +78,28 @@ export class UsersService {
   getSuggestedUsernames() {
     return firstValueFrom(
       this.usersApi.getSuggestedUserNames()
+    );
+  }
+
+  /**
+   * Returns a page of users matching the username filter.
+   */
+  getUsers(username: string | undefined, limit: number, skip: number) {
+    return this.usersApi.getUsers(getRequestIdParameter(false), username, limit, skip).pipe(
+      map(response => {
+        // The generated client incorrectly types this endpoint as a single UserDto.
+        const body: unknown = response;
+        if (typeof body !== 'object' || body === null || !('users' in body) ||
+            !Array.isArray(body.users) || !body.users.every((user: unknown) =>
+              typeof user === 'object' && user !== null &&
+              'id' in user && typeof user.id === 'string' &&
+              'username' in user && typeof user.username === 'string') ||
+            !('metadata' in body) || typeof body.metadata !== 'object' || body.metadata === null ||
+            !('totalElements' in body.metadata) || typeof body.metadata.totalElements !== 'number') {
+          throw new Error('Invalid users list response');
+        }
+        return body as UserListResponseDto;
+      })
     );
   }
 
