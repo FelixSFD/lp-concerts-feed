@@ -162,3 +162,13 @@
     </form>
   }
 </p-card>
+
+<p-card class="mt-3">
+  <ng-template #title>
+    Delete account
+  </ng-template>
+  <p>Delete your account. This action cannot be undone.</p>
+  <button pButton type="button" severity="danger" [disabled]="isDeletingAccount()" [loading]="isDeletingAccount()" (click)="confirmDeleteAccount($event)">Delete account</button>
+</p-card>
+
+<p-confirmdialog key="deleteAccount" defaultFocus="reject" [style]="{ width: '30rem', maxWidth: '90vw' }" />

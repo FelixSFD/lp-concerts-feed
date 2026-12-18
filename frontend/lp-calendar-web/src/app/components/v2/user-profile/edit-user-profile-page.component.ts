@@ -13,10 +13,12 @@ import { Divider } from 'primeng/divider';
 import { FloatLabel } from 'primeng/floatlabel';
 import { UsersService } from '../../../services/users.service';
 import { LocationsService } from '../../../services/locations.service';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
+import { ConfirmDialog } from 'primeng/confirmdialog';
 import { AuthService } from '../../../auth/auth.service';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-user-profile-page',
@@ -29,7 +31,8 @@ import { AuthService } from '../../../auth/auth.service';
     ButtonDirective,
     FloatLabel,
     Select,
-    Tag
+    Tag,
+    ConfirmDialog
   ],
   templateUrl: './edit-user-profile-page.component.html',
   styleUrl: './edit-user-profile-page.component.css'
@@ -42,6 +45,7 @@ export class EditUserProfilePageComponent implements OnInit {
   private usersService = inject(UsersService);
   private locationsService = inject(LocationsService);
   private messageService = inject(MessageService);
+  private readonly confirmationService = inject(ConfirmationService);
 
   userId$ = ""
   private emailRequestId = 0;
@@ -54,6 +58,7 @@ export class EditUserProfilePageComponent implements OnInit {
   protected isSavingProfile = signal(false);
   protected isChangingPassword = signal(false);
   protected isSavingPassword = signal(false);
+  protected isDeletingAccount = signal(false);
   protected availableCountries = signal<CountryDto[]>([]);
 
   protected userForm = this.formBuilder.group({
@@ -81,7 +86,7 @@ export class EditUserProfilePageComponent implements OnInit {
   ngOnInit(): void {
     this.oidcSecurityService.userData$.subscribe((usr) => {
       console.debug("User -->", usr);
-      this.userId$ = usr.userData["sub"];
+      this.userId$ = usr.userData?.["sub"] ?? '';
     });
 
     this.authService.accessToken$.pipe(distinctUntilChanged(), takeUntilDestroyed(this.destroyRef)).subscribe(token => {
@@ -283,5 +288,37 @@ export class EditUserProfilePageComponent implements OnInit {
     } finally {
       this.isSavingPassword.set(false);
     }
+  }
+
+  protected confirmDeleteAccount(event: MouseEvent) {
+    if (this.isDeletingAccount()) return;
+    this.confirmationService.confirm({
+      key: 'deleteAccount',
+      target: event.currentTarget as EventTarget,
+      header: 'Delete account',
+      message: 'Your account will be permanently deleted and cannot be restored. Are you sure you want to delete your account?',
+      icon: 'pi pi-exclamation-triangle',
+      acceptButtonProps: { label: 'Delete account', severity: 'danger' },
+      rejectButtonProps: { label: 'Cancel', severity: 'secondary' },
+      accept: () => void this.deleteAccount()
+    });
+  }
+
+  private async deleteAccount() {
+    if (this.isDeletingAccount()) return;
+    this.isDeletingAccount.set(true);
+    try {
+      await this.usersService.deleteCurrentCognitoUser();
+    } catch (error) {
+      const detail = error instanceof Error && error.name === 'NotAuthorizedException'
+        ? 'Your session may have expired or lacks permission. Sign in again and retry.'
+        : 'Please try again. If the problem persists, sign in again.';
+      this.messageService.add({ severity: 'error', summary: 'Failed to delete account', detail });
+      this.isDeletingAccount.set(false);
+      return;
+    }
+
+    this.oidcSecurityService.logoffLocal();
+    window.location.href = environment.cognitoLogoutUrl;
   }
 }

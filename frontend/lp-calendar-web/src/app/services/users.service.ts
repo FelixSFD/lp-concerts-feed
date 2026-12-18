@@ -8,6 +8,7 @@ import { getRequestIdParameter } from '../helper/cache-parameter-helper';
 import {
   ChangePasswordCommand,
   CognitoIdentityProviderClient,
+  DeleteUserCommand,
   GetUserAttributeVerificationCodeCommand,
   GetUserCommand,
   UpdateUserAttributesCommand,
@@ -179,10 +180,15 @@ export class UsersService {
     }));
   }
 
+  /** Deletes the current user's Cognito account without deleting the application profile. */
+  async deleteCurrentCognitoUser() {
+    await this.cognito.send(new DeleteUserCommand({ AccessToken: this.getCognitoAccessToken() }));
+  }
+
   private getCognitoAccessToken(): string {
     const token = this.authService.accessToken;
     if (!token) {
-      throw new Error('Cannot manage email: user is not authenticated');
+      throw new Error('Cannot manage account: user is not authenticated');
     }
     return token;
   }
