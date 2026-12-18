@@ -11,6 +11,7 @@ export const environment = {
   cognitoUserPoolId: "",
   cognitoRedirectUrl: "",
   cognitoLogoutUrl: "",
+  cognitoRegion: "eu-central-1",
   imageBaseUrl: "",
   build: "",
   trackingUrl: "",

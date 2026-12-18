@@ -2652,6 +2652,132 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
       security:
         - Bearer: [ ]
+  /v3/Users/me/email:
+    parameters:
+      - $ref: "#/components/parameters/X-LP-Request-Id"
+    put:
+      tags:
+        - Users
+      summary: Changes the current user's email address
+      description: >-
+        Changes the email address immediately after authenticating the current
+        password. The new address may be unverified; the client must complete
+        verification directly with Cognito. A successful response does not
+        mean that the address has been verified. This operation is not
+        available to accounts without a Cognito password.
+      operationId: UpdateCurrentUserEmail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserEmail'
+      responses:
+        '204':
+          description: The email address has been changed, but may not yet be verified
+        '400':
+          description: Invalid email address or current password
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Missing or invalid bearer credentials
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: The account does not support this operation
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: The email address conflicts with an existing account
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too many requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '502':
+          description: The identity provider could not process the request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: The identity provider is unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - Bearer: [ ]
+  /v3/Users/me/password:
+    parameters:
+      - $ref: "#/components/parameters/X-LP-Request-Id"
+    put:
+      tags:
+        - Users
+      summary: Changes the current user's password
+      description: >-
+        Changes an existing Cognito password. This operation does not set an
+        initial password or reset a forgotten password, and is not available
+        to accounts without a Cognito password.
+      operationId: UpdateCurrentUserPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserPassword'
+      responses:
+        '204':
+          description: The password has been changed
+        '400':
+          description: Invalid current password or new password
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '401':
+          description: Missing or invalid bearer credentials
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: The account does not support this operation
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '429':
+          description: Too many requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '502':
+          description: The identity provider could not process the request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: The identity provider is unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+        - Bearer: [ ]
   /v3/Users/{userId}:
     parameters:
       - $ref: "#/components/parameters/X-LP-Request-Id"
@@ -5631,6 +5757,40 @@ components:
           type: string
           description: ISO code of the country where this user is from. Can be null if the user has not specified their country
           nullable: true
+
+    UpdateUserEmail:
+      type: object
+      required:
+        - email
+        - currentPassword
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          description: New email address
+        currentPassword:
+          type: string
+          format: password
+          minLength: 1
+          description: Current Cognito password
+
+    UpdateUserPassword:
+      type: object
+      required:
+        - currentPassword
+        - newPassword
+      properties:
+        currentPassword:
+          type: string
+          format: password
+          minLength: 1
+          description: Current Cognito password
+        newPassword:
+          type: string
+          format: password
+          minLength: 1
+          description: New Cognito password
     
     # Timezones
     TimeZone:

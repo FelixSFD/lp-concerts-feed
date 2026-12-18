@@ -5,13 +5,19 @@ import { addAuthentication } from '../auth/auth.config';
 import { firstValueFrom, map } from 'rxjs';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { getRequestIdParameter } from '../helper/cache-parameter-helper';
+import { ChangePasswordCommand, CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
+import { AuthService } from '../auth/auth.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class UsersService {
   private oidcService = inject(OidcSecurityService);
+  private authService = inject(AuthService);
   private usersApi = inject(UsersApi);
+  private cognito = new CognitoIdentityProviderClient({
+    region: 'eu-central-1'
+  });
 
   private currentUserSignal = signal<UserDto | null | undefined>(undefined);
   private didLoadProfileSignal = signal(false);
@@ -111,5 +117,23 @@ export class UsersService {
     return firstValueFrom(
       this.usersApi.getPublicUserById(userId)
     );
+  }
+
+  /**
+   * Updates the password of the current user using AWS Cognito.
+   * @param oldPassword the old password of the user
+   * @param newPassword the new password of the user
+   * @throws Error if the user is not authenticated or if the password update fails
+   */
+  async updatePasswordForCurrentUser(oldPassword: string, newPassword: string) {
+    if (!this.authService.accessToken) {
+      throw new Error('Cannot update password: user is not authenticated');
+    }
+
+    await this.cognito.send(new ChangePasswordCommand({
+      AccessToken: this.authService.accessToken,
+      PreviousPassword: oldPassword,
+      ProposedPassword: newPassword
+    }));
   }
 }
