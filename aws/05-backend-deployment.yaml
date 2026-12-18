@@ -1117,7 +1117,7 @@ Resources:
         - AttributeDataType: String
           Mutable: true
           Name: display_name
-          #Required: true        
+          #Required: true
 
   CognitoAuthorizerUserPoolV3ResourceServer:
     Type: AWS::Cognito::UserPoolResourceServer
@@ -1147,6 +1147,7 @@ Resources:
             Location: ./certs/sign-in-with-apple-private-key.yaml
       AttributeMapping:
         email: email
+        email_verified: email_verified
         name: name
         username: sub
 
