@@ -5683,40 +5683,6 @@ components:
           type: string
           description: ISO code of the country where this user is from. Can be null if the user has not specified their country
           nullable: true
-
-    UpdateUserEmail:
-      type: object
-      required:
-        - email
-        - currentPassword
-      properties:
-        email:
-          type: string
-          format: email
-          minLength: 1
-          description: New email address
-        currentPassword:
-          type: string
-          format: password
-          minLength: 1
-          description: Current Cognito password
-
-    UpdateUserPassword:
-      type: object
-      required:
-        - currentPassword
-        - newPassword
-      properties:
-        currentPassword:
-          type: string
-          format: password
-          minLength: 1
-          description: Current Cognito password
-        newPassword:
-          type: string
-          format: password
-          minLength: 1
-          description: New Cognito password
     
     # Timezones
     TimeZone:
