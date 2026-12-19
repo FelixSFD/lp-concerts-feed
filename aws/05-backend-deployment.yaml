@@ -643,62 +643,6 @@ Resources:
                   - cognito-idp:AdminListGroupsForUser
                 Resource: !Sub "${CognitoAuthorizerUserPoolV3.Arn}*"
   
-  AuditLogWriteLambdaExecutionRole:
-    Type: AWS::IAM::Role
-    Properties:
-      Description: "Execution role for Lambda that writes to the audit log DB"
-      AssumeRolePolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service: lambda.amazonaws.com
-            Action: sts:AssumeRole
-      ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-      Policies:
-        - PolicyName: LambdaSQSAccess
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - sqs:ReceiveMessage
-                  - sqs:DeleteMessage
-                  - sqs:GetQueueAttributes
-                Resource:
-                  - !Sub "${AuditLogQueue.Arn}"
-                  - !Sub "${AuditLogQueue.Arn}*"
-        - PolicyName: LambdaDynamoDBAccess
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - dynamodb:PutItem
-                  - dynamodb:GetItem
-                  - dynamodb:UpdateItem
-                  - dynamodb:DeleteItem
-                  - dynamodb:DescribeTable
-                  - dynamodb:Scan
-                  - dynamodb:Query
-                Resource:
-                  - !Sub "${AuditLogDynamoDBTable.Arn}"
-                  - !Sub "${AuditLogDynamoDBTable.Arn}*"
-        - PolicyName: LambdaDynamoDBConcertStreamsAccess
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - dynamodb:GetRecords
-                  - dynamodb:GetShardIterator
-                  - dynamodb:DescribeStream
-                  - dynamodb:ListStreams
-                Resource:
-                  - !Sub "${ConcertsDynamoDBTable.Arn}"
-                  - !Sub "${ConcertsDynamoDBTable.Arn}*"
-  
   ConcertBookmarksWriteLambdaExecutionRole:
     Type: AWS::IAM::Role
     Properties:
@@ -933,91 +877,6 @@ Resources:
                 Resource:
                   - !Sub "${UserNotificationSettingsTable.Arn}"
                   - !Sub "${UserNotificationSettingsTable.Arn}*"
-  
-  ConcertStatusUpdaterLambdaExecutionRole:
-    Type: AWS::IAM::Role
-    Properties:
-      Description: "Execution role for Lambda that sends updates the status of concerts automatically"
-      AssumeRolePolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service: lambda.amazonaws.com
-            Action: sts:AssumeRole
-      ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-      Policies:
-        - PolicyName: UpdateConcerts
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - dynamodb:PutItem
-                  - dynamodb:GetItem
-                  - dynamodb:UpdateItem
-                  - dynamodb:DeleteItem
-                  - dynamodb:DescribeTable
-                  - dynamodb:Scan
-                  - dynamodb:Query
-                Resource:
-                  - !Sub "${ConcertsDynamoDBTable.Arn}"
-                  - !Sub "${ConcertsDynamoDBTable.Arn}*"
-  
-  ConcertReminderLambdaExecutionRole:
-    Type: AWS::IAM::Role
-    Properties:
-      Description: "Execution role for Lambda that sends reminders for concerts"
-      AssumeRolePolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service: lambda.amazonaws.com
-            Action: sts:AssumeRole
-      ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-      Policies:
-        - PolicyName: LambdaSQS
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - SQS:SendMessage
-                Resource:
-                  - !Sub "${SendPushNotificationQueue.Arn}"
-                  - !Sub "${SendPushNotificationQueue.Arn}*"
-        - PolicyName: ReadConcerts
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - dynamodb:GetItem
-                  - dynamodb:DescribeTable
-                  - dynamodb:Scan
-                  - dynamodb:Query
-                Resource:
-                  - !Sub "${ConcertsDynamoDBTable.Arn}"
-                  - !Sub "${ConcertsDynamoDBTable.Arn}*"
-        - PolicyName: UpdateConcertNotificationHistory
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - dynamodb:PutItem
-                  - dynamodb:GetItem
-                  - dynamodb:UpdateItem
-                  - dynamodb:DeleteItem
-                  - dynamodb:DescribeTable
-                  - dynamodb:Scan
-                  - dynamodb:Query
-                Resource:
-                  - !Sub "${ConcertNotificationHistoryTable.Arn}"
-                  - !Sub "${ConcertNotificationHistoryTable.Arn}*"
 
   SetlistsWriteLambdaExecutionRole:
     Type: AWS::IAM::Role
@@ -1393,44 +1252,6 @@ Resources:
             Scopes:
               - !Sub ${AWS::StackName}_LpConcertsAuthServer/user_access
   
-  #ConcertsApiDomainName:
-  #  Type: AWS::ApiGateway::DomainName
-  #  DependsOn: ConcertsApi
-  #  Properties:
-  #    DomainName: !Sub api-gateway.${RootDomain}
-  #    CertificateArn: !Ref GatewaySslCertificateArn
-
-  #oncertsApiBasePathMapping:
-  #  Type: AWS::ApiGateway::BasePathMapping
-  #  Properties:
-  #    DomainName: !Ref ConcertsApiDomainName
-  #    RestApiId: !Ref ConcertsApi
-  #    BasePath: ''
-  
-  ConcertImportBucket:
-    Type: "AWS::S3::Bucket"
-    DependsOn:
-      - ImportConcertsFunction
-      - ConcertImportBucketLambdaPermission
-    Properties:
-      BucketName: !Sub ${BaseProductName}-concert-import-data
-      Tags:
-        - Key: "ProductName"
-          Value: "lpcalendar"
-        - Key: "Stage"
-          Value: !Ref BaseProductName
-        - Key: "Category"
-          Value: "storage"
-      NotificationConfiguration:
-        LambdaConfigurations:
-          - Function: !GetAtt ImportConcertsFunction.Arn
-            Event: "s3:ObjectCreated:*"
-            Filter:
-              S3Key:
-                Rules:
-                  - Name: suffix
-                    Value: csv
-  
   # Bucket to store the images
   ConcertImagesBucket:
     Type: "AWS::S3::Bucket"
@@ -1604,53 +1425,6 @@ Resources:
         - Key: "Category"
           Value: "notifications"
   
-  # Audit log lambda
-  AuditLogWriterFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      Handler: Lambda.AuditLogWriter::Lambda.AuditLogWriter.Function::HandleSQSMessages
-      Role: !GetAtt AuditLogWriteLambdaExecutionRole.Arn
-      Description: .NET function to save the audit log events
-      CodeUri: ../lambda_packages/Lambda.AuditLogWriter.zip
-      Architectures:
-        - arm64
-      Tracing: Active
-      LoggingConfig:
-        LogFormat: JSON
-        ApplicationLogLevel: DEBUG
-      Environment:
-        Variables:
-          AUDIT_LOG_TABLE_NAME: !Ref AuditLogDynamoDBTable
-      Events:
-        SQSTrigger:
-          Type: SQS
-          Properties:
-            Queue: !GetAtt AuditLogQueue.Arn
-            BatchSize: 5
-#  AuditLogConcertsDynamoDbWriterFunction:
-#    Type: AWS::Serverless::Function
-#    Properties:
-#      Handler: Lambda.AuditLogWriter::Lambda.AuditLogWriter.Function::HandleConcertsDynamoDBEvent
-#      Role: !GetAtt AuditLogWriteLambdaExecutionRole.Arn
-#      Description: .NET function to save the audit log events from DynamoDBStream
-#      CodeUri: ../lambda_packages/Lambda.AuditLogWriter.zip
-#      Architectures:
-#        - arm64
-#      Tracing: Active
-#      LoggingConfig:
-#        LogFormat: JSON
-#        ApplicationLogLevel: DEBUG
-#      Environment:
-#        Variables:
-#          AUDIT_LOG_TABLE_NAME: !Ref AuditLogDynamoDBTable
-#      Events:
-#        DynamoStream:
-#          Type: DynamoDB
-#          Properties:
-#            Stream: !GetAtt ConcertsDynamoDBTable.StreamArn
-#            StartingPosition: TRIM_HORIZON  # or LATEST
-#            BatchSize: 100
-  
   # Concert bookmarks
   AddConcertBookmarksFunction:
     Type: AWS::Serverless::Function
@@ -1734,33 +1508,6 @@ Resources:
           Type: Schedule
           Properties:
             Schedule: cron(15 4 * * ? *)
-            
-  PushNotificationSenderFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      Handler: bootstrap
-      Role: !GetAtt NotificationSenderLambdaExecutionRole.Arn
-      Description: .NET function to listen to a SQS queue and send them as push notifications through SNS
-      CodeUri: ../lambda_packages/Lambda.Push.Sender.zip
-      Runtime: provided.al2023
-      Architectures:
-        - arm64
-      Tracing: Active
-      LoggingConfig:
-        LogFormat: JSON
-        ApplicationLogLevel: DEBUG
-      Environment:
-        Variables:
-          NOTIFICATION_REGISTRATIONS_TABLE_NAME: !Ref NotificationUserEndpointsTable
-          CONCERT_BOOKMARKS_TABLE_NAME: !Ref ConcertBookmarksDynamoDBTable
-          USER_NOTIFICATION_SETTINGS_TABLE_NAME: !Ref UserNotificationSettingsTable
-          PLATFORM_APPLICATION_ARN: !Ref PushPlatformAppArn
-      Events:
-        SQSTrigger:
-          Type: SQS
-          Properties:
-            Queue: !GetAtt SendPushNotificationQueue.Arn
-            BatchSize: 5
   
   # Other Lambda functions
   AddConcertFunction:
@@ -1811,31 +1558,6 @@ Resources:
       Environment:
         Variables:
           CONCERTS_TABLE_NAME: !Ref ConcertsDynamoDBTable
-  
-  ImportConcertsFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      Handler: Lambda.ImportConcerts::Lambda.ImportConcerts.Function::FunctionHandler
-      Role: !GetAtt ConcertsWriteLambdaExecutionRole.Arn
-      Description: .NET function to import Concerts as CSV from DynamoDB
-      CodeUri: ../lambda_packages/Lambda.ImportConcerts.zip
-      Architectures:
-        - arm64
-      Tracing: Active
-      LoggingConfig:
-        LogFormat: JSON
-        ApplicationLogLevel: DEBUG
-      Environment:
-        Variables:
-          CONCERTS_TABLE_NAME: !Ref ConcertsDynamoDBTable
-  
-  ConcertImportBucketLambdaPermission:
-    Type: "AWS::Lambda::Permission"
-    Properties:
-      FunctionName: !GetAtt ImportConcertsFunction.Arn
-      Action: "lambda:InvokeFunction"
-      Principal: "s3.amazonaws.com"
-      SourceArn: !Sub arn:aws:s3:::${BaseProductName}-concert-import-data
   
   GetS3UploadUrlFunction:
     Type: AWS::Serverless::Function
@@ -2032,60 +1754,6 @@ Resources:
       LoggingConfig:
         LogFormat: JSON
         ApplicationLogLevel: DEBUG
-
-  ConcertStatusUpdaterFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      Handler: bootstrap
-      Role: !GetAtt ConcertStatusUpdaterLambdaExecutionRole.Arn
-      Description: .NET function to automatically update the status of concerts
-      CodeUri: ../lambda_packages/Lambda.ConcertStatusUpdater.zip
-      Runtime: provided.al2023
-      Architectures:
-        - arm64
-      Tracing: Active
-      MemorySize: 128
-      Environment:
-        Variables:
-          CONCERTS_TABLE_NAME: !Ref ConcertsDynamoDBTable
-      LoggingConfig:
-        LogFormat: JSON
-        ApplicationLogLevel: DEBUG
-      Events:
-        ScheduledEvent:
-          Type: Schedule
-          Properties:
-            Schedule: cron(3/10 * * * ? *)
-            Description: Runs every 10 minutes
-            Enabled: true
-  
-  ConcertReminderFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      Handler: bootstrap
-      Role: !GetAtt ConcertReminderLambdaExecutionRole.Arn
-      Description: .NET function to send reminders about the next concert
-      CodeUri: ../lambda_packages/Lambda.ConcertReminder.zip
-      Runtime: provided.al2023
-      Architectures:
-        - arm64
-      Tracing: Active
-      MemorySize: 128
-      Environment:
-        Variables:
-          CONCERTS_TABLE_NAME: !Ref ConcertsDynamoDBTable
-          CONCERT_NOTIFICATION_HISTORY_TABLE_NAME: !Ref ConcertNotificationHistoryTable
-          PUSH_QUEUE_URL: !Ref SendPushNotificationQueue
-      LoggingConfig:
-        LogFormat: JSON
-        ApplicationLogLevel: DEBUG
-      Events:
-        ScheduledEvent:
-          Type: Schedule
-          Properties:
-            Schedule: cron(1/10 * * * ? *)
-            Description: Runs every 10 minutes
-            Enabled: true
   
   
   ConcertCalendarFeedFunction:
@@ -2150,26 +1818,6 @@ Resources:
         Variables:
           CONCERTS_TABLE_NAME: !Ref ConcertsDynamoDBTable
           SETLISTS_DB_CONNECTION_STRING: !Ref SetlistsDbConnectionStringRead
-      LoggingConfig:
-        LogFormat: JSON
-        ApplicationLogLevel: DEBUG
-  
-  SetlistsDbMigrationFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      Handler: Lambda.SetlistsDbMigration::Lambda.SetlistsDbMigration.Function::FunctionHandler
-      Role: !GetAtt SetlistsWriteLambdaExecutionRole.Arn
-      Description: .NET function to run the Entity Framework DB Migrations for Setlist data
-      CodeUri: ../lambda_packages/Lambda.SetlistsDbMigration.zip
-      Runtime: dotnet10
-      Architectures:
-        - arm64
-      Tracing: Active
-      MemorySize: 1024
-      Environment:
-        Variables:
-          CONCERTS_TABLE_NAME: !Ref ConcertsDynamoDBTable
-          SETLISTS_DB_CONNECTION_STRING: !Ref SetlistsDbConnectionStringWrite
       LoggingConfig:
         LogFormat: JSON
         ApplicationLogLevel: DEBUG

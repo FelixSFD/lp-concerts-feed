@@ -376,7 +376,7 @@ public static class CalendarHelper
             return string.Empty;
         }
         
-        return $"\n\nTry our new FREE app: https://{rootDomainStr}/app?mtm_kwd={concert.Id}&mtm_campaign=ical-feed";
+        return $"\n\nACTION REQUIRED: This calendar feed will be removed soon.\nPlease use the new feed: https://{rootDomainStr}/?mtm_kwd={concert.Id}&mtm_campaign=ical-feed";
     }
 
 
