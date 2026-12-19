@@ -1,0 +1,177 @@
+using System;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
+using Common.Contracts.Generated.Models;
+using Database.Setlists;
+using Database.Setlists.DataObjects;
+using Database.Setlists.Repositories;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using NSubstitute;
+using Server.Api.Auth;
+using Server.Api.Controllers;
+using Server.Api.ExceptionHandling;
+using Service.Setlists;
+using Xunit;
+
+namespace DataStructure.Tests;
+
+public class SetlistGuessHttpTests
+{
+    [Fact]
+    public async Task EndpointsEnforceAuthenticationOwnershipAndManagerPermissions()
+    {
+        var repository = Substitute.For<ISetlistGuessRepository>();
+        repository.GetAsync("concert", "owner", Arg.Any<CancellationToken>()).Returns(new SetlistGuessDo
+        {
+            ConcertId = "concert", UserId = "owner", CreatedAt = DateTimeOffset.UtcNow,
+            Entries =
+            [
+                new SetlistGuessEntryDo { ConcertId = "concert", UserId = "owner", Position = 2, SongMashupId = 3 },
+                new SetlistGuessEntryDo { ConcertId = "concert", UserId = "owner", Position = 0, SongId = 1 },
+                new SetlistGuessEntryDo { ConcertId = "concert", UserId = "owner", Position = 1, SongVariantId = 2 }
+            ]
+        });
+        repository.CatalogItemsExistAsync(Arg.Any<System.Collections.Generic.IReadOnlyCollection<SetlistGuessEntryDo>>(),
+            Arg.Any<CancellationToken>()).Returns(true);
+        repository.ReplaceAsync(Arg.Any<string>(), Arg.Any<string>(),
+                Arg.Any<System.Collections.Generic.IReadOnlyList<SetlistGuessEntryDo>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<(SetlistGuessDo Guess, bool Created)>(new GuessingClosedException()));
+        repository.ReplaceAsync("concert", "owner",
+                Arg.Any<System.Collections.Generic.IReadOnlyList<SetlistGuessEntryDo>>(), Arg.Any<CancellationToken>())
+            .Returns((new SetlistGuessDo
+            {
+                ConcertId = "concert", UserId = "owner", CreatedAt = DateTimeOffset.UtcNow,
+                Entries = [new SetlistGuessEntryDo { ConcertId = "concert", UserId = "owner", Position = 0, SongVariantId = 2 }]
+            }, true));
+        repository.GetEvaluationSetlistAsync("concert", Arg.Any<CancellationToken>()).Returns((uint?)42);
+        repository.SetEvaluationSetlistAsync("concert", 1, Arg.Any<CancellationToken>()).Returns(true);
+        repository.DeleteEvaluationSetlistAsync("concert", Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<bool>(new EvaluationSetlistInUseException()));
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Services.AddControllers()
+            .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(
+                new JsonStringEnumConverter<SetlistGuessItemDto.TypeEnum>(JsonNamingPolicy.CamelCase, allowIntegerValues: false)))
+            .AddApplicationPart(typeof(SetlistGuessesController).Assembly);
+        builder.Services.AddAuthentication("test").AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>("test", _ => { });
+        builder.Services.AddAuthorization();
+        builder.Services.AddOutputCache();
+        builder.Services.AddSingleton(repository);
+        builder.Services.AddScoped<SetlistGuessService>();
+        builder.Services.AddProblemDetails();
+        builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+        await using var app = builder.Build();
+        app.UseExceptionHandler();
+        app.UseAuthentication();
+        app.UseAuthorization();
+        app.MapControllers();
+        await app.StartAsync();
+        try
+        {
+            var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses;
+            using var client = new HttpClient { BaseAddress = new Uri(System.Linq.Enumerable.Single(address)) };
+            const string guessPath = "/v3/concerts/concert/setlist-guess/me";
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(guessPath)).StatusCode);
+            client.DefaultRequestHeaders.Add("X-Test-User", "owner");
+            var owned = await client.GetAsync(guessPath);
+            Assert.Equal(HttpStatusCode.OK, owned.StatusCode);
+            Assert.True(owned.Headers.CacheControl!.NoStore);
+            var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+            jsonOptions.Converters.Add(new JsonStringEnumConverter<SetlistGuessItemDto.TypeEnum>(
+                JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+            var response = await owned.Content.ReadFromJsonAsync<SetlistGuessResponseDto>(jsonOptions);
+            Assert.NotNull(response);
+            Assert.Equal("concert", response.ConcertId);
+            Assert.Equal(new[] { SetlistGuessItemDto.TypeEnum.Song, SetlistGuessItemDto.TypeEnum.Variant,
+                SetlistGuessItemDto.TypeEnum.Mashup }, System.Linq.Enumerable.Select(response.Entries, entry => entry.Type));
+            Assert.Equal(new long[] { 1, 2, 3 }, System.Linq.Enumerable.Select(response.Entries, entry => entry.Id));
+            using var raw = JsonDocument.Parse(await owned.Content.ReadAsStringAsync());
+            Assert.Equal("song", raw.RootElement.GetProperty("entries")[0].GetProperty("type").GetString());
+            Assert.Equal("variant", raw.RootElement.GetProperty("entries")[1].GetProperty("type").GetString());
+            Assert.Equal("mashup", raw.RootElement.GetProperty("entries")[2].GetProperty("type").GetString());
+            using var requestContent = new StringContent(
+                "{\"userId\":\"other\",\"entries\":[{\"type\":\"song\",\"id\":1,\"act\":1,\"extraNotes\":\"note\"},{\"type\":\"variant\",\"id\":2},{\"type\":\"mashup\",\"id\":3}]}",
+                System.Text.Encoding.UTF8, "application/json");
+            var created = await client.PutAsync(guessPath, requestContent);
+            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            await repository.Received(1).ReplaceAsync("concert", "owner",
+                Arg.Is<System.Collections.Generic.IReadOnlyList<SetlistGuessEntryDo>>(entries =>
+                    entries.Count == 3 && entries[0].SongId == 1 && entries[0].Position == 0 &&
+                    entries[1].SongVariantId == 2 && entries[1].Position == 1 &&
+                    entries[2].SongMashupId == 3 && entries[2].Position == 2), Arg.Any<CancellationToken>());
+            using var createdJson = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+            Assert.Equal("variant", createdJson.RootElement.GetProperty("entries")[0].GetProperty("type").GetString());
+            var designated = await client.GetFromJsonAsync<EvaluationSetlistResponseDto>("/v3/concerts/concert/evaluation-setlist");
+            Assert.Equal(42, designated!.SetlistId);
+            client.DefaultRequestHeaders.Remove("X-Test-User");
+            client.DefaultRequestHeaders.Add("X-Test-User", "other");
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(guessPath)).StatusCode);
+            var forbidden = await client.PutAsJsonAsync("/v3/concerts/concert/evaluation-setlist", new { setlistId = 1 });
+            Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+            var duplicate = await client.PutAsJsonAsync(guessPath, new { entries = new[] { new { type = "song", id = 1 }, new { type = "song", id = 1 } } });
+            Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+            foreach (var json in new[]
+            {
+                "{\"entries\":[{\"type\":1,\"id\":1}]}",
+                "{\"entries\":[{\"type\":\"unknown\",\"id\":1}]}",
+                "{\"entries\":[{\"type\":\"song\",\"id\":4294967296}]}",
+                "{\"entries\":[{\"type\":\"song\",\"id\":-1}]}",
+                "{\"entries\":[{\"type\":\"song\",\"id\":0}]}",
+                "{\"entries\":[{\"id\":1}]}",
+                "{\"entries\":[null]}",
+                "{\"entries\":[]}",
+                "{}"
+            })
+            {
+                using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+                Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsync(guessPath, content)).StatusCode);
+            }
+            var closed = await client.PutAsJsonAsync(guessPath, new { entries = new[] { new { type = "song", id = 1 } } });
+            Assert.Equal(HttpStatusCode.Conflict, closed.StatusCode);
+            client.DefaultRequestHeaders.Add("X-Test-Role", RoleNames.ManageSetlists);
+            foreach (var json in new[] { "{}", "{\"setlistId\":4294967296}", "{\"setlistId\":-1}" })
+            {
+                using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+                Assert.Equal(HttpStatusCode.BadRequest,
+                    (await client.PutAsync("/v3/concerts/concert/evaluation-setlist", content)).StatusCode);
+            }
+            var allowed = await client.PutAsJsonAsync("/v3/concerts/concert/evaluation-setlist", new { setlistId = 1, other = true });
+            Assert.Equal(HttpStatusCode.NoContent, allowed.StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict,
+                (await client.DeleteAsync("/v3/concerts/concert/evaluation-setlist")).StatusCode);
+        }
+        finally
+        {
+            await app.StopAsync();
+        }
+    }
+
+    private sealed class TestAuthenticationHandler(
+        IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+        : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    {
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        {
+            if (!Request.Headers.TryGetValue("X-Test-User", out var user))
+                return Task.FromResult(AuthenticateResult.NoResult());
+            var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.ToString())], Scheme.Name);
+            if (Request.Headers.TryGetValue("X-Test-Role", out var role))
+                identity.AddClaim(new Claim(ClaimTypes.Role, role.ToString()));
+            return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
+        }
+    }
+}

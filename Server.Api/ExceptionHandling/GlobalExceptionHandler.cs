@@ -1,6 +1,11 @@
 using Common.Utils.Exceptions;
+using Database.Setlists;
+using Database.Setlists.Repositories;
+using Database.Setlists.DataObjects;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using MySql.Data.MySqlClient;
 using Service.Setlists.Exceptions;
 using Service.Setlists.Importer.Exceptions;
 using Service.Tours.Exceptions;
@@ -67,9 +72,11 @@ public sealed class GlobalExceptionHandler(
         BadRequestException => (StatusCodes.Status400BadRequest, "Invalid argument provided"),
         InvalidMashupException => (StatusCodes.Status400BadRequest, "Invalid argument provided"),
         InvalidEntryOrderException => (StatusCodes.Status400BadRequest, "Invalid argument provided"),
+        InvalidSetlistGuessException => (StatusCodes.Status400BadRequest, "Invalid setlist guess"),
         InvalidWikiContentException => (StatusCodes.Status400BadRequest, "Invalid argument provided"),
         LinkinpediaImportServiceException => (StatusCodes.Status400BadRequest, "Invalid argument provided"),
 
+        GuessConcertNotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
         NotFoundExceptionBase => (StatusCodes.Status404NotFound, "Resource not found"),
         SetlistNotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
         SongNotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
@@ -81,10 +88,25 @@ public sealed class GlobalExceptionHandler(
         Service.Setlists.Exceptions.ConcertNotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
         TimeZoneNotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
 
+        GuessingClosedException => (StatusCodes.Status409Conflict, "Guessing is closed"),
+        EvaluationSetlistInUseException => (StatusCodes.Status409Conflict, "Evaluation setlist is in use"),
+        DbUpdateConcurrencyException concurrency when concurrency.Entries.Any(e => e.Entity is SetlistDo)
+            => (StatusCodes.Status409Conflict, "Setlist changed concurrently"),
+        DbUpdateException { InnerException: MySqlException mysql } when IsGuessReferenceConflict(mysql)
+            => (StatusCodes.Status409Conflict, "Resource is referenced by a setlist guess or designation"),
+        MySqlException mysql when IsGuessReferenceConflict(mysql)
+            => (StatusCodes.Status409Conflict, "Resource is referenced by a setlist guess or designation"),
         // AppException appException => ((int)appException.StatusCode, "Application Error"),
 
         _ => (StatusCodes.Status500InternalServerError, "Internal Server Error")
     };
+
+    private static bool IsGuessReferenceConflict(MySqlException exception) =>
+        (exception.Number is 1451 or 1452 &&
+         (exception.Message.Contains("FK_SetlistGuessEntry_", StringComparison.Ordinal) ||
+          exception.Message.Contains("FK_SetlistGuess_Concert_ConcertId", StringComparison.Ordinal))) ||
+        (exception.Number == 1062 &&
+         exception.Message.Contains("IX_Setlist_EvaluationConcertId", StringComparison.Ordinal));
 
 
     // Function to map the HTTP Status codes to the Problem Type URL
@@ -116,8 +138,12 @@ public sealed class GlobalExceptionHandler(
             or SetlistEntryNotFoundException
             or SetlistActNotFoundException
             or Service.Setlists.Exceptions.ConcertNotFoundException
+            or GuessConcertNotFoundException
+            or GuessingClosedException
+            or EvaluationSetlistInUseException
             or InvalidMashupException
             or InvalidEntryOrderException
+            or InvalidSetlistGuessException
             or InvalidWikiContentException
             or LinkinpediaImportServiceException
             or TimeZoneNotFoundException

@@ -13,6 +13,41 @@ namespace Server.Api;
 
 internal static class DtoMapper
 {
+    /// <summary>Maps a setlist guess to its API response.</summary>
+    public static SetlistGuessResponseDto ToDto(this SetlistGuessBo guess) => new()
+    {
+        ConcertId = guess.ConcertId,
+        CreatedAt = guess.CreatedAt,
+        UpdatedAt = guess.UpdatedAt,
+        Entries = guess.Entries.Select(entry => new SetlistGuessItemDto
+        {
+            Type = entry.Type.ToDto(),
+            Id = entry.Id
+        }).ToList()
+    };
+
+    /// <summary>Maps a generated guess item to its business object.</summary>
+    public static SetlistGuessEntryBo ToBo(this SetlistGuessItemDto item) =>
+        new(item.Type.ToBo(), checked((uint)item.Id));
+
+    /// <summary>Maps a generated guess type to its business enum.</summary>
+    public static SetlistGuessEntryType ToBo(this SetlistGuessItemDto.TypeEnum type) => type switch
+    {
+        SetlistGuessItemDto.TypeEnum.Song => SetlistGuessEntryType.Song,
+        SetlistGuessItemDto.TypeEnum.Variant => SetlistGuessEntryType.Variant,
+        SetlistGuessItemDto.TypeEnum.Mashup => SetlistGuessEntryType.Mashup,
+        _ => throw new ArgumentException("Unknown guess entry type.", nameof(type))
+    };
+
+    /// <summary>Maps a business guess type to its generated enum.</summary>
+    public static SetlistGuessItemDto.TypeEnum ToDto(this SetlistGuessEntryType type) => type switch
+    {
+        SetlistGuessEntryType.Song => SetlistGuessItemDto.TypeEnum.Song,
+        SetlistGuessEntryType.Variant => SetlistGuessItemDto.TypeEnum.Variant,
+        SetlistGuessEntryType.Mashup => SetlistGuessItemDto.TypeEnum.Mashup,
+        _ => throw new InvalidOperationException("Unknown guess entry type.")
+    };
+
     #region ConcertType
     
     /// <summary>

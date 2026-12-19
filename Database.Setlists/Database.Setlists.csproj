@@ -20,6 +20,7 @@
       <None Update="DbScripts\0001_InitDb.sql">
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </None>
+      <None Remove="README.md" />
     </ItemGroup>
 
     <ItemGroup>

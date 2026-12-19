@@ -1,5 +1,6 @@
 using System.Configuration;
 using System.Diagnostics;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Amazon;
 using Amazon.CognitoIdentityProvider;
@@ -426,6 +427,7 @@ builder.Services.AddControllers(options =>
     })
     .AddJsonOptions(options =>
     {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<SetlistGuessItemDto.TypeEnum>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<RegisterPushEndpointRequestDto.ConcertRemindersStatusEnum>(allowIntegerValues: false));
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<RegisterPushEndpointRequestDto.MainStageTimeUpdatesStatusEnum>(allowIntegerValues: false));
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());

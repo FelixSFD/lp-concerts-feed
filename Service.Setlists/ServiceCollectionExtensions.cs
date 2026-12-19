@@ -17,6 +17,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddSetlistsService(this IServiceCollection services)
     {
         services.AddScoped<ISetlistRepository, SqlSetlistRepository>();
+        services.AddScoped<ISetlistGuessRepository, SqlSetlistGuessRepository>();
         services.AddScoped<ISetlistEntryRepository, SqlSetlistEntryRepository>();
         services.AddScoped<ISetlistActRepository, SqlSetlistActRepository>();
         services.AddScoped<ISongRepository, SqlSongRepository>();
@@ -29,6 +30,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IWikitextParser, WikitextParser>();
         services.AddScoped<ILambdaLogger, LambdaLogger>();
         services.AddScoped<SetlistService>();
+        services.AddScoped<SetlistGuessService>();
         services.AddScoped<AlbumService>();
         services.AddScoped<SongService>();
         services.AddScoped<LinkinpediaImportService>();

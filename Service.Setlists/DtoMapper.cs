@@ -10,6 +10,26 @@ namespace Service.Setlists;
 /// </summary>
 public static class DtoMapper
 {
+    /// <summary>Maps a saved guess and its ordered entries to a business object.</summary>
+    public static SetlistGuessBo ToDto(SetlistGuessDo guess) => new()
+    {
+        ConcertId = guess.ConcertId,
+        UserId = guess.UserId,
+        CreatedAt = guess.CreatedAt,
+        UpdatedAt = guess.UpdatedAt,
+        Entries = guess.Entries.OrderBy(entry => entry.Position).Select(ToDto).ToList()
+    };
+
+    /// <summary>Maps one saved catalog reference to a business object.</summary>
+    public static SetlistGuessEntryBo ToDto(SetlistGuessEntryDo entry) =>
+        (entry.SongId, entry.SongVariantId, entry.SongMashupId) switch
+        {
+            (uint songId, null, null) => new SetlistGuessEntryBo(SetlistGuessEntryType.Song, songId),
+            (null, uint variantId, null) => new SetlistGuessEntryBo(SetlistGuessEntryType.Variant, variantId),
+            (null, null, uint mashupId) => new SetlistGuessEntryBo(SetlistGuessEntryType.Mashup, mashupId),
+            _ => throw new InvalidOperationException("A guess entry must reference exactly one catalog item.")
+        };
+
     /// <summary>
     /// Maps a <see cref="AlbumDo"/> to <see cref="AlbumBo"/>
     /// </summary>
