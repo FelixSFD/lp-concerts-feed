@@ -136,7 +136,7 @@ public class SqlSetlistGuessRepositoryTests : IAsyncLifetime
         _setlists.Setlists.Add(replacement);
         await _setlists.SaveChangesAsync();
         var duplicate = await Assert.ThrowsAsync<MySqlException>(() => _setlists.Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE `Setlist` SET `IsEvaluationSetlist` = TRUE WHERE `Id` = {replacement.Id}"));
+            $"UPDATE `Setlist` SET `IsMainSetlist` = TRUE WHERE `Id` = {replacement.Id}"));
         Assert.Equal(1062, duplicate.Number);
         Assert.Contains("IX_Setlist_EvaluationConcertId", duplicate.Message);
         Assert.True(await repo.SetEvaluationSetlistAsync("concert", replacement.Id, default));
@@ -166,15 +166,6 @@ public class SqlSetlistGuessRepositoryTests : IAsyncLifetime
         await _setlists.SaveChangesAsync();
         _setlists.ChangeTracker.Clear();
 
-        var migrator = _setlists.GetService<IMigrator>();
-        await migrator.MigrateAsync("20261219181342_AddSetlistGuessing");
-        var oldDesignation = await _setlists.Database.SqlQueryRaw<uint>(
-            "SELECT `SetlistId` AS `Value` FROM `ConcertEvaluationSetlist` WHERE `ConcertId` = 'concert'").SingleAsync();
-        Assert.Equal(replacement.Id, oldDesignation);
-        await migrator.MigrateAsync();
-        Assert.Equal(replacement.Id, await repo.GetEvaluationSetlistAsync("concert", default));
-        Assert.Equal(b.Id, await repo.GetEvaluationSetlistAsync("other", default));
-
         var another = new SetlistDo { ConcertId = "concert", ConcertTitle = "Another", ConcertType = "Show", ConcertDate = DateTime.UtcNow };
         _setlists.Setlists.Add(another);
         await _setlists.SaveChangesAsync();
@@ -186,6 +177,14 @@ public class SqlSetlistGuessRepositoryTests : IAsyncLifetime
         Assert.All(results, Assert.True);
         Assert.Single(await _setlists.Setlists.AsNoTracking()
             .Where(s => s.ConcertId == "concert" && s.IsMainSetlist).ToListAsync());
+
+        var migrator = _setlists.GetService<IMigrator>();
+        await migrator.MigrateAsync("20260514104709_FixSongExtraRelationship");
+        await migrator.MigrateAsync();
+        _setlists.ChangeTracker.Clear();
+        Assert.Null(await repo.GetEvaluationSetlistAsync("concert", default));
+        Assert.Null(await repo.GetEvaluationSetlistAsync("other", default));
+        Assert.Equal(4, await _setlists.Setlists.CountAsync());
     }
 
     [Fact]

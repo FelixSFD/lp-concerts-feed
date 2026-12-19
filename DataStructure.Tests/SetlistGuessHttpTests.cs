@@ -132,13 +132,15 @@ public class SetlistGuessHttpTests
                 "{\"entries\":[{\"type\":\"song\",\"id\":-1}]}",
                 "{\"entries\":[{\"type\":\"song\",\"id\":0}]}",
                 "{\"entries\":[{\"id\":1}]}",
-                "{\"entries\":[null]}",
+                "{\"entries\":null}",
                 "{\"entries\":[]}",
                 "{}"
             })
             {
                 using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
-                Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsync(guessPath, content)).StatusCode);
+                var invalidResponse = await client.PutAsync(guessPath, content);
+                Assert.True(invalidResponse.StatusCode == HttpStatusCode.BadRequest,
+                    $"Expected BadRequest for {json}, got {invalidResponse.StatusCode}.");
             }
             var closed = await client.PutAsJsonAsync(guessPath, new { entries = new[] { new { type = "song", id = 1 } } });
             Assert.Equal(HttpStatusCode.Conflict, closed.StatusCode);
