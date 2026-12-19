@@ -1,5 +1,6 @@
 using System.Data;
 using System.Data.Common;
+using Common.Utils.Diagnostics;
 using Database.Setlists.DataObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -12,6 +13,8 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
     /// <inheritdoc />
     public async Task<SetlistGuessDo?> GetAsync(string concertId, string userId, CancellationToken cancellationToken)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity($"{nameof(SqlSetlistGuessRepository)}.{nameof(GetAsync)}");
+        activity?.SetTag("concertId", concertId);
         await EnsureConcertExistsAsync(concertId, cancellationToken);
         return await db.SetlistGuesses.AsNoTracking().Include(g => g.Entries)
             .SingleOrDefaultAsync(g => g.ConcertId == concertId && g.UserId == userId, cancellationToken);
@@ -20,6 +23,8 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
     /// <inheritdoc />
     public async Task<bool> CatalogItemsExistAsync(IReadOnlyCollection<SetlistGuessEntryDo> entries, CancellationToken cancellationToken)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("entryCount", entries.Count);
         var songs = entries.Where(e => e.SongId.HasValue).Select(e => e.SongId!.Value).Distinct().ToArray();
         var variants = entries.Where(e => e.SongVariantId.HasValue).Select(e => e.SongVariantId!.Value).Distinct().ToArray();
         var mashups = entries.Where(e => e.SongMashupId.HasValue).Select(e => e.SongMashupId!.Value).Distinct().ToArray();
@@ -32,6 +37,9 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
     public async Task<(SetlistGuessDo Guess, bool Created)> ReplaceAsync(string concertId, string userId,
         IReadOnlyList<SetlistGuessEntryDo> entries, CancellationToken cancellationToken)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity($"{nameof(SqlSetlistGuessRepository)}.{nameof(ReplaceAsync)}");
+        activity?.SetTag("concertId", concertId);
+        activity?.SetTag("entryCount", entries.Count);
         var strategy = db.Database.CreateExecutionStrategy();
         var attempt = 0;
         return await strategy.ExecuteAsync(async () =>
@@ -71,6 +79,8 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
     /// <inheritdoc />
     public async Task<bool> DeleteAsync(string concertId, string userId, CancellationToken cancellationToken)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity($"{nameof(SqlSetlistGuessRepository)}.{nameof(DeleteAsync)}");
+        activity?.SetTag("concertId", concertId);
         var strategy = db.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async () =>
         {
@@ -92,6 +102,8 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
     /// <inheritdoc />
     public async Task<uint?> GetEvaluationSetlistAsync(string concertId, CancellationToken cancellationToken)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity($"{nameof(SqlSetlistGuessRepository)}.{nameof(GetEvaluationSetlistAsync)}");
+        activity?.SetTag("concertId", concertId);
         await EnsureConcertExistsAsync(concertId, cancellationToken);
         return await db.Setlists.AsNoTracking().Where(s => s.ConcertId == concertId && s.IsMainSetlist)
             .Select(s => (uint?)s.Id).SingleOrDefaultAsync(cancellationToken);
@@ -100,6 +112,9 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
     /// <inheritdoc />
     public async Task<bool> SetEvaluationSetlistAsync(string concertId, uint setlistId, CancellationToken cancellationToken)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity($"{nameof(SqlSetlistGuessRepository)}.{nameof(SetEvaluationSetlistAsync)}");
+        activity?.SetTag("concertId", concertId);
+        activity?.SetTag("setlistId", setlistId);
         var strategy = db.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async () =>
         {
@@ -121,6 +136,8 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
     /// <inheritdoc />
     public async Task<bool> DeleteEvaluationSetlistAsync(string concertId, CancellationToken cancellationToken)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity($"{nameof(SqlSetlistGuessRepository)}.{nameof(DeleteEvaluationSetlistAsync)}");
+        activity?.SetTag("concertId", concertId);
         var strategy = db.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async () =>
         {

@@ -1,7 +1,12 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using Common.Utils.Diagnostics;
 using Database.Setlists.DataObjects;
 using Database.Setlists.Repositories;
 using NSubstitute;
 using LPCalendar.DataStructure.Setlists;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Service.Setlists.Exceptions;
 
 namespace Service.Setlists.Tests;
@@ -18,7 +23,7 @@ public class SetlistGuessServiceTests
         _repository.ReplaceAsync(Arg.Any<string>(), Arg.Any<string>(),
                 Arg.Any<IReadOnlyList<SetlistGuessEntryDo>>(), Arg.Any<CancellationToken>())
             .Returns((SavedGuess(), true));
-        var service = new SetlistGuessService(_repository);
+        var service = new SetlistGuessService(_repository, NullLogger<SetlistGuessService>.Instance);
         SetlistGuessEntryBo[] items =
         [
             new(SetlistGuessEntryType.Song, 1),
@@ -42,7 +47,7 @@ public class SetlistGuessServiceTests
     public async Task Get_MapsSavedGuessAndPreservesMissingResult()
     {
         _repository.GetAsync("concert", "user", CancellationToken.None).Returns(SavedGuess());
-        var service = new SetlistGuessService(_repository);
+        var service = new SetlistGuessService(_repository, NullLogger<SetlistGuessService>.Instance);
 
         AssertSavedGuess((await service.GetAsync("concert", "user", CancellationToken.None))!);
         Assert.Null(await service.GetAsync("concert", "other", CancellationToken.None));
@@ -56,13 +61,13 @@ public class SetlistGuessServiceTests
         _repository.GetAsync("concert", "user", CancellationToken.None).Returns(guess);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new SetlistGuessService(_repository).GetAsync("concert", "user", CancellationToken.None));
+            new SetlistGuessService(_repository, NullLogger<SetlistGuessService>.Instance).GetAsync("concert", "user", CancellationToken.None));
     }
 
     [Fact]
     public async Task Replace_RejectsEmptyDuplicateInvalidAndUnknownItems()
     {
-        var service = new SetlistGuessService(_repository);
+        var service = new SetlistGuessService(_repository, NullLogger<SetlistGuessService>.Instance);
         await Assert.ThrowsAsync<InvalidSetlistGuessException>(() => service.ReplaceAsync("c", "u", [], CancellationToken.None));
         await Assert.ThrowsAsync<InvalidSetlistGuessException>(() => service.ReplaceAsync("c", "u",
             [new(SetlistGuessEntryType.Song, 1), new(SetlistGuessEntryType.Song, 1)], CancellationToken.None));
@@ -74,6 +79,53 @@ public class SetlistGuessServiceTests
             [new(SetlistGuessEntryType.Song, 999)], CancellationToken.None));
         await _repository.DidNotReceive().ReplaceAsync(Arg.Any<string>(), Arg.Any<string>(),
             Arg.Any<IReadOnlyList<SetlistGuessEntryDo>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Replace_EmitsActivityAndLogsOutcomeWithoutGuessDetails()
+    {
+        const string concertId = "tracing-test-concert";
+        const string userId = "private-user";
+        var activities = new ConcurrentQueue<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == ActivitySourceProvider.ActivitySourceName,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+            ActivityStopped = activity =>
+            {
+                if (Equals(activity.GetTagItem("concertId"), concertId))
+                    activities.Enqueue(activity);
+            }
+        };
+        ActivitySource.AddActivityListener(listener);
+        _repository.CatalogItemsExistAsync(Arg.Any<IReadOnlyCollection<SetlistGuessEntryDo>>(), Arg.Any<CancellationToken>())
+            .Returns(true);
+        _repository.ReplaceAsync(Arg.Any<string>(), Arg.Any<string>(),
+                Arg.Any<IReadOnlyList<SetlistGuessEntryDo>>(), Arg.Any<CancellationToken>())
+            .Returns((SavedGuess(), true));
+        var logger = new RecordingLogger();
+        var service = new SetlistGuessService(_repository, logger);
+
+        await service.ReplaceAsync(concertId, userId, [new(SetlistGuessEntryType.Song, 1)], CancellationToken.None);
+        await Assert.ThrowsAsync<InvalidSetlistGuessException>(() =>
+            service.ReplaceAsync(concertId, userId, [], CancellationToken.None));
+
+        Assert.Contains(activities, activity => activity.OperationName == nameof(SetlistGuessService.ReplaceAsync)
+            && Equals(activity.GetTagItem("entryCount"), 1));
+        Assert.Contains(logger.Entries, entry => entry.EventId.Id == 12001 && entry.Message.Contains(concertId));
+        Assert.Contains(logger.Entries, entry => entry.EventId.Id == 12002 && entry.Message.Contains("No entries"));
+        Assert.All(logger.Entries, entry => Assert.DoesNotContain(userId, entry.Message));
+        Assert.All(activities, activity => Assert.DoesNotContain(activity.TagObjects, tag => Equals(tag.Value, userId)));
+    }
+
+    private sealed class RecordingLogger : ILogger<SetlistGuessService>
+    {
+        public List<(EventId EventId, string Message)> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) => Entries.Add((eventId, formatter(state, exception)));
     }
 
     private static SetlistGuessDo SavedGuess() => new()

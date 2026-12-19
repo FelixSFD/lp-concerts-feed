@@ -68,6 +68,8 @@ public class SetlistsDbContext(DbContextOptions<SetlistsDbContext> options) : Db
         modelBuilder.Entity<SetlistDo>(entity =>
         {
             entity.Property(s => s.IsMainSetlist).IsConcurrencyToken();
+            // MySQL permits multiple NULLs in a unique index, allowing multiple non-main setlists
+            // while enforcing at most one main setlist per concert.
             entity.Property<string?>("EvaluationConcertId")
                 .HasMaxLength(DataConstants.ConcertIdLength)
                 .HasComputedColumnSql("CASE WHEN `IsMainSetlist` THEN `ConcertId` ELSE NULL END", stored: true);

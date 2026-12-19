@@ -12,6 +12,7 @@ using LPCalendar.DataStructure.Setlists;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Server.Api.Auth;
 using Server.Api.Controllers;
@@ -62,7 +63,7 @@ public class SetlistGuessApiTests
         repository.ReplaceAsync(Arg.Any<string>(), Arg.Any<string>(),
                 Arg.Any<System.Collections.Generic.IReadOnlyList<SetlistGuessEntryDo>>(), Arg.Any<CancellationToken>())
             .Returns((new SetlistGuessDo { ConcertId = "concert", UserId = "owner", CreatedAt = DateTimeOffset.UtcNow }, true));
-        var controller = new SetlistGuessesController(new SetlistGuessService(repository))
+        var controller = new SetlistGuessesController(new SetlistGuessService(repository, NullLogger<SetlistGuessService>.Instance))
         {
             ControllerContext = new ControllerContext
             {
