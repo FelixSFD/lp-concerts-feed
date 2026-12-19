@@ -171,6 +171,9 @@
     <p>Loading authenticator status...</p>
   } @else if (authenticatorEnabled() === true) {
     <p-tag severity="success" value="Authenticator app enabled" />
+    <div class="mt-2">
+      <button pButton type="button" severity="danger" [disabled]="isSavingAuthenticator()" [loading]="isSavingAuthenticator()" (click)="confirmDisableAuthenticator($event)">Disable authenticator app</button>
+    </div>
   } @else if (authenticatorEnabled() === false) {
     <p-tag severity="secondary" value="Authenticator app not enabled" />
   } @else {
@@ -218,3 +221,4 @@
 </p-card>
 
 <p-confirmdialog key="deleteAccount" defaultFocus="reject" [style]="{ width: '30rem', maxWidth: '90vw' }" />
+<p-confirmdialog key="disableAuthenticator" defaultFocus="reject" [style]="{ width: '30rem', maxWidth: '90vw' }" />

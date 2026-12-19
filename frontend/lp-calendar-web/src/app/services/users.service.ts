@@ -217,6 +217,14 @@ export class UsersService {
     }));
   }
 
+  /** Disables authenticator-app MFA without changing other MFA methods. */
+  async disableAuthenticatorMfa(): Promise<void> {
+    await this.cognito.send(new SetUserMFAPreferenceCommand({
+      AccessToken: this.getCognitoAccessToken(),
+      SoftwareTokenMfaSettings: { Enabled: false, PreferredMfa: false }
+    }));
+  }
+
   /** Deletes the current user's Cognito account without deleting the application profile. */
   async deleteCurrentCognitoUser() {
     await this.cognito.send(new DeleteUserCommand({ AccessToken: this.getCognitoAccessToken() }));

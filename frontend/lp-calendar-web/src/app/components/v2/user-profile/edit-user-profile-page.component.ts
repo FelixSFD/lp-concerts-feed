@@ -243,6 +243,43 @@ export class EditUserProfilePageComponent implements OnInit {
     }
   }
 
+  protected confirmDisableAuthenticator(event: MouseEvent) {
+    if (this.isSavingAuthenticator() || this.isLoadingAuthenticator() || this.authenticatorEnabled() !== true) return;
+    this.confirmationService.confirm({
+      key: 'disableAuthenticator',
+      target: event.currentTarget as EventTarget,
+      header: 'Disable authenticator app',
+      message: 'Disable authenticator-app two-factor authentication? Other enabled methods will remain unchanged.',
+      icon: 'pi pi-exclamation-triangle',
+      acceptButtonProps: { label: 'Disable', severity: 'danger' },
+      rejectButtonProps: { label: 'Cancel', severity: 'secondary' },
+      accept: () => void this.disableAuthenticator()
+    });
+  }
+
+  private async disableAuthenticator() {
+    if (this.isSavingAuthenticator() || this.isLoadingAuthenticator() || this.authenticatorEnabled() !== true) return;
+    const sessionId = this.accountSessionId;
+    this.isSavingAuthenticator.set(true);
+    try {
+      await this.usersService.disableAuthenticatorMfa();
+      if (sessionId !== this.accountSessionId) return;
+      this.mfaRequestId++;
+      this.isLoadingAuthenticator.set(false);
+      this.authenticatorEnabled.set(false);
+      this.messageService.add({ severity: 'success', summary: 'Authenticator app disabled' });
+    } catch (error) {
+      if (sessionId === this.accountSessionId) {
+        this.mfaRequestId++;
+        this.isLoadingAuthenticator.set(false);
+        this.authenticatorEnabled.set(null);
+        this.showAuthenticatorError('Unable to confirm authenticator app was disabled', error);
+      }
+    } finally {
+      if (sessionId === this.accountSessionId) this.isSavingAuthenticator.set(false);
+    }
+  }
+
   private async finishAuthenticatorSetup(sessionId: number) {
     try {
       await this.usersService.enableAuthenticatorMfa();
@@ -277,6 +314,7 @@ export class EditUserProfilePageComponent implements OnInit {
         case 'EnableSoftwareTokenMFAException': detail = 'The code is incorrect. Check your authenticator app and try again.'; break;
         case 'SoftwareTokenMFANotFoundException':
         case 'InvalidUserPoolConfigurationException': detail = 'Authenticator-app MFA is not available for this user pool.'; break;
+        case 'InvalidParameterException': detail = 'Cognito rejected this request. Check whether MFA is required by the user pool.'; break;
         case 'TooManyRequestsException':
         case 'LimitExceededException': detail = 'Too many attempts. Please wait and try again.'; break;
         case 'NotAuthorizedException': detail = 'Your session may have expired or lacks permission. Sign in again.'; break;
