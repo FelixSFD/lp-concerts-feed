@@ -102,6 +102,22 @@ public class UsersController(UserService userService, StatisticsService statisti
         var user = await userService.GetUserById(userId, cancellationToken);
         return Ok(user.ToDto());
     }
+
+    /// <summary>
+    /// Updates a user's profile. If it doesn't exist yet, it will be created, unless it doesn't exist in Cognito
+    /// </summary>
+    /// <param name="request"></param>
+    /// <param name="userId">ID of the user</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    [AuthorizeRoles(RoleNames.ManageUsers)]
+    [HttpPut("{userId}")]
+    [ClearCache(Tags = [CacheTags.UsersAll])]
+    public async Task<ActionResult> UpdateUserAsync([FromBody] UpdateUserProfileDto request, [FromRoute] string userId, CancellationToken cancellationToken)
+    {
+        await userService.UpdateUserAsync(userId, request.Username, request.OriginCountryCode, cancellationToken);
+        return NoContent();
+    }
     
     /// <summary>
     /// Returns publicly available information about a user by their ID. This does not require authentication.

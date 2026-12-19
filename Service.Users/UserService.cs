@@ -17,8 +17,10 @@ namespace Service.Users;
 /// Service to manage users
 /// </summary>
 /// <param name="userRepository"></param>
+/// <param name="albumRepository"></param>
+/// <param name="userDirectory"></param>
 /// <param name="logger"></param>
-public class UserService(IUserRepository userRepository, IAlbumRepository albumRepository, ILogger<UserService> logger)
+public class UserService(IUserRepository userRepository, IAlbumRepository albumRepository, IUserDirectory userDirectory, ILogger<UserService> logger)
 {
     /// <summary>
     /// Creates a new user in the database. This does not automatically create the user in AWS Cognito
@@ -67,7 +69,7 @@ public class UserService(IUserRepository userRepository, IAlbumRepository albumR
     }
 
     /// <summary>
-    /// Updates a user with a given ID
+    /// Updates a user with a given ID, creating a profile if the ID exists in Cognito.
     /// </summary>
     /// <param name="id">ID of the user</param>
     /// <param name="username">username to set</param>
@@ -80,6 +82,9 @@ public class UserService(IUserRepository userRepository, IAlbumRepository albumR
         var user = await userRepository.GetByPrimaryKeyAsync(id, cancellationToken);
         if (user is null)
         {
+            if (!await userDirectory.UserExistsAsync(id, cancellationToken))
+                throw new UserNotFoundException(id);
+
             Log.RequestedUserNotFoundWillCreate(logger, id);
             await CreateUserAsync(username, originCountryCode, id, cancellationToken);
             return;

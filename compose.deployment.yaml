@@ -37,6 +37,7 @@ services:
       - App_Frontend__BaseUrl=${FRONTEND_BASE_URL:?FRONTEND_BASE_URL is required}
       - App_Cognito__AWSRegion=${AWS_COGNITO_REGION}
       - App_Cognito__AppClientId=${AWS_COGNITO_CLIENT_ID}
+      # The AWS profile requires cognito-idp:ListUsers on this user pool.
       - App_Cognito__UserPoolId=${AWS_COGNITO_USER_POOL_ID}
       - App_Cognito__UserPoolId=${AWS_COGNITO_USER_POOL_ID}
       - App_SharePics__BucketName=${SHARE_PICS_S3_BUCKET_NAME}
