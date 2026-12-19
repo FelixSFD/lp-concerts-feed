@@ -1577,33 +1577,6 @@ Resources:
           Type: Schedule
           Properties:
             Schedule: cron(15 4 * * ? *)
-            
-  PushNotificationSenderFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      Handler: bootstrap
-      Role: !GetAtt NotificationSenderLambdaExecutionRole.Arn
-      Description: .NET function to listen to a SQS queue and send them as push notifications through SNS
-      CodeUri: ../lambda_packages/Lambda.Push.Sender.zip
-      Runtime: provided.al2023
-      Architectures:
-        - arm64
-      Tracing: Active
-      LoggingConfig:
-        LogFormat: JSON
-        ApplicationLogLevel: DEBUG
-      Environment:
-        Variables:
-          NOTIFICATION_REGISTRATIONS_TABLE_NAME: !Ref NotificationUserEndpointsTable
-          CONCERT_BOOKMARKS_TABLE_NAME: !Ref ConcertBookmarksDynamoDBTable
-          USER_NOTIFICATION_SETTINGS_TABLE_NAME: !Ref UserNotificationSettingsTable
-          PLATFORM_APPLICATION_ARN: !Ref PushPlatformAppArn
-      Events:
-        SQSTrigger:
-          Type: SQS
-          Properties:
-            Queue: !GetAtt SendPushNotificationQueue.Arn
-            BatchSize: 5
   
   # Other Lambda functions
   AddConcertFunction:
