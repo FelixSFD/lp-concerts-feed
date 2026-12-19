@@ -3,7 +3,7 @@ import {inject} from '@angular/core';
 import {AuthService} from './auth/auth.service';
 import {map} from 'rxjs';
 import { concertResolver, legacyConcertResolver } from './resolvers/legacy-concert-resolver';
-import { publicUserResolver, userResolver } from './resolvers/user-resolver';
+import { publicUserResolver } from './resolvers/user-resolver';
 import {albumResolver} from './resolvers/album-resolver';
 import {songResolver} from './resolvers/song-resolver';
 import { countryResolver } from './resolvers/country-resolver';
@@ -101,6 +101,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import("./components/v2/user-profile/edit-user-profile-page.component").then(m => m.EditUserProfilePageComponent),
     title: baseTitle + 'Edit User Profile',
+    canActivate: [authGuard],
   },
   {
     path: 'calendar-subscriptions',
@@ -234,16 +235,13 @@ export const routes: Routes = [
         },
       },
       {
-        path: ':id',
+        path: ':id/edit',
         loadComponent: () =>
           import("./components/v2/admin/users/edit-user/edit-user-page.component").then(m => m.EditUserPageComponent),
         title: baseTitle + 'Edit user',
         canActivate: [authGuard, manageUsersGuard],
         data: {
           breadcrumb: 'Edit',
-        },
-        resolve: {
-          user: userResolver,
         },
       },
     ],

@@ -20,6 +20,11 @@ Parameters:
     Type: String
   HostedZoneId:
     Type: String
+  EnableCognitoSesEmail:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'false'
+    Description: Enable SES-backed Cognito email after verifying the SES identity and sending access
   PushPlatformAppArn:
     Type: String
     Description: ARN of the AWS SNS Platform Application for push notifications
@@ -55,6 +60,8 @@ Parameters:
     Type: String
     Description: Apple Sign in with Apple Key ID
 
+Conditions:
+  UseCognitoSesEmail: !Equals [!Ref EnableCognitoSesEmail, 'true']
 
 Globals:
   Function:
@@ -440,6 +447,18 @@ Resources:
               - - 'arn:aws:s3:::'
                 - !Ref IcalSubscriptionBucket
                 - /*
+
+  BackendServerAccessPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Allow the backend server to access certain resources
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action:
+              - cognito-idp:ListUsers
+            Resource: !GetAtt CognitoAuthorizerUserPoolV3.Arn
   
   # Policy to publish to AuditLogQueue
   AuditLogQueueProducerPolicy:
@@ -1086,6 +1105,20 @@ Resources:
     Type: AWS::Cognito::UserPool
     Properties:
       UserPoolName: !Sub ${UserPoolId}
+      EmailConfiguration: !If
+        - UseCognitoSesEmail
+        - EmailSendingAccount: DEVELOPER
+          SourceArn:
+            Fn::ImportValue: !Sub '${BaseProductName}-ses-email-identity-arn'
+          From: !Sub 'LP Concert Calendar <no-reply@${RootDomain}>'
+        - !Ref AWS::NoValue
+      VerificationMessageTemplate: !If
+        - UseCognitoSesEmail
+        - Fn::Transform:
+            Name: AWS::Include
+            Parameters:
+              Location: ./ses_templates/verification-message.yaml
+        - !Ref AWS::NoValue
       AdminCreateUserConfig:
         AllowAdminCreateUserOnly: false
       Policies:
@@ -1103,6 +1136,7 @@ Resources:
       # the domain here must be built like CognitoAuthorizerUserPoolDomain!
       WebAuthnRelyingPartyID: !Sub "auth.${RootDomain}"
       WebAuthnUserVerification: required
+      WebAuthnFactorConfiguration: MULTI_FACTOR_WITH_USER_VERIFICATION
       MfaConfiguration: OPTIONAL
       EnabledMfas:
         - SOFTWARE_TOKEN_MFA
@@ -1168,6 +1202,7 @@ Resources:
         - email
         - openid
         - profile
+        - aws.cognito.signin.user.admin # allows clients to manage users in the user pool
         - !Sub ${AWS::StackName}_LpConcertsAuthServer/user_access
       ExplicitAuthFlows:
         - ALLOW_REFRESH_TOKEN_AUTH

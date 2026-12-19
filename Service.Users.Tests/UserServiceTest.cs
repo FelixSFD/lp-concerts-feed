@@ -8,21 +8,95 @@ using Database.Users.Repositories;
 using LPCalendar.DataStructure;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
+using Service.Users.Exceptions;
 
 namespace Service.Users.Tests;
 
 public class UserServiceTest
 {
     private readonly IUserRepository _userRepository;
-    private readonly IAlbumRepository _albumRepository;
+    private readonly IUserDirectory _userDirectory;
     private readonly UserService _service;
 
     public UserServiceTest()
     {
         _userRepository = Substitute.For<IUserRepository>();
-        _albumRepository = Substitute.For<IAlbumRepository>();
+        var albumRepository = Substitute.For<IAlbumRepository>();
+        _userDirectory = Substitute.For<IUserDirectory>();
         var logger = Substitute.For<ILogger<UserService>>();
-        _service = new UserService(_userRepository, _albumRepository, logger);
+        _service = new UserService(_userRepository, albumRepository, _userDirectory, logger);
+    }
+
+    [Fact]
+    public async Task UpdateUserAsync_ExistingProfile_DoesNotCheckCognito()
+    {
+        var user = new UserDo { Id = "1234", Username = "old" };
+        _userRepository.GetByPrimaryKeyAsync(user.Id, Arg.Any<CancellationToken>()).Returns(user);
+
+        await _service.UpdateUserAsync(user.Id, "new", "DEU");
+
+        Assert.Equal("new", user.Username);
+        Assert.Equal("DEU", user.OriginCountryCode);
+        _userRepository.Received(1).Update(user);
+        await _userRepository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _userDirectory.DidNotReceive().UserExistsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateUserAsync_MissingProfile_ExistingCognitoUser_CreatesProfile()
+    {
+        using var cts = new CancellationTokenSource();
+        UserDo? savedUser = null;
+        _userRepository.When(r => r.Add(Arg.Any<UserDo>())).Do(call => savedUser = call.Arg<UserDo>());
+        _userRepository.GetByPrimaryKeyAsync("1234", cts.Token).Returns(_ => savedUser);
+        _userDirectory.UserExistsAsync("1234", cts.Token).Returns(true);
+
+        await _service.UpdateUserAsync("1234", "new", "DEU", cts.Token);
+
+        Assert.NotNull(savedUser);
+        Assert.Equal("1234", savedUser.Id);
+        Assert.Equal("new", savedUser.Username);
+        Assert.Equal("DEU", savedUser.OriginCountryCode);
+        await _userDirectory.Received(1).UserExistsAsync("1234", cts.Token);
+        await _userRepository.Received(1).SaveChangesAsync(cts.Token);
+    }
+
+    [Fact]
+    public async Task UpdateUserAsync_MissingCognitoUser_DoesNotCreateProfile()
+    {
+        _userDirectory.UserExistsAsync("missing", Arg.Any<CancellationToken>()).Returns(false);
+
+        await Assert.ThrowsAsync<UserNotFoundException>(() => _service.UpdateUserAsync("missing", "new", null));
+
+        _userRepository.DidNotReceive().Add(Arg.Any<UserDo>());
+        await _userRepository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateUserAsync_CognitoFailure_PropagatesWithoutCreatingProfile()
+    {
+        var error = new InvalidOperationException("Cognito unavailable");
+        _userDirectory.UserExistsAsync("1234", Arg.Any<CancellationToken>()).ThrowsAsync(error);
+
+        var result = await Assert.ThrowsAsync<InvalidOperationException>(() => _service.UpdateUserAsync("1234", "new", null));
+
+        Assert.Same(error, result);
+        _userRepository.DidNotReceive().Add(Arg.Any<UserDo>());
+        await _userRepository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateUserAsync_CognitoCancellation_PropagatesWithoutCreatingProfile()
+    {
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        _userDirectory.UserExistsAsync("1234", cts.Token).ThrowsAsync(new OperationCanceledException(cts.Token));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _service.UpdateUserAsync("1234", "new", null, cts.Token));
+
+        _userRepository.DidNotReceive().Add(Arg.Any<UserDo>());
+        await _userRepository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Theory]

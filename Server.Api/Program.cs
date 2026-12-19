@@ -1,6 +1,8 @@
 using System.Configuration;
 using System.Diagnostics;
 using System.Text.Json.Serialization;
+using Amazon;
+using Amazon.CognitoIdentityProvider;
 using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.DataModel;
 using Amazon.S3;
@@ -310,6 +312,10 @@ builder.Services.AddScoped<StatisticsService>();
 builder.Services.AddConcertSyncEngine();
 builder.Services.AddLocationSyncEngines();
 builder.Services.AddSetlistsService();
+builder.Services.AddSingleton<IAmazonCognitoIdentityProvider>(_ =>
+    new AmazonCognitoIdentityProviderClient(RegionEndpoint.GetBySystemName(cognitoAWSRegion)));
+builder.Services.AddSingleton<IUserDirectory>(services =>
+    new CognitoUserDirectory(services.GetRequiredService<IAmazonCognitoIdentityProvider>(), cognitoUserPoolId));
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<CalendarSubscriptionService>();
 builder.Services.AddCalendarGeneration((services, opt) =>

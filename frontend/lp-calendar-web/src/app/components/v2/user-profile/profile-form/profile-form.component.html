@@ -1,0 +1,42 @@
+<form class="form" [id]="idPrefix() + '-form'" [formGroup]="form()" (ngSubmit)="submit()">
+  <div class="flex gap-4 justify-content-center">
+    <p-fluid>
+      <div class="grid grid-cols-2 gap-2">
+        <div class="col">
+          <p-floatlabel variant="on">
+            <input pInputText [id]="idPrefix() + '-username'" formControlName="username" autocomplete="off" [readOnly]="saving()" [invalid]="form().controls.username.touched && form().controls.username.invalid" [attr.aria-describedby]="form().controls.username.touched && form().controls.username.invalid ? idPrefix() + '-username-error' : null" fluid />
+            <label [for]="idPrefix() + '-username'">Username</label>
+          </p-floatlabel>
+          @if (form().controls.username.touched && form().controls.username.invalid) {
+            <small [id]="idPrefix() + '-username-error'" role="alert">Enter a username with at least three characters.</small>
+          } @else {
+            <small>Your username may be publicly visible.</small>
+          }
+        </div>
+
+        @if (showRandom()) {
+          <div class="col-3">
+            <button pButton type="button" variant="outlined" [disabled]="saving() || isLoadingSuggestions()" [loading]="isLoadingSuggestions()" (click)="setRandomName()"><i class="pi pi-sync"></i> Random</button>
+            @if (suggestionsError()) {
+              <small role="alert">Could not load suggestions. Please try again.</small>
+            }
+          </div>
+        }
+
+        <div class="col-12">
+          <p-floatlabel variant="on">
+            <p-select formControlName="originCountryCode" [inputId]="idPrefix() + '-origin-country'" [options]="availableCountries()" optionLabel="name" optionValue="isoCode" appendTo="body" aria-autocomplete="none" [filter]="true" filterBy="name" [showClear]="true" [readonly]="saving() || countriesState() !== 'ready'" fluid />
+            <label [for]="idPrefix() + '-origin-country'">Country of origin (optional)</label>
+          </p-floatlabel>
+          <small>If you like, you can add your country to your profile.</small>
+          @if (countriesState() === 'loading') {
+            <small>Loading countries...</small>
+          } @else if (countriesState() === 'error') {
+            <small role="alert">Could not load countries.</small>
+            <button pButton type="button" variant="text" (click)="loadCountries()">Retry</button>
+          }
+        </div>
+      </div>
+    </p-fluid>
+  </div>
+</form>

@@ -14,7 +14,17 @@
       <!-- E-Mail -->
       <div class="col-12">
         <label for="emailInput">E-Mail address</label>
-        <input pInputText id="emailInput" disabled autocomplete="off" fluid [value]="email$" />
+        <input pInputText id="emailInput" disabled autocomplete="off" fluid [value]="currentEmail()?.email ?? ''" />
+        @if (isLoadingEmail()) {
+          <small>Loading email verification status...</small>
+        } @else if (currentEmail()?.verified === true) {
+          <p-tag severity="success" value="Verified" />
+        } @else if (currentEmail()?.verified === false) {
+          <p-tag severity="warn" value="Not verified" />
+        } @else {
+          <p-tag severity="secondary" value="Verification status unavailable" />
+          <button pButton type="button" severity="secondary" (click)="refreshEmail()">Retry</button>
+        }
       </div>
 
       <!-- Username -->
@@ -48,8 +58,167 @@
 
       <p-divider />
       <div class="col-12">
-        <button pButton [disabled]="userForm.invalid" [loading]="isSavingProfile()" (click)="onSaveUserProfileClicked()">Save</button>
+        <button pButton type="button" [disabled]="userForm.invalid" [loading]="isSavingProfile()" (click)="onSaveUserProfileClicked()">Save</button>
       </div>
     </div>
   </form>
 </p-card>
+
+<p-card class="mt-3">
+  <ng-template #title>
+    Change email address
+  </ng-template>
+
+  @if (!isChangingEmail()) {
+    <button pButton type="button" [disabled]="isSavingEmail()" (click)="isChangingEmail.set(true)">Change email address</button>
+  } @else {
+    <form class="form" [formGroup]="emailForm()" (ngSubmit)="onSaveEmail()">
+      <div class="grid gap-2 mt-2">
+        <div class="col-12">
+          <label for="newEmail">New email address</label>
+          <input pInputText id="newEmail" type="email" formControlName="email" autocomplete="email" required [readOnly]="isSavingEmail()" [invalid]="emailForm().controls.email.touched && emailForm().controls.email.invalid" [attr.aria-describedby]="emailForm().controls.email.touched && emailForm().controls.email.invalid ? 'newEmailError' : null" fluid />
+          @if (emailForm().controls.email.touched && emailForm().controls.email.invalid) {
+            <small id="newEmailError" role="alert">Enter a valid email address.</small>
+          }
+        </div>
+        <div class="col-12 flex gap-2">
+          <button pButton type="submit" [disabled]="emailForm().invalid || isSavingEmail()" [loading]="isSavingEmail()">Save email address</button>
+          <button pButton type="button" severity="secondary" [disabled]="isSavingEmail()" (click)="cancelEmailChange()">Cancel</button>
+        </div>
+      </div>
+    </form>
+  }
+
+  <p-divider />
+  @if (!isVerifyingEmail()) {
+    @if (currentEmail()?.verified === false) {
+      <button pButton type="button" severity="secondary" [disabled]="isSavingEmail()" [loading]="isSavingEmail()" (click)="sendEmailVerificationCode()">Send verification code</button>
+    }
+    <button pButton type="button" severity="secondary" [disabled]="isSavingEmail()" (click)="isVerifyingEmail.set(true)">Enter verification code</button>
+  } @else {
+    <form class="form" [formGroup]="verificationForm()" (ngSubmit)="verifyEmail()">
+      <div class="grid gap-2 mt-2">
+        <div class="col-12">
+          @if (verificationDestination()) {
+            <p>A verification code was sent to {{ verificationDestination() }}.</p>
+          } @else {
+            <p>Enter the verification code sent to your email address.</p>
+          }
+          <p>Closing this form does not cancel a pending email change.</p>
+          <label for="emailVerificationCode">Verification code</label>
+          <input pInputText id="emailVerificationCode" formControlName="code" autocomplete="one-time-code" required [readOnly]="isSavingEmail()" [invalid]="verificationForm().controls.code.touched && verificationForm().controls.code.invalid" [attr.aria-describedby]="verificationForm().controls.code.touched && verificationForm().controls.code.invalid ? 'emailVerificationError' : null" fluid />
+          @if (verificationForm().controls.code.touched && verificationForm().controls.code.invalid) {
+            <small id="emailVerificationError" role="alert">Enter the verification code.</small>
+          }
+        </div>
+        <div class="col-12 flex gap-2">
+          <button pButton type="submit" [disabled]="verificationForm().invalid || isSavingEmail()" [loading]="isSavingEmail()">Verify email</button>
+          <button pButton type="button" severity="secondary" [disabled]="isSavingEmail()" (click)="sendEmailVerificationCode()">Send a new code</button>
+          <button pButton type="button" severity="secondary" [disabled]="isSavingEmail()" (click)="verificationForm().reset(); isVerifyingEmail.set(false); verificationDestination.set(null)">Close</button>
+        </div>
+      </div>
+    </form>
+  }
+</p-card>
+
+<p-card class="mt-3">
+  <ng-template #title>
+    Change password
+  </ng-template>
+
+  @if (!isChangingPassword()) {
+    <button pButton type="button" (click)="isChangingPassword.set(true)">Change password</button>
+  } @else {
+    <form class="form" [formGroup]="passwordForm()" (ngSubmit)="onSavePassword()">
+      <div class="grid gap-2 mt-2">
+        <div class="col-12">
+          <label for="currentPassword">Current password</label>
+          <input pInputPassword id="currentPassword" formControlName="currentPassword" autocomplete="current-password" required [readOnly]="isSavingPassword()" [invalid]="passwordForm().controls.currentPassword.touched && passwordForm().controls.currentPassword.invalid" [attr.aria-describedby]="passwordForm().controls.currentPassword.touched && passwordForm().controls.currentPassword.invalid ? 'currentPasswordError' : null" fluid />
+          @if (passwordForm().controls.currentPassword.touched && passwordForm().controls.currentPassword.hasError('required')) {
+            <small id="currentPasswordError" role="alert">Enter your current password.</small>
+          }
+        </div>
+        <div class="col-12">
+          <label for="newPassword">New password</label>
+          <input pInputPassword id="newPassword" formControlName="newPassword" autocomplete="new-password" required [readOnly]="isSavingPassword()" [invalid]="passwordForm().controls.newPassword.touched && passwordForm().controls.newPassword.invalid" [attr.aria-describedby]="passwordForm().controls.newPassword.touched && passwordForm().controls.newPassword.invalid ? 'newPasswordError' : null" fluid />
+          @if (passwordForm().controls.newPassword.touched && passwordForm().controls.newPassword.hasError('required')) {
+            <small id="newPasswordError" role="alert">Enter a new password.</small>
+          }
+        </div>
+        <div class="col-12">
+          <label for="confirmPassword">Confirm new password</label>
+          <input pInputPassword id="confirmPassword" formControlName="confirmPassword" autocomplete="new-password" required [readOnly]="isSavingPassword()" [invalid]="passwordForm().controls.confirmPassword.touched && (passwordForm().controls.confirmPassword.invalid || passwordForm().hasError('passwordMismatch'))" [attr.aria-describedby]="passwordForm().controls.confirmPassword.touched && (passwordForm().controls.confirmPassword.invalid || passwordForm().hasError('passwordMismatch')) ? 'confirmPasswordError' : null" fluid />
+          @if (passwordForm().controls.confirmPassword.touched && passwordForm().controls.confirmPassword.hasError('required')) {
+            <small id="confirmPasswordError" role="alert">Confirm your new password.</small>
+          } @else if (passwordForm().controls.confirmPassword.touched && passwordForm().hasError('passwordMismatch')) {
+            <small id="confirmPasswordError" role="alert">The new passwords do not match.</small>
+          }
+        </div>
+        <div class="col-12 flex gap-2">
+          <button pButton type="submit" [disabled]="passwordForm().invalid || isSavingPassword()" [loading]="isSavingPassword()">Save password</button>
+          <button pButton type="button" severity="secondary" [disabled]="isSavingPassword()" (click)="cancelPasswordChange()">Cancel</button>
+        </div>
+      </div>
+    </form>
+  }
+</p-card>
+
+<p-card class="mt-3">
+  <ng-template #title>
+    Two-factor authentication
+  </ng-template>
+  @if (isLoadingAuthenticator()) {
+    <p>Loading authenticator status...</p>
+  } @else if (authenticatorEnabled() === true) {
+    <p-tag severity="success" value="Authenticator app enabled" />
+    <div class="mt-2">
+      <button pButton type="button" severity="danger" [disabled]="isSavingAuthenticator()" [loading]="isSavingAuthenticator()" (click)="confirmDisableAuthenticator($event)">Disable authenticator app</button>
+    </div>
+  } @else if (authenticatorEnabled() === false) {
+    <p-tag severity="secondary" value="Authenticator app not enabled" />
+  } @else {
+    <p-tag severity="secondary" value="Authenticator status unavailable" />
+    <button pButton type="button" severity="secondary" (click)="refreshAuthenticatorStatus()">Retry</button>
+  }
+
+  @if (authenticatorSecret()) {
+    <p>Enter the setup key in your authenticator app. Keep the key private.</p>
+    @if (authenticatorQrCode()) {
+      <p>Alternatively, scan this QR code.</p>
+      <img [src]="authenticatorQrCode()" alt="Authenticator app setup QR code" width="200" height="200" />
+    }
+    <p>Setup key: <strong class="authenticator-secret">{{ authenticatorSecret() }}</strong></p>
+    <form [formGroup]="authenticatorForm()" (ngSubmit)="confirmAuthenticatorSetup()">
+      <div class="grid gap-2 mt-2">
+        <div class="col-12">
+          <label for="authenticatorCode">Six-digit authenticator code</label>
+          <input pInputText id="authenticatorCode" formControlName="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required [readOnly]="isSavingAuthenticator()" [invalid]="authenticatorForm().controls.code.touched && authenticatorForm().controls.code.invalid" [attr.aria-describedby]="authenticatorForm().controls.code.touched && authenticatorForm().controls.code.invalid ? 'authenticatorCodeError' : null" fluid />
+          @if (authenticatorForm().controls.code.touched && authenticatorForm().controls.code.invalid) {
+            <small id="authenticatorCodeError" role="alert">Enter the six-digit code from your authenticator app.</small>
+          }
+        </div>
+        <div class="col-12 flex gap-2">
+          <button pButton type="submit" [disabled]="authenticatorForm().invalid || isSavingAuthenticator()" [loading]="isSavingAuthenticator()">Verify and enable</button>
+          <button pButton type="button" severity="secondary" [disabled]="isSavingAuthenticator()" (click)="clearAuthenticatorSetup()">Cancel</button>
+        </div>
+      </div>
+    </form>
+  } @else if (authenticatorVerified()) {
+    <p>Your authenticator was verified, but its enabled status could not be confirmed. Retry to finish setup.</p>
+    <button pButton type="button" [disabled]="isSavingAuthenticator()" [loading]="isSavingAuthenticator()" (click)="retryEnableAuthenticator()">Retry enabling</button>
+  } @else if (authenticatorEnabled() === false && !isLoadingAuthenticator()) {
+    <p>Use an authenticator app as your preferred two-factor authentication method when you sign in.</p>
+    <button pButton type="button" [disabled]="isSavingAuthenticator()" [loading]="isSavingAuthenticator()" (click)="startAuthenticatorSetup()">Enable two-factor authentication</button>
+  }
+</p-card>
+
+<p-card class="mt-3">
+  <ng-template #title>
+    Delete account
+  </ng-template>
+  <p>Delete your account. This action cannot be undone.</p>
+  <button pButton type="button" severity="danger" [disabled]="isDeletingAccount()" [loading]="isDeletingAccount()" (click)="confirmDeleteAccount($event)">Delete account</button>
+</p-card>
+
+<p-confirmdialog key="deleteAccount" defaultFocus="reject" [style]="{ width: '30rem', maxWidth: '90vw' }" />
+<p-confirmdialog key="disableAuthenticator" defaultFocus="reject" [style]="{ width: '30rem', maxWidth: '90vw' }" />

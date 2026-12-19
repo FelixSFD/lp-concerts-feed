@@ -6,28 +6,19 @@
   </ng-template>
 
   <p-table
-    #dt2
-    [value]="users$"
+    [value]="users()"
+    [lazy]="true"
+    (onLazyLoad)="onUsersLazyLoad($event)"
+    [totalRecords]="totalUsers()"
     dataKey="id"
     stripedRows
     rowHover
     [rows]="25"
     [rowsPerPageOptions]="[10, 25, 50, 100]"
-    [loading]="isLoading$"
+    [loading]="isLoading()"
     [paginator]="true"
-    [globalFilterFields]="['title']"
     [tableStyle]="{ 'min-width': '75rem' }"
   >
-    <ng-template #caption>
-      <div class="flex">
-        <p-iconfield iconPosition="left" class="ml-auto">
-          <p-inputicon>
-            <i class="pi pi-search"></i>
-          </p-inputicon>
-          <input pInputText type="text" [(ngModel)]="globalSearchText$" (input)="dt2.filterGlobal(globalSearchText$, 'contains')" placeholder="Search keyword" />
-        </p-iconfield>
-      </div>
-    </ng-template>
     <ng-template #header>
       <tr>
         <th scope="col">Username</th>
@@ -36,11 +27,9 @@
       </tr>
       <tr>
         <th>
-          <p-column-filter type="text" field="username" placeholder="Username" ariaLabel="Filter Username" filterOn="input" showClearButton></p-column-filter>
+          <p-column-filter type="text" field="username" placeholder="Username" ariaLabel="Filter Username" filterOn="input" [showMenu]="false" [showClearButton]="true" />
         </th>
-        <th>
-          <p-column-filter type="text" field="email" placeholder="E-mail" ariaLabel="Filter E-mail" filterOn="input" showClearButton></p-column-filter>
-        </th>
+        <th></th>
         <th></th>
       </tr>
     </ng-template>
@@ -49,19 +38,18 @@
         <td>
           {{ user.username }}
         </td>
-        <td>{{ user.email }} @if (user.emailVerified) {
-          <i class="pi pi-verified text-color-success" pTooltip="verified"></i>
-        }</td>
+        <td aria-label="Email unavailable">-</td>
         <td>
           <p-button-group>
-            <p-button label="Edit" icon="pi pi-pencil" variant="outlined" size="small" [routerLink]="[user.id.toString()]" />
+            <button pButton type="button" variant="outlined" size="small" [routerLink]="[user.id, 'edit']"><i class="pi pi-pencil"></i> Edit</button>
+            <button pButton type="button" severity="info" variant="outlined" size="small" [routerLink]="[user.id]"><i class="pi pi-eye"></i> View profile</button>
           </p-button-group>
         </td>
       </tr>
     </ng-template>
     <ng-template #emptymessage>
       <tr>
-        <td colspan="5">No users found.</td>
+        <td colspan="3">No users found.</td>
       </tr>
     </ng-template>
   </p-table>
