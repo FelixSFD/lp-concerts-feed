@@ -643,62 +643,6 @@ Resources:
                   - cognito-idp:AdminListGroupsForUser
                 Resource: !Sub "${CognitoAuthorizerUserPoolV3.Arn}*"
   
-  AuditLogWriteLambdaExecutionRole:
-    Type: AWS::IAM::Role
-    Properties:
-      Description: "Execution role for Lambda that writes to the audit log DB"
-      AssumeRolePolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service: lambda.amazonaws.com
-            Action: sts:AssumeRole
-      ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-      Policies:
-        - PolicyName: LambdaSQSAccess
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - sqs:ReceiveMessage
-                  - sqs:DeleteMessage
-                  - sqs:GetQueueAttributes
-                Resource:
-                  - !Sub "${AuditLogQueue.Arn}"
-                  - !Sub "${AuditLogQueue.Arn}*"
-        - PolicyName: LambdaDynamoDBAccess
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - dynamodb:PutItem
-                  - dynamodb:GetItem
-                  - dynamodb:UpdateItem
-                  - dynamodb:DeleteItem
-                  - dynamodb:DescribeTable
-                  - dynamodb:Scan
-                  - dynamodb:Query
-                Resource:
-                  - !Sub "${AuditLogDynamoDBTable.Arn}"
-                  - !Sub "${AuditLogDynamoDBTable.Arn}*"
-        - PolicyName: LambdaDynamoDBConcertStreamsAccess
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - dynamodb:GetRecords
-                  - dynamodb:GetShardIterator
-                  - dynamodb:DescribeStream
-                  - dynamodb:ListStreams
-                Resource:
-                  - !Sub "${ConcertsDynamoDBTable.Arn}"
-                  - !Sub "${ConcertsDynamoDBTable.Arn}*"
-  
   ConcertBookmarksWriteLambdaExecutionRole:
     Type: AWS::IAM::Role
     Properties:
@@ -1549,53 +1493,6 @@ Resources:
           Value: !Ref BaseProductName
         - Key: "Category"
           Value: "notifications"
-  
-  # Audit log lambda
-  AuditLogWriterFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      Handler: Lambda.AuditLogWriter::Lambda.AuditLogWriter.Function::HandleSQSMessages
-      Role: !GetAtt AuditLogWriteLambdaExecutionRole.Arn
-      Description: .NET function to save the audit log events
-      CodeUri: ../lambda_packages/Lambda.AuditLogWriter.zip
-      Architectures:
-        - arm64
-      Tracing: Active
-      LoggingConfig:
-        LogFormat: JSON
-        ApplicationLogLevel: DEBUG
-      Environment:
-        Variables:
-          AUDIT_LOG_TABLE_NAME: !Ref AuditLogDynamoDBTable
-      Events:
-        SQSTrigger:
-          Type: SQS
-          Properties:
-            Queue: !GetAtt AuditLogQueue.Arn
-            BatchSize: 5
-#  AuditLogConcertsDynamoDbWriterFunction:
-#    Type: AWS::Serverless::Function
-#    Properties:
-#      Handler: Lambda.AuditLogWriter::Lambda.AuditLogWriter.Function::HandleConcertsDynamoDBEvent
-#      Role: !GetAtt AuditLogWriteLambdaExecutionRole.Arn
-#      Description: .NET function to save the audit log events from DynamoDBStream
-#      CodeUri: ../lambda_packages/Lambda.AuditLogWriter.zip
-#      Architectures:
-#        - arm64
-#      Tracing: Active
-#      LoggingConfig:
-#        LogFormat: JSON
-#        ApplicationLogLevel: DEBUG
-#      Environment:
-#        Variables:
-#          AUDIT_LOG_TABLE_NAME: !Ref AuditLogDynamoDBTable
-#      Events:
-#        DynamoStream:
-#          Type: DynamoDB
-#          Properties:
-#            Stream: !GetAtt ConcertsDynamoDBTable.StreamArn
-#            StartingPosition: TRIM_HORIZON  # or LATEST
-#            BatchSize: 100
   
   # Concert bookmarks
   AddConcertBookmarksFunction:
