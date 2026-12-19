@@ -125,8 +125,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lambda.SetlistsRead", "Lamb
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lambda.SetlistsRead.Tests", "Lambda.SetlistsRead\test\Lambda.SetlistsRead.Tests\Lambda.SetlistsRead.Tests.csproj", "{6F260797-3DEB-4FCD-9B4E-C7F24A0C020B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lambda.SetlistsDbMigration", "Lambda.SetlistsDbMigration\src\Lambda.SetlistsDbMigration\Lambda.SetlistsDbMigration.csproj", "{67139F68-8F19-4978-831D-5FD07FC5F1AA}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lambda.AppleMusic", "Lambda.AppleMusic\src\Lambda.AppleMusic\Lambda.AppleMusic.csproj", "{C4E7E7AE-6959-41D0-90FE-B9B015AB1ED2}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Common.WikiMedia", "Common.WikiMedia\Common.WikiMedia.csproj", "{AC2BA226-9AB5-4FE0-A6EA-C21CF2B60C95}"
@@ -778,18 +776,6 @@ Global
 		{6F260797-3DEB-4FCD-9B4E-C7F24A0C020B}.Release|x64.Build.0 = Release|Any CPU
 		{6F260797-3DEB-4FCD-9B4E-C7F24A0C020B}.Release|x86.ActiveCfg = Release|Any CPU
 		{6F260797-3DEB-4FCD-9B4E-C7F24A0C020B}.Release|x86.Build.0 = Release|Any CPU
-		{67139F68-8F19-4978-831D-5FD07FC5F1AA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{67139F68-8F19-4978-831D-5FD07FC5F1AA}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{67139F68-8F19-4978-831D-5FD07FC5F1AA}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{67139F68-8F19-4978-831D-5FD07FC5F1AA}.Debug|x64.Build.0 = Debug|Any CPU
-		{67139F68-8F19-4978-831D-5FD07FC5F1AA}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{67139F68-8F19-4978-831D-5FD07FC5F1AA}.Debug|x86.Build.0 = Debug|Any CPU
-		{67139F68-8F19-4978-831D-5FD07FC5F1AA}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{67139F68-8F19-4978-831D-5FD07FC5F1AA}.Release|Any CPU.Build.0 = Release|Any CPU
-		{67139F68-8F19-4978-831D-5FD07FC5F1AA}.Release|x64.ActiveCfg = Release|Any CPU
-		{67139F68-8F19-4978-831D-5FD07FC5F1AA}.Release|x64.Build.0 = Release|Any CPU
-		{67139F68-8F19-4978-831D-5FD07FC5F1AA}.Release|x86.ActiveCfg = Release|Any CPU
-		{67139F68-8F19-4978-831D-5FD07FC5F1AA}.Release|x86.Build.0 = Release|Any CPU
 		{C4E7E7AE-6959-41D0-90FE-B9B015AB1ED2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{C4E7E7AE-6959-41D0-90FE-B9B015AB1ED2}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C4E7E7AE-6959-41D0-90FE-B9B015AB1ED2}.Debug|x64.ActiveCfg = Debug|Any CPU
