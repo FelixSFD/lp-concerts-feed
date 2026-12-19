@@ -16,7 +16,7 @@ namespace Database.Setlists.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.5")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             modelBuilder.Entity("Database.Setlists.DataObjects.AlbumDo", b =>
@@ -96,16 +96,6 @@ namespace Database.Setlists.Migrations
                         .HasColumnType("varchar(63)")
                         .HasColumnName("ConcertType");
 
-                    b.Property<string>("EvaluationConcertId")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasMaxLength(63)
-                        .HasColumnType("varchar(63)")
-                        .HasComputedColumnSql("CASE WHEN `IsEvaluationSetlist` THEN `ConcertId` ELSE NULL END", true);
-
-                    b.Property<bool>("IsEvaluationSetlist")
-                        .IsConcurrencyToken()
-                        .HasColumnType("tinyint(1)");
-
                     b.Property<string>("LinkinpediaUrl")
                         .HasMaxLength(127)
                         .HasColumnType("varchar(127)")
@@ -117,9 +107,6 @@ namespace Database.Setlists.Migrations
                         .HasColumnName("SetName");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("EvaluationConcertId")
-                        .IsUnique();
 
                     b.ToTable("Setlist");
                 });
@@ -232,72 +219,6 @@ namespace Database.Setlists.Migrations
                     b.HasIndex("SongId");
 
                     b.ToTable("SetlistEntrySongExtra");
-                });
-
-            modelBuilder.Entity("Database.Setlists.DataObjects.SetlistGuessDo", b =>
-                {
-                    b.Property<string>("ConcertId")
-                        .HasMaxLength(63)
-                        .HasColumnType("varchar(63)");
-
-                    b.Property<string>("UserId")
-                        .HasMaxLength(63)
-                        .HasColumnType("varchar(63)");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetime");
-
-                    b.Property<DateTimeOffset?>("UpdatedAt")
-                        .HasColumnType("datetime");
-
-                    b.HasKey("ConcertId", "UserId");
-
-                    b.ToTable("SetlistGuess");
-                });
-
-            modelBuilder.Entity("Database.Setlists.DataObjects.SetlistGuessEntryDo", b =>
-                {
-                    b.Property<string>("ConcertId")
-                        .HasMaxLength(63)
-                        .HasColumnType("varchar(63)");
-
-                    b.Property<string>("UserId")
-                        .HasMaxLength(63)
-                        .HasColumnType("varchar(63)");
-
-                    b.Property<uint>("Position")
-                        .HasColumnType("int unsigned");
-
-                    b.Property<uint?>("SongId")
-                        .HasColumnType("int unsigned");
-
-                    b.Property<uint?>("SongMashupId")
-                        .HasColumnType("int unsigned");
-
-                    b.Property<uint?>("SongVariantId")
-                        .HasColumnType("int unsigned");
-
-                    b.HasKey("ConcertId", "UserId", "Position");
-
-                    b.HasIndex("SongId");
-
-                    b.HasIndex("SongMashupId");
-
-                    b.HasIndex("SongVariantId");
-
-                    b.HasIndex("ConcertId", "UserId", "SongId")
-                        .IsUnique();
-
-                    b.HasIndex("ConcertId", "UserId", "SongMashupId")
-                        .IsUnique();
-
-                    b.HasIndex("ConcertId", "UserId", "SongVariantId")
-                        .IsUnique();
-
-                    b.ToTable("SetlistGuessEntry", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_SetlistGuessEntry_OneItem", "((`SongId` IS NOT NULL) + (`SongVariantId` IS NOT NULL) + (`SongMashupId` IS NOT NULL)) = 1");
-                        });
                 });
 
             modelBuilder.Entity("Database.Setlists.DataObjects.SongDo", b =>
@@ -480,32 +401,6 @@ namespace Database.Setlists.Migrations
                     b.Navigation("Song");
                 });
 
-            modelBuilder.Entity("Database.Setlists.DataObjects.SetlistGuessEntryDo", b =>
-                {
-                    b.HasOne("Database.Setlists.DataObjects.SongDo", null)
-                        .WithMany()
-                        .HasForeignKey("SongId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Database.Setlists.DataObjects.SongMashupDo", null)
-                        .WithMany()
-                        .HasForeignKey("SongMashupId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Database.Setlists.DataObjects.SongVariantDo", null)
-                        .WithMany()
-                        .HasForeignKey("SongVariantId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Database.Setlists.DataObjects.SetlistGuessDo", "Guess")
-                        .WithMany("Entries")
-                        .HasForeignKey("ConcertId", "UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Guess");
-                });
-
             modelBuilder.Entity("Database.Setlists.DataObjects.SongDo", b =>
                 {
                     b.HasOne("Database.Setlists.DataObjects.AlbumDo", "Album")
@@ -558,11 +453,6 @@ namespace Database.Setlists.Migrations
             modelBuilder.Entity("Database.Setlists.DataObjects.SetlistEntryDo", b =>
                 {
                     b.Navigation("SongExtras");
-                });
-
-            modelBuilder.Entity("Database.Setlists.DataObjects.SetlistGuessDo", b =>
-                {
-                    b.Navigation("Entries");
                 });
 
             modelBuilder.Entity("Database.Setlists.DataObjects.SongDo", b =>
