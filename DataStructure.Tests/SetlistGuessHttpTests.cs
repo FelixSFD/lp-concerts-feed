@@ -35,14 +35,17 @@ public class SetlistGuessHttpTests
     public async Task EndpointsEnforceAuthenticationOwnershipAndManagerPermissions()
     {
         var repository = Substitute.For<ISetlistGuessRepository>();
+        var song = new SongDo { Id = 1, Title = "Song", Album = new AlbumDo { Title = "Album" } };
+        var variant = new SongVariantDo { Id = 2, Song = song, VariantName = "Acoustic" };
         repository.GetAsync("concert", "owner", Arg.Any<CancellationToken>()).Returns(new SetlistGuessDo
         {
             ConcertId = "concert", UserId = "owner", CreatedAt = DateTimeOffset.UtcNow,
             Entries =
             [
-                new SetlistGuessEntryDo { ConcertId = "concert", UserId = "owner", Position = 2, SongMashupId = 3 },
-                new SetlistGuessEntryDo { ConcertId = "concert", UserId = "owner", Position = 0, SongId = 1 },
-                new SetlistGuessEntryDo { ConcertId = "concert", UserId = "owner", Position = 1, SongVariantId = 2 }
+                new SetlistGuessEntryDo { ConcertId = "concert", UserId = "owner", Position = 2, SongMashupId = 3,
+                    SongMashup = new SongMashupDo { Id = 3, Title = "Mashup" } },
+                new SetlistGuessEntryDo { ConcertId = "concert", UserId = "owner", Position = 0, SongId = 1, Song = song },
+                new SetlistGuessEntryDo { ConcertId = "concert", UserId = "owner", Position = 1, SongVariantId = 2, SongVariant = variant }
             ]
         });
         repository.CatalogItemsExistAsync(Arg.Any<System.Collections.Generic.IReadOnlyCollection<SetlistGuessEntryDo>>(),
@@ -55,7 +58,8 @@ public class SetlistGuessHttpTests
             .Returns((new SetlistGuessDo
             {
                 ConcertId = "concert", UserId = "owner", CreatedAt = DateTimeOffset.UtcNow,
-                Entries = [new SetlistGuessEntryDo { ConcertId = "concert", UserId = "owner", Position = 0, SongVariantId = 2 }]
+                Entries = [new SetlistGuessEntryDo { ConcertId = "concert", UserId = "owner", Position = 0,
+                    SongVariantId = 2, SongVariant = variant }]
             }, true));
         repository.GetEvaluationSetlistAsync("concert", Arg.Any<CancellationToken>()).Returns((uint?)42);
         repository.SetEvaluationSetlistAsync("concert", 1, Arg.Any<CancellationToken>()).Returns(true);
@@ -64,8 +68,13 @@ public class SetlistGuessHttpTests
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddControllers()
-            .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(
-                new JsonStringEnumConverter<SetlistGuessItemDto.TypeEnum>(JsonNamingPolicy.CamelCase, allowIntegerValues: false)))
+            .AddJsonOptions(options =>
+            {
+                options.JsonSerializerOptions.Converters.Add(
+                    new JsonStringEnumConverter<SetlistGuessItemDto.TypeEnum>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+                options.JsonSerializerOptions.Converters.Add(
+                    new JsonStringEnumConverter<SetlistGuessResponseItemDto.TypeEnum>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+            })
             .AddApplicationPart(typeof(SetlistGuessesController).Assembly);
         builder.Services.AddAuthentication("test").AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>("test", _ => { });
         builder.Services.AddAuthorization();
@@ -91,20 +100,24 @@ public class SetlistGuessHttpTests
             Assert.Equal(HttpStatusCode.OK, owned.StatusCode);
             Assert.True(owned.Headers.CacheControl!.NoStore);
             var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-            jsonOptions.Converters.Add(new JsonStringEnumConverter<SetlistGuessItemDto.TypeEnum>(
+            jsonOptions.Converters.Add(new JsonStringEnumConverter<SetlistGuessResponseItemDto.TypeEnum>(
                 JsonNamingPolicy.CamelCase, allowIntegerValues: false));
             var response = await owned.Content.ReadFromJsonAsync<SetlistGuessResponseDto>(jsonOptions);
             Assert.NotNull(response);
             Assert.Equal("concert", response.ConcertId);
-            Assert.Equal(new[] { SetlistGuessItemDto.TypeEnum.Song, SetlistGuessItemDto.TypeEnum.Variant,
-                SetlistGuessItemDto.TypeEnum.Mashup }, System.Linq.Enumerable.Select(response.Entries, entry => entry.Type));
+            Assert.Equal(new[] { SetlistGuessResponseItemDto.TypeEnum.Song, SetlistGuessResponseItemDto.TypeEnum.Variant,
+                SetlistGuessResponseItemDto.TypeEnum.Mashup }, System.Linq.Enumerable.Select(response.Entries, entry => entry.Type));
             Assert.Equal(new long[] { 1, 2, 3 }, System.Linq.Enumerable.Select(response.Entries, entry => entry.Id));
+            Assert.Equal(new[] { "Song", "Song (Acoustic)", "Mashup" },
+                System.Linq.Enumerable.Select(response.Entries, entry => entry.Title));
+            Assert.Equal(new[] { "Album", "Album", null },
+                System.Linq.Enumerable.Select(response.Entries, entry => entry.AlbumTitle));
             using var raw = JsonDocument.Parse(await owned.Content.ReadAsStringAsync());
             Assert.Equal("song", raw.RootElement.GetProperty("entries")[0].GetProperty("type").GetString());
             Assert.Equal("variant", raw.RootElement.GetProperty("entries")[1].GetProperty("type").GetString());
             Assert.Equal("mashup", raw.RootElement.GetProperty("entries")[2].GetProperty("type").GetString());
             using var requestContent = new StringContent(
-                "{\"userId\":\"other\",\"entries\":[{\"type\":\"song\",\"id\":1,\"act\":1,\"extraNotes\":\"note\"},{\"type\":\"variant\",\"id\":2},{\"type\":\"mashup\",\"id\":3}]}",
+                "{\"userId\":\"other\",\"entries\":[{\"type\":\"song\",\"id\":1,\"act\":1,\"extraNotes\":\"note\"},{\"type\":\"variant\",\"id\":2,\"title\":\"spoof\",\"albumTitle\":\"spoof\"},{\"type\":\"mashup\",\"id\":3}]}",
                 System.Text.Encoding.UTF8, "application/json");
             var created = await client.PutAsync(guessPath, requestContent);
             Assert.Equal(HttpStatusCode.Created, created.StatusCode);
@@ -115,6 +128,8 @@ public class SetlistGuessHttpTests
                     entries[2].SongMashupId == 3 && entries[2].Position == 2), Arg.Any<CancellationToken>());
             using var createdJson = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
             Assert.Equal("variant", createdJson.RootElement.GetProperty("entries")[0].GetProperty("type").GetString());
+            Assert.Equal("Song (Acoustic)", createdJson.RootElement.GetProperty("entries")[0].GetProperty("title").GetString());
+            Assert.Equal("Album", createdJson.RootElement.GetProperty("entries")[0].GetProperty("albumTitle").GetString());
             var designated = await client.GetFromJsonAsync<EvaluationSetlistResponseDto>("/v3/concerts/concert/evaluation-setlist");
             Assert.Equal(42, designated!.SetlistId);
             client.DefaultRequestHeaders.Remove("X-Test-User");

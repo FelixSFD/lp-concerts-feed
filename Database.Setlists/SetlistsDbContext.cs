@@ -55,9 +55,9 @@ public class SetlistsDbContext(DbContextOptions<SetlistsDbContext> options) : Db
                 "((`SongId` IS NOT NULL) + (`SongVariantId` IS NOT NULL) + (`SongMashupId` IS NOT NULL)) = 1"));
             entity.HasOne(e => e.Guess).WithMany(g => g.Entries)
                 .HasForeignKey(e => new { e.ConcertId, e.UserId }).OnDelete(DeleteBehavior.Cascade);
-            entity.HasOne<SongDo>().WithMany().HasForeignKey(e => e.SongId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasOne<SongVariantDo>().WithMany().HasForeignKey(e => e.SongVariantId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasOne<SongMashupDo>().WithMany().HasForeignKey(e => e.SongMashupId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(e => e.Song).WithMany().HasForeignKey(e => e.SongId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(e => e.SongVariant).WithMany().HasForeignKey(e => e.SongVariantId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(e => e.SongMashup).WithMany().HasForeignKey(e => e.SongMashupId).OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(e => new { e.ConcertId, e.UserId, e.SongId }).IsUnique();
             entity.HasIndex(e => new { e.ConcertId, e.UserId, e.SongVariantId }).IsUnique();
             entity.HasIndex(e => new { e.ConcertId, e.UserId, e.SongMashupId }).IsUnique();

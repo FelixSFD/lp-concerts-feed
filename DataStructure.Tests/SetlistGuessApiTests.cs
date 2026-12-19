@@ -38,13 +38,14 @@ public class SetlistGuessApiTests
     }
 
     [Theory]
-    [InlineData(SetlistGuessItemDto.TypeEnum.Song, SetlistGuessEntryType.Song)]
-    [InlineData(SetlistGuessItemDto.TypeEnum.Variant, SetlistGuessEntryType.Variant)]
-    [InlineData(SetlistGuessItemDto.TypeEnum.Mashup, SetlistGuessEntryType.Mashup)]
-    public void GuessTypes_MapInBothDirections(SetlistGuessItemDto.TypeEnum dto, SetlistGuessEntryType bo)
+    [InlineData(SetlistGuessItemDto.TypeEnum.Song, SetlistGuessEntryType.Song, SetlistGuessResponseItemDto.TypeEnum.Song)]
+    [InlineData(SetlistGuessItemDto.TypeEnum.Variant, SetlistGuessEntryType.Variant, SetlistGuessResponseItemDto.TypeEnum.Variant)]
+    [InlineData(SetlistGuessItemDto.TypeEnum.Mashup, SetlistGuessEntryType.Mashup, SetlistGuessResponseItemDto.TypeEnum.Mashup)]
+    public void GuessTypes_MapInBothDirections(SetlistGuessItemDto.TypeEnum dto, SetlistGuessEntryType bo,
+        SetlistGuessResponseItemDto.TypeEnum responseDto)
     {
         Assert.Equal(bo, Server.Api.DtoMapper.ToBo(dto));
-        Assert.Equal(dto, Server.Api.DtoMapper.ToDto(bo));
+        Assert.Equal(responseDto, Server.Api.DtoMapper.ToDto(bo));
     }
 
     [Fact]

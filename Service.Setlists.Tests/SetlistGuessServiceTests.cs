@@ -24,7 +24,7 @@ public class SetlistGuessServiceTests
                 Arg.Any<IReadOnlyList<SetlistGuessEntryDo>>(), Arg.Any<CancellationToken>())
             .Returns((SavedGuess(), true));
         var service = new SetlistGuessService(_repository, NullLogger<SetlistGuessService>.Instance);
-        SetlistGuessEntryBo[] items =
+        SetlistGuessSelectionBo[] items =
         [
             new(SetlistGuessEntryType.Song, 1),
             new(SetlistGuessEntryType.Variant, 1),
@@ -62,6 +62,26 @@ public class SetlistGuessServiceTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new SetlistGuessService(_repository, NullLogger<SetlistGuessService>.Instance).GetAsync("concert", "user", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Get_MapsSongAndVariantWithoutAlbumOrVariantName()
+    {
+        var guess = SavedGuess();
+        guess.Entries =
+        [
+            new SetlistGuessEntryDo { ConcertId = "concert", UserId = "user", Position = 0,
+                SongId = 1, Song = new SongDo { Title = "Song" } },
+            new SetlistGuessEntryDo { ConcertId = "concert", UserId = "user", Position = 1,
+                SongVariantId = 2, SongVariant = new SongVariantDo { Song = new SongDo { Title = "Song" } } }
+        ];
+        _repository.GetAsync("concert", "user", CancellationToken.None).Returns(guess);
+
+        var result = await new SetlistGuessService(_repository, NullLogger<SetlistGuessService>.Instance)
+            .GetAsync("concert", "user", CancellationToken.None);
+
+        Assert.Equal([new SetlistGuessEntryBo(SetlistGuessEntryType.Song, 1, "Song", null),
+            new SetlistGuessEntryBo(SetlistGuessEntryType.Variant, 2, "Song", null)], result!.Entries);
     }
 
     [Fact]
@@ -136,9 +156,13 @@ public class SetlistGuessServiceTests
         UpdatedAt = new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero),
         Entries =
         [
-            new SetlistGuessEntryDo { ConcertId = "concert", UserId = "user", Position = 2, SongMashupId = 3 },
-            new SetlistGuessEntryDo { ConcertId = "concert", UserId = "user", Position = 0, SongId = 1 },
-            new SetlistGuessEntryDo { ConcertId = "concert", UserId = "user", Position = 1, SongVariantId = 2 }
+            new SetlistGuessEntryDo { ConcertId = "concert", UserId = "user", Position = 2, SongMashupId = 3,
+                SongMashup = new SongMashupDo { Id = 3, Title = "Mashup" } },
+            new SetlistGuessEntryDo { ConcertId = "concert", UserId = "user", Position = 0, SongId = 1,
+                Song = new SongDo { Id = 1, Title = "Song", Album = new AlbumDo { Title = "Album" } } },
+            new SetlistGuessEntryDo { ConcertId = "concert", UserId = "user", Position = 1, SongVariantId = 2,
+                SongVariant = new SongVariantDo { Id = 2, VariantName = "Acoustic",
+                    Song = new SongDo { Title = "Song", Album = new AlbumDo { Title = "Album" } } } }
         ]
     };
 
@@ -148,8 +172,8 @@ public class SetlistGuessServiceTests
         Assert.Equal("user", guess.UserId);
         Assert.Equal(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), guess.CreatedAt);
         Assert.Equal(new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero), guess.UpdatedAt);
-        Assert.Equal([new SetlistGuessEntryBo(SetlistGuessEntryType.Song, 1),
-            new SetlistGuessEntryBo(SetlistGuessEntryType.Variant, 2),
-            new SetlistGuessEntryBo(SetlistGuessEntryType.Mashup, 3)], guess.Entries);
+        Assert.Equal([new SetlistGuessEntryBo(SetlistGuessEntryType.Song, 1, "Song", "Album"),
+            new SetlistGuessEntryBo(SetlistGuessEntryType.Variant, 2, "Song (Acoustic)", "Album"),
+            new SetlistGuessEntryBo(SetlistGuessEntryType.Mashup, 3, "Mashup", null)], guess.Entries);
     }
 }

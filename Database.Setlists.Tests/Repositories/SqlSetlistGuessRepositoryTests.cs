@@ -44,7 +44,7 @@ public class SqlSetlistGuessRepositoryTests : IAsyncLifetime
             new ConcertDo { Id = "other", ConcertTypeId = 1, VenueId = venue.Id, PostedStartTime = DateTime.UtcNow });
         await _tours.SaveChangesAsync();
 
-        var song = new SongDo { Title = "Song" };
+        var song = new SongDo { Title = "Song", Album = new AlbumDo { Title = "Album" } };
         var variant = new SongVariantDo { Song = song, VariantName = "Variant" };
         var mashup = new SongMashupDo { Title = "Mashup", Songs = [] };
         _setlists.AddRange(song, variant, mashup);
@@ -67,17 +67,31 @@ public class SqlSetlistGuessRepositoryTests : IAsyncLifetime
         var (created, isNew) = await repository.ReplaceAsync("concert", "user", Entries("user"), default);
         Assert.True(isNew);
         Assert.Equal(3, created.Entries.Count);
+        AssertCatalogDetails(created);
         _setlists.ChangeTracker.Clear();
         var saved = await repository.GetAsync("concert", "user", default);
         Assert.Equal(new uint?[] { _songId, null, null }, saved!.Entries.OrderBy(e => e.Position).Select(e => e.SongId));
+        AssertCatalogDetails(saved);
         Assert.Null(await repository.GetAsync("concert", "another-user", default));
 
         var reordered = Entries("user").Reverse().Select((e, i) => { e.Position = (uint)i; return e; }).ToArray();
         var (updated, createdAgain) = await repository.ReplaceAsync("concert", "user", reordered, default);
         Assert.False(createdAgain);
         Assert.NotNull(updated.UpdatedAt);
+        AssertCatalogDetails(updated);
         _setlists.ChangeTracker.Clear();
         Assert.Equal(_mashupId, (await repository.GetAsync("concert", "user", default))!.Entries.OrderBy(e => e.Position).First().SongMashupId);
+
+        var catalogSong = await _setlists.Songs.IgnoreAutoIncludes().Include(s => s.Album).SingleAsync(s => s.Id == _songId);
+        catalogSong.Title = "Updated song";
+        catalogSong.Album!.Title = "Updated album";
+        await _setlists.SaveChangesAsync();
+        _setlists.ChangeTracker.Clear();
+        var refreshed = (await repository.GetAsync("concert", "user", default))!;
+        Assert.Equal("Updated song", Assert.Single(refreshed.Entries, e => e.SongId.HasValue).Song!.Title);
+        var refreshedVariant = Assert.Single(refreshed.Entries, e => e.SongVariantId.HasValue).SongVariant!;
+        Assert.Equal("Updated song", refreshedVariant.Song.Title);
+        Assert.Equal("Updated album", refreshedVariant.Song.Album!.Title);
 
         var song = await _setlists.Songs.IgnoreAutoIncludes().SingleAsync(s => s.Id == _songId);
         _setlists.Songs.Remove(song);
@@ -252,6 +266,19 @@ public class SqlSetlistGuessRepositoryTests : IAsyncLifetime
         new() { ConcertId = "concert", UserId = userId, Position = 1, SongVariantId = _variantId },
         new() { ConcertId = "concert", UserId = userId, Position = 2, SongMashupId = _mashupId }
     ];
+
+    private static void AssertCatalogDetails(SetlistGuessDo guess)
+    {
+        var song = Assert.Single(guess.Entries, entry => entry.SongId.HasValue).Song!;
+        var variant = Assert.Single(guess.Entries, entry => entry.SongVariantId.HasValue).SongVariant!;
+        var mashup = Assert.Single(guess.Entries, entry => entry.SongMashupId.HasValue).SongMashup!;
+        Assert.Equal("Song", song.Title);
+        Assert.Equal("Album", song.Album!.Title);
+        Assert.Equal("Variant", variant.VariantName);
+        Assert.Equal("Song", variant.Song.Title);
+        Assert.Equal("Album", variant.Song.Album!.Title);
+        Assert.Equal("Mashup", mashup.Title);
+    }
 
     private static void AssertReferenceConflict(DbUpdateException exception, int number, string constraint)
     {

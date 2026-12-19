@@ -16,7 +16,7 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
         using var activity = ActivitySourceProvider.Default.StartActivity($"{nameof(SqlSetlistGuessRepository)}.{nameof(GetAsync)}");
         activity?.SetTag("concertId", concertId);
         await EnsureConcertExistsAsync(concertId, cancellationToken);
-        return await db.SetlistGuesses.AsNoTracking().Include(g => g.Entries)
+        return await GuessWithCatalog()
             .SingleOrDefaultAsync(g => g.ConcertId == concertId && g.UserId == userId, cancellationToken);
     }
 
@@ -71,10 +71,18 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
                 guess.Entries.Add(entry);
             }
             await db.SaveChangesAsync(cancellationToken);
+            var saved = await GuessWithCatalog()
+                .SingleAsync(g => g.ConcertId == concertId && g.UserId == userId, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return (guess, created);
+            return (saved, created);
         });
     }
+
+    private IQueryable<SetlistGuessDo> GuessWithCatalog() =>
+        db.SetlistGuesses.AsNoTracking().IgnoreAutoIncludes()
+            .Include(g => g.Entries).ThenInclude(e => e.Song).ThenInclude(s => s!.Album)
+            .Include(g => g.Entries).ThenInclude(e => e.SongVariant).ThenInclude(v => v!.Song).ThenInclude(s => s.Album)
+            .Include(g => g.Entries).ThenInclude(e => e.SongMashup);
 
     /// <inheritdoc />
     public async Task<bool> DeleteAsync(string concertId, string userId, CancellationToken cancellationToken)

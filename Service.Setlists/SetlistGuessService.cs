@@ -22,7 +22,7 @@ public class SetlistGuessService(ISetlistGuessRepository repository, ILogger<Set
 
     /// <summary>Creates or replaces the current user's complete ordered guess.</summary>
     public async Task<(SetlistGuessBo Guess, bool Created)> ReplaceAsync(string concertId, string userId,
-        IReadOnlyList<SetlistGuessEntryBo>? items, CancellationToken cancellationToken)
+        IReadOnlyList<SetlistGuessSelectionBo>? items, CancellationToken cancellationToken)
     {
         using var activity = ActivitySourceProvider.Default.StartActivity();
         activity?.SetTag("concertId", concertId);

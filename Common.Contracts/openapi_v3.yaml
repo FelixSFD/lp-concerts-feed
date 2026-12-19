@@ -4854,6 +4854,25 @@ components:
           minItems: 1
           items:
             $ref: '#/components/schemas/SetlistGuessItem'
+    SetlistGuessResponseItem:
+      type: object
+      required: [type, id, title]
+      properties:
+        type:
+          type: string
+          enum: [song, variant, mashup]
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 4294967295
+        title:
+          type: string
+          description: Song or mashup title; variants include the base song and variant name.
+        albumTitle:
+          type: string
+          nullable: true
+          description: Album of the song or variant's base song, if available. Mashups have no single album.
     SetlistGuessResponse:
       type: object
       required: [concertId, createdAt, entries]
@@ -4870,7 +4889,7 @@ components:
         entries:
           type: array
           items:
-            $ref: '#/components/schemas/SetlistGuessItem'
+            $ref: '#/components/schemas/SetlistGuessResponseItem'
     EvaluationSetlistRequest:
       type: object
       required: [setlistId]

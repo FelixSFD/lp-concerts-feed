@@ -32,4 +32,13 @@ public class SetlistGuessEntryDo
 
     /// <summary>Owning guess.</summary>
     public SetlistGuessDo Guess { get; set; } = null!;
+
+    /// <summary>Referenced song, if this entry is a song.</summary>
+    public SongDo? Song { get; set; }
+
+    /// <summary>Referenced song variant, if this entry is a variant.</summary>
+    public SongVariantDo? SongVariant { get; set; }
+
+    /// <summary>Referenced mashup, if this entry is a mashup.</summary>
+    public SongMashupDo? SongMashup { get; set; }
 }

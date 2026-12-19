@@ -24,10 +24,15 @@ public static class DtoMapper
     public static SetlistGuessEntryBo ToDto(SetlistGuessEntryDo entry) =>
         (entry.SongId, entry.SongVariantId, entry.SongMashupId) switch
         {
-            (uint songId, null, null) => new SetlistGuessEntryBo(SetlistGuessEntryType.Song, songId),
-            (null, uint variantId, null) => new SetlistGuessEntryBo(SetlistGuessEntryType.Variant, variantId),
-            (null, null, uint mashupId) => new SetlistGuessEntryBo(SetlistGuessEntryType.Mashup, mashupId),
-            _ => throw new InvalidOperationException("A guess entry must reference exactly one catalog item.")
+            (uint songId, null, null) when entry.Song is { } song =>
+                new SetlistGuessEntryBo(SetlistGuessEntryType.Song, songId, song.Title, song.Album?.Title),
+            (null, uint variantId, null) when entry.SongVariant is { Song: { } song } variant =>
+                new SetlistGuessEntryBo(SetlistGuessEntryType.Variant, variantId,
+                    string.IsNullOrEmpty(variant.VariantName) ? song.Title : GetEntryTitleForSongVariant(song, variant)!,
+                    song.Album?.Title),
+            (null, null, uint mashupId) when entry.SongMashup is { } mashup =>
+                new SetlistGuessEntryBo(SetlistGuessEntryType.Mashup, mashupId, mashup.Title, null),
+            _ => throw new InvalidOperationException("A guess entry must reference exactly one loaded catalog item.")
         };
 
     /// <summary>
