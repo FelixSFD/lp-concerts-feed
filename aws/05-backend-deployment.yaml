@@ -964,60 +964,6 @@ Resources:
                 Resource:
                   - !Sub "${ConcertsDynamoDBTable.Arn}"
                   - !Sub "${ConcertsDynamoDBTable.Arn}*"
-  
-  ConcertReminderLambdaExecutionRole:
-    Type: AWS::IAM::Role
-    Properties:
-      Description: "Execution role for Lambda that sends reminders for concerts"
-      AssumeRolePolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service: lambda.amazonaws.com
-            Action: sts:AssumeRole
-      ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-      Policies:
-        - PolicyName: LambdaSQS
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - SQS:SendMessage
-                Resource:
-                  - !Sub "${SendPushNotificationQueue.Arn}"
-                  - !Sub "${SendPushNotificationQueue.Arn}*"
-        - PolicyName: ReadConcerts
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - dynamodb:GetItem
-                  - dynamodb:DescribeTable
-                  - dynamodb:Scan
-                  - dynamodb:Query
-                Resource:
-                  - !Sub "${ConcertsDynamoDBTable.Arn}"
-                  - !Sub "${ConcertsDynamoDBTable.Arn}*"
-        - PolicyName: UpdateConcertNotificationHistory
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - dynamodb:PutItem
-                  - dynamodb:GetItem
-                  - dynamodb:UpdateItem
-                  - dynamodb:DeleteItem
-                  - dynamodb:DescribeTable
-                  - dynamodb:Scan
-                  - dynamodb:Query
-                Resource:
-                  - !Sub "${ConcertNotificationHistoryTable.Arn}"
-                  - !Sub "${ConcertNotificationHistoryTable.Arn}*"
 
   SetlistsWriteLambdaExecutionRole:
     Type: AWS::IAM::Role
@@ -2056,34 +2002,6 @@ Resources:
           Type: Schedule
           Properties:
             Schedule: cron(3/10 * * * ? *)
-            Description: Runs every 10 minutes
-            Enabled: true
-  
-  ConcertReminderFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      Handler: bootstrap
-      Role: !GetAtt ConcertReminderLambdaExecutionRole.Arn
-      Description: .NET function to send reminders about the next concert
-      CodeUri: ../lambda_packages/Lambda.ConcertReminder.zip
-      Runtime: provided.al2023
-      Architectures:
-        - arm64
-      Tracing: Active
-      MemorySize: 128
-      Environment:
-        Variables:
-          CONCERTS_TABLE_NAME: !Ref ConcertsDynamoDBTable
-          CONCERT_NOTIFICATION_HISTORY_TABLE_NAME: !Ref ConcertNotificationHistoryTable
-          PUSH_QUEUE_URL: !Ref SendPushNotificationQueue
-      LoggingConfig:
-        LogFormat: JSON
-        ApplicationLogLevel: DEBUG
-      Events:
-        ScheduledEvent:
-          Type: Schedule
-          Properties:
-            Schedule: cron(1/10 * * * ? *)
             Description: Runs every 10 minutes
             Enabled: true
   
