@@ -45,6 +45,8 @@ The Cognito switch to SES is a separate, opt-in step:
 4. Set the GitHub environment variable `ENABLE_COGNITO_SES_EMAIL` to `true` and redeploy the backend, or set the CloudFormation parameter `EnableCognitoSesEmail` to `true` for a manual deployment. Cognito then sends from `LP Concert Calendar <no-reply@<RootDomain>>` using SES; SES charges apply.
 5. In a suitable test environment, verify that signup, email address verification, and password reset emails arrive with a usable code. Cognito uses the same branded code template for all three.
 
+The code email is defined in `ses_templates/verification-message.yaml` and included by the backend template. Rebuild and redeploy the backend stack after changing it so SAM packages the updated snippet.
+
 Before switching an existing pool, check its deployed email configuration for out-of-band settings. To roll back, set the variable or parameter to `false` and redeploy the backend, then verify email delivery. Remove the backend's SES import before deleting or replacing the SES stack: CloudFormation prevents deleting or changing an export that another stack imports.
 
 
