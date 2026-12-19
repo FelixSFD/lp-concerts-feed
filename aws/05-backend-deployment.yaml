@@ -877,37 +877,6 @@ Resources:
                 Resource:
                   - !Sub "${UserNotificationSettingsTable.Arn}"
                   - !Sub "${UserNotificationSettingsTable.Arn}*"
-  
-  ConcertStatusUpdaterLambdaExecutionRole:
-    Type: AWS::IAM::Role
-    Properties:
-      Description: "Execution role for Lambda that sends updates the status of concerts automatically"
-      AssumeRolePolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service: lambda.amazonaws.com
-            Action: sts:AssumeRole
-      ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-      Policies:
-        - PolicyName: UpdateConcerts
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action:
-                  - dynamodb:PutItem
-                  - dynamodb:GetItem
-                  - dynamodb:UpdateItem
-                  - dynamodb:DeleteItem
-                  - dynamodb:DescribeTable
-                  - dynamodb:Scan
-                  - dynamodb:Query
-                Resource:
-                  - !Sub "${ConcertsDynamoDBTable.Arn}"
-                  - !Sub "${ConcertsDynamoDBTable.Arn}*"
 
   SetlistsWriteLambdaExecutionRole:
     Type: AWS::IAM::Role
@@ -1848,32 +1817,6 @@ Resources:
       LoggingConfig:
         LogFormat: JSON
         ApplicationLogLevel: DEBUG
-
-  ConcertStatusUpdaterFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      Handler: bootstrap
-      Role: !GetAtt ConcertStatusUpdaterLambdaExecutionRole.Arn
-      Description: .NET function to automatically update the status of concerts
-      CodeUri: ../lambda_packages/Lambda.ConcertStatusUpdater.zip
-      Runtime: provided.al2023
-      Architectures:
-        - arm64
-      Tracing: Active
-      MemorySize: 128
-      Environment:
-        Variables:
-          CONCERTS_TABLE_NAME: !Ref ConcertsDynamoDBTable
-      LoggingConfig:
-        LogFormat: JSON
-        ApplicationLogLevel: DEBUG
-      Events:
-        ScheduledEvent:
-          Type: Schedule
-          Properties:
-            Schedule: cron(3/10 * * * ? *)
-            Description: Runs every 10 minutes
-            Enabled: true
   
   
   ConcertCalendarFeedFunction:
