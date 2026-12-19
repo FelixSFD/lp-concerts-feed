@@ -121,6 +121,20 @@ export class UsersService {
   }
 
   /**
+   * Returns an up-to-date user profile for administrators.
+   */
+  getUserById(userId: string) {
+    return this.usersApi.getUserById(userId, getRequestIdParameter(false));
+  }
+
+  /**
+   * Updates a user's profile as an administrator.
+   */
+  updateUserProfile(userId: string, request: UpdateUserProfileDto) {
+    return firstValueFrom(this.usersApi.updateUserProfile(userId, request));
+  }
+
+  /**
    * Returns public information about a user.
    * @param userId ID of the user
    */

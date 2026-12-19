@@ -5,7 +5,7 @@ import {ProblemDetailsDto, UserDto} from '../../../../../modules/lpshows-api/v3'
 import {UsersService} from '../../../../../services/users.service';
 import {Toast} from 'primeng/toast';
 import {MessageService} from 'primeng/api';
-import {Button} from 'primeng/button';
+import {ButtonDirective} from 'primeng/button';
 import {ButtonGroup} from 'primeng/buttongroup';
 import {Card} from 'primeng/card';
 import {TableLazyLoadEvent, TableModule} from 'primeng/table';
@@ -16,7 +16,7 @@ import {catchError, EMPTY, finalize, Subject, switchMap, tap, timer} from 'rxjs'
   selector: 'app-manage-users-page',
   imports: [
     Toast,
-    Button,
+    ButtonDirective,
     ButtonGroup,
     Card,
     TableModule,
