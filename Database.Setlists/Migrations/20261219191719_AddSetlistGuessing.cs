@@ -11,18 +11,21 @@ namespace Database.Setlists.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.CreateTable(
-                name: "ConcertEvaluationSetlist",
-                columns: table => new
-                {
-                    ConcertId = table.Column<string>(type: "varchar(63)", maxLength: 63, nullable: false),
-                    SetlistId = table.Column<uint>(type: "int unsigned", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ConcertEvaluationSetlist", x => x.ConcertId);
-                })
-                .Annotation("MySQL:Charset", "utf8mb4");
+            migrationBuilder.AddColumn<bool>(
+                name: "IsMainSetlist",
+                table: "Setlist",
+                type: "tinyint(1)",
+                nullable: false,
+                defaultValue: false);
+
+            migrationBuilder.AddColumn<string>(
+                name: "EvaluationConcertId",
+                table: "Setlist",
+                type: "varchar(63)",
+                maxLength: 63,
+                nullable: true,
+                computedColumnSql: "CASE WHEN `IsMainSetlist` THEN `ConcertId` ELSE NULL END",
+                stored: true);
 
             migrationBuilder.CreateTable(
                 name: "SetlistGuess",
@@ -82,9 +85,9 @@ namespace Database.Setlists.Migrations
                 .Annotation("MySQL:Charset", "utf8mb4");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Setlist_ConcertId_Id",
+                name: "IX_Setlist_EvaluationConcertId",
                 table: "Setlist",
-                columns: new[] { "ConcertId", "Id" },
+                column: "EvaluationConcertId",
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -119,38 +122,11 @@ namespace Database.Setlists.Migrations
                 name: "IX_SetlistGuessEntry_SongVariantId",
                 table: "SetlistGuessEntry",
                 column: "SongVariantId");
-
-            // Concert belongs to ToursDbContext; the remaining composite reference uses
-            // an index rather than an EF alternate key so setlists can still be moved.
-            migrationBuilder.AddForeignKey(
-                name: "FK_SetlistGuess_Concert_ConcertId",
-                table: "SetlistGuess",
-                column: "ConcertId",
-                principalTable: "Concert",
-                principalColumn: "Id",
-                onDelete: ReferentialAction.Restrict);
-            migrationBuilder.AddForeignKey(
-                name: "FK_ConcertEvaluationSetlist_Concert_ConcertId",
-                table: "ConcertEvaluationSetlist",
-                column: "ConcertId",
-                principalTable: "Concert",
-                principalColumn: "Id",
-                onDelete: ReferentialAction.Restrict);
-            migrationBuilder.AddForeignKey(
-                name: "FK_ConcertEvaluationSetlist_Setlist",
-                table: "ConcertEvaluationSetlist",
-                columns: new[] { "ConcertId", "SetlistId" },
-                principalTable: "Setlist",
-                principalColumns: new[] { "ConcertId", "Id" },
-                onDelete: ReferentialAction.Restrict);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "ConcertEvaluationSetlist");
-
             migrationBuilder.DropTable(
                 name: "SetlistGuessEntry");
 
@@ -158,7 +134,15 @@ namespace Database.Setlists.Migrations
                 name: "SetlistGuess");
 
             migrationBuilder.DropIndex(
-                name: "IX_Setlist_ConcertId_Id",
+                name: "IX_Setlist_EvaluationConcertId",
+                table: "Setlist");
+
+            migrationBuilder.DropColumn(
+                name: "EvaluationConcertId",
+                table: "Setlist");
+
+            migrationBuilder.DropColumn(
+                name: "IsMainSetlist",
                 table: "Setlist");
         }
     }

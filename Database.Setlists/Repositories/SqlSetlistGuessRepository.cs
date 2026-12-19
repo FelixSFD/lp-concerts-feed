@@ -93,7 +93,7 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
     public async Task<uint?> GetEvaluationSetlistAsync(string concertId, CancellationToken cancellationToken)
     {
         await EnsureConcertExistsAsync(concertId, cancellationToken);
-        return await db.Setlists.AsNoTracking().Where(s => s.ConcertId == concertId && s.IsEvaluationSetlist)
+        return await db.Setlists.AsNoTracking().Where(s => s.ConcertId == concertId && s.IsMainSetlist)
             .Select(s => (uint?)s.Id).SingleOrDefaultAsync(cancellationToken);
     }
 
@@ -107,10 +107,10 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
             await LockConcertAsync(concertId, cancellationToken);
             if (!await db.Setlists.AnyAsync(s => s.ConcertId == concertId && s.Id == setlistId, cancellationToken))
                 return false;
-            await db.Setlists.Where(s => s.ConcertId == concertId && s.IsEvaluationSetlist)
-                .ExecuteUpdateAsync(update => update.SetProperty(s => s.IsEvaluationSetlist, false), cancellationToken);
+            await db.Setlists.Where(s => s.ConcertId == concertId && s.IsMainSetlist)
+                .ExecuteUpdateAsync(update => update.SetProperty(s => s.IsMainSetlist, false), cancellationToken);
             var updated = await db.Setlists.Where(s => s.ConcertId == concertId && s.Id == setlistId)
-                .ExecuteUpdateAsync(update => update.SetProperty(s => s.IsEvaluationSetlist, true), cancellationToken);
+                .ExecuteUpdateAsync(update => update.SetProperty(s => s.IsMainSetlist, true), cancellationToken);
             if (updated == 0)
                 return false;
             await transaction.CommitAsync(cancellationToken);
@@ -126,8 +126,8 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
         {
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             await LockConcertAsync(concertId, cancellationToken);
-            var cleared = await db.Setlists.Where(s => s.ConcertId == concertId && s.IsEvaluationSetlist)
-                .ExecuteUpdateAsync(update => update.SetProperty(s => s.IsEvaluationSetlist, false), cancellationToken);
+            var cleared = await db.Setlists.Where(s => s.ConcertId == concertId && s.IsMainSetlist)
+                .ExecuteUpdateAsync(update => update.SetProperty(s => s.IsMainSetlist, false), cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return cleared != 0;
         });

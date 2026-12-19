@@ -35,7 +35,7 @@ public class SetlistsDbContext(DbContextOptions<SetlistsDbContext> options) : Db
     {
         foreach (var entry in ChangeTracker.Entries<SetlistDo>())
         {
-            if (!entry.Property(s => s.IsEvaluationSetlist).OriginalValue)
+            if (!entry.Property(s => s.IsMainSetlist).OriginalValue)
                 continue;
 
             if (entry.State == EntityState.Deleted ||
@@ -63,12 +63,14 @@ public class SetlistsDbContext(DbContextOptions<SetlistsDbContext> options) : Db
             entity.HasIndex(e => new { e.ConcertId, e.UserId, e.SongMashupId }).IsUnique();
         });
 
+        // A unique index allows only one main setlist per concert while permitting
+        // multiple non-main setlists, whose computed value is NULL.
         modelBuilder.Entity<SetlistDo>(entity =>
         {
-            entity.Property(s => s.IsEvaluationSetlist).IsConcurrencyToken();
+            entity.Property(s => s.IsMainSetlist).IsConcurrencyToken();
             entity.Property<string?>("EvaluationConcertId")
                 .HasMaxLength(DataConstants.ConcertIdLength)
-                .HasComputedColumnSql("CASE WHEN `IsEvaluationSetlist` THEN `ConcertId` ELSE NULL END", stored: true);
+                .HasComputedColumnSql("CASE WHEN `IsMainSetlist` THEN `ConcertId` ELSE NULL END", stored: true);
             entity.HasIndex("EvaluationConcertId").IsUnique();
         });
 

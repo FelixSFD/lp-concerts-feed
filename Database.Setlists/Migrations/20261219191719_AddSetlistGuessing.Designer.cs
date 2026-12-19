@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Database.Setlists.Migrations
 {
     [DbContext(typeof(SetlistsDbContext))]
-    [Migration("20261219181342_AddSetlistGuessing")]
+    [Migration("20261219191719_AddSetlistGuessing")]
     partial class AddSetlistGuessing
     {
         /// <inheritdoc />
@@ -43,20 +43,6 @@ namespace Database.Setlists.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Album");
-                });
-
-            modelBuilder.Entity("Database.Setlists.DataObjects.ConcertEvaluationSetlistDo", b =>
-                {
-                    b.Property<string>("ConcertId")
-                        .HasMaxLength(63)
-                        .HasColumnType("varchar(63)");
-
-                    b.Property<uint>("SetlistId")
-                        .HasColumnType("int unsigned");
-
-                    b.HasKey("ConcertId");
-
-                    b.ToTable("ConcertEvaluationSetlist");
                 });
 
             modelBuilder.Entity("Database.Setlists.DataObjects.SetlistActDo", b =>
@@ -113,6 +99,16 @@ namespace Database.Setlists.Migrations
                         .HasColumnType("varchar(63)")
                         .HasColumnName("ConcertType");
 
+                    b.Property<string>("EvaluationConcertId")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(63)
+                        .HasColumnType("varchar(63)")
+                        .HasComputedColumnSql("CASE WHEN `IsMainSetlist` THEN `ConcertId` ELSE NULL END", true);
+
+                    b.Property<bool>("IsMainSetlist")
+                        .IsConcurrencyToken()
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("LinkinpediaUrl")
                         .HasMaxLength(127)
                         .HasColumnType("varchar(127)")
@@ -125,7 +121,7 @@ namespace Database.Setlists.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ConcertId", "Id")
+                    b.HasIndex("EvaluationConcertId")
                         .IsUnique();
 
                     b.ToTable("Setlist");

@@ -185,7 +185,7 @@ public class SqlSetlistGuessRepositoryTests : IAsyncLifetime
             new SqlSetlistGuessRepository(secondContext).SetEvaluationSetlistAsync("concert", another.Id, default));
         Assert.All(results, Assert.True);
         Assert.Single(await _setlists.Setlists.AsNoTracking()
-            .Where(s => s.ConcertId == "concert" && s.IsEvaluationSetlist).ToListAsync());
+            .Where(s => s.ConcertId == "concert" && s.IsMainSetlist).ToListAsync());
     }
 
     [Fact]

@@ -468,6 +468,9 @@ using (var scope = app.Services.CreateScope())
     // Make sure some ConcertTypes exist
     await toursDb.SeedConcertTypes();
     
+    var setlistsDb = scope.ServiceProvider.GetRequiredService<SetlistsDbContext>();
+    await setlistsDb.Database.MigrateAsync();
+    
     var usersDb = scope.ServiceProvider.GetRequiredService<UsersDbContext>();
     await usersDb.Database.MigrateAsync();
 }

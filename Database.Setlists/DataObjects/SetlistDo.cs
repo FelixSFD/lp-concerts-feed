@@ -62,9 +62,10 @@ public class SetlistDo : BaseDo, ILinkinpediaLinkable
     public string? SetName { get; set; }
 
     /// <summary>
-    /// Whether this setlist is used to evaluate guesses for the concert.
+    /// Whether this setlist is the main setlist (not rehearsals etc.) for the concert.
+    /// This is used to determine the results of the setlist guessing game.
     /// </summary>
-    public bool IsEvaluationSetlist { get; set; }
+    public bool IsMainSetlist { get; set; }
     
     /// <inheritdoc/>
     [MaxLength(DataConstants.LinkinpediaUrlLength)]
