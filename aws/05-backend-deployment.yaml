@@ -1252,44 +1252,6 @@ Resources:
             Scopes:
               - !Sub ${AWS::StackName}_LpConcertsAuthServer/user_access
   
-  #ConcertsApiDomainName:
-  #  Type: AWS::ApiGateway::DomainName
-  #  DependsOn: ConcertsApi
-  #  Properties:
-  #    DomainName: !Sub api-gateway.${RootDomain}
-  #    CertificateArn: !Ref GatewaySslCertificateArn
-
-  #oncertsApiBasePathMapping:
-  #  Type: AWS::ApiGateway::BasePathMapping
-  #  Properties:
-  #    DomainName: !Ref ConcertsApiDomainName
-  #    RestApiId: !Ref ConcertsApi
-  #    BasePath: ''
-  
-  ConcertImportBucket:
-    Type: "AWS::S3::Bucket"
-    DependsOn:
-      - ImportConcertsFunction
-      - ConcertImportBucketLambdaPermission
-    Properties:
-      BucketName: !Sub ${BaseProductName}-concert-import-data
-      Tags:
-        - Key: "ProductName"
-          Value: "lpcalendar"
-        - Key: "Stage"
-          Value: !Ref BaseProductName
-        - Key: "Category"
-          Value: "storage"
-      NotificationConfiguration:
-        LambdaConfigurations:
-          - Function: !GetAtt ImportConcertsFunction.Arn
-            Event: "s3:ObjectCreated:*"
-            Filter:
-              S3Key:
-                Rules:
-                  - Name: suffix
-                    Value: csv
-  
   # Bucket to store the images
   ConcertImagesBucket:
     Type: "AWS::S3::Bucket"
@@ -1596,31 +1558,6 @@ Resources:
       Environment:
         Variables:
           CONCERTS_TABLE_NAME: !Ref ConcertsDynamoDBTable
-  
-  ImportConcertsFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      Handler: Lambda.ImportConcerts::Lambda.ImportConcerts.Function::FunctionHandler
-      Role: !GetAtt ConcertsWriteLambdaExecutionRole.Arn
-      Description: .NET function to import Concerts as CSV from DynamoDB
-      CodeUri: ../lambda_packages/Lambda.ImportConcerts.zip
-      Architectures:
-        - arm64
-      Tracing: Active
-      LoggingConfig:
-        LogFormat: JSON
-        ApplicationLogLevel: DEBUG
-      Environment:
-        Variables:
-          CONCERTS_TABLE_NAME: !Ref ConcertsDynamoDBTable
-  
-  ConcertImportBucketLambdaPermission:
-    Type: "AWS::Lambda::Permission"
-    Properties:
-      FunctionName: !GetAtt ImportConcertsFunction.Arn
-      Action: "lambda:InvokeFunction"
-      Principal: "s3.amazonaws.com"
-      SourceArn: !Sub arn:aws:s3:::${BaseProductName}-concert-import-data
   
   GetS3UploadUrlFunction:
     Type: AWS::Serverless::Function
