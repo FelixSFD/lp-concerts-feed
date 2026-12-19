@@ -447,6 +447,18 @@ Resources:
               - - 'arn:aws:s3:::'
                 - !Ref IcalSubscriptionBucket
                 - /*
+
+  BackendServerAccessPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Allow the backend server to access certain resources
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action:
+              - cognito-idp:ListUsers
+            Resource: !GetAtt CognitoAuthorizerUserPoolV3.Arn
   
   # Policy to publish to AuditLogQueue
   AuditLogQueueProducerPolicy:
