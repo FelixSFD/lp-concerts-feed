@@ -33,6 +33,20 @@ It contains the certificate used by the API Gateway and CloudFront.
 
 After deploying this, make sure to copy the ARN of the generated certificate.
 
+### Email
+
+`03-ses-deployment.yaml` creates an SES domain identity and its Easy DKIM records in the Route 53 hosted zone. Deploy it in the same AWS account and region as the backend (`eu-central-1` in GitHub Actions), before `05-backend-deployment.yaml`. It exports the identity ARN for the backend stack. Check for an existing identity or conflicting DNS records before deploying; CloudFormation cannot automatically take ownership of resources managed elsewhere.
+
+The Cognito switch to SES is a separate, opt-in step:
+
+1. Deploy the SES stack with the correct `BaseProductName`, `RootDomain`, and `HostedZoneId`. Leave `EnableCognitoSesEmail` set to `false` in the backend.
+2. Wait until SES verifies the domain and DKIM records. Check the identity in the SES console or with `aws sesv2 get-email-identity --email-identity <RootDomain> --region eu-central-1`.
+3. Confirm SES production access and adequate sending limits in that region. An SES sandbox account cannot send to unverified recipients. Request production access if necessary.
+4. Set the GitHub environment variable `ENABLE_COGNITO_SES_EMAIL` to `true` and redeploy the backend, or set the CloudFormation parameter `EnableCognitoSesEmail` to `true` for a manual deployment. Cognito then sends from `LP Concert Calendar <no-reply@<RootDomain>>` using SES; SES charges apply.
+5. In a suitable test environment, verify that signup, email address verification, and password reset emails arrive with a usable code. Cognito uses the same branded code template for all three.
+
+Before switching an existing pool, check its deployed email configuration for out-of-band settings. To roll back, set the variable or parameter to `false` and redeploy the backend, then verify email delivery. Remove the backend's SES import before deleting or replacing the SES stack: CloudFormation prevents deleting or changing an export that another stack imports.
+
 
 ### Backend
 

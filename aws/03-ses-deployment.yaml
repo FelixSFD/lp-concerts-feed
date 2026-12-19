@@ -1,0 +1,52 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: SES domain identity for LP Concert Calendar emails
+
+Parameters:
+  BaseProductName:
+    Type: String
+    Description: Prefix for exported resources
+  RootDomain:
+    Type: String
+  HostedZoneId:
+    Type: String
+
+Resources:
+  EmailIdentity:
+    Type: AWS::SES::EmailIdentity
+    Properties:
+      EmailIdentity: !Ref RootDomain
+      Tags:
+        - Key: "ProductName"
+          Value: "lpcalendar"
+        - Key: "Stage"
+          Value: !Ref BaseProductName
+        - Key: "Category"
+          Value: "mail"
+
+  EmailIdentityDnsRecords:
+    Type: AWS::Route53::RecordSetGroup
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      RecordSets:
+        - Name: !GetAtt EmailIdentity.DkimDNSTokenName1
+          Type: CNAME
+          TTL: '300'
+          ResourceRecords:
+            - !GetAtt EmailIdentity.DkimDNSTokenValue1
+        - Name: !GetAtt EmailIdentity.DkimDNSTokenName2
+          Type: CNAME
+          TTL: '300'
+          ResourceRecords:
+            - !GetAtt EmailIdentity.DkimDNSTokenValue2
+        - Name: !GetAtt EmailIdentity.DkimDNSTokenName3
+          Type: CNAME
+          TTL: '300'
+          ResourceRecords:
+            - !GetAtt EmailIdentity.DkimDNSTokenValue3
+
+Outputs:
+  EmailIdentityArn:
+    Description: ARN of the SES domain identity
+    Value: !Sub 'arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${EmailIdentity}'
+    Export:
+      Name: !Sub '${BaseProductName}-ses-email-identity-arn'
