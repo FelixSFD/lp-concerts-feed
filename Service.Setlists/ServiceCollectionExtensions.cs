@@ -46,6 +46,8 @@ public static class ServiceCollectionExtensions
             services.AddScoped<SetlistGuessService>();
             services.AddScoped<ScoreCalculator>();
             services.AddScoped<ISetlistRule, SongCountRule>();
+            services.AddScoped<ISetlistRule, SetOpenerRule>();
+            services.AddScoped<ISetlistRule, SetCloserRule>();
             services.AddScoped<IEntryRule, ExactPositionRule>();
         }
     }
