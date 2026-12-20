@@ -90,6 +90,7 @@ public sealed class GlobalExceptionHandler(
         TimeZoneNotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
 
         GuessingClosedException => (StatusCodes.Status409Conflict, "Guessing is closed"),
+        SetlistGuessConflictException => (StatusCodes.Status409Conflict, "Setlist guess conflict"),
         EvaluationSetlistInUseException => (StatusCodes.Status409Conflict, "Evaluation setlist is in use"),
         DbUpdateConcurrencyException concurrency when concurrency.Entries.Any(e => e.Entity is SetlistDo)
             => (StatusCodes.Status409Conflict, "Setlist changed concurrently"),
@@ -143,6 +144,7 @@ public sealed class GlobalExceptionHandler(
             or Service.Setlists.Exceptions.ConcertNotFoundException
             or GuessConcertNotFoundException
             or GuessingClosedException
+            or SetlistGuessConflictException
             or EvaluationSetlistInUseException
             or InvalidMashupException
             or InvalidEntryOrderException

@@ -48,6 +48,7 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
                 db.ChangeTracker.Clear();
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             await EnsureConcertPlannedAsync(concertId, cancellationToken);
+            await EnsureGuessNotScoredAsync(concertId, userId, cancellationToken);
             var guess = await db.SetlistGuesses.Include(g => g.Entries)
                 .SingleOrDefaultAsync(g => g.ConcertId == concertId && g.UserId == userId, cancellationToken);
             var created = guess is null;
@@ -94,6 +95,7 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
         {
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             await EnsureConcertPlannedAsync(concertId, cancellationToken);
+            await EnsureGuessNotScoredAsync(concertId, userId, cancellationToken);
             var deleted = await db.SetlistGuesses.Where(g => g.ConcertId == concertId && g.UserId == userId)
                 .ExecuteDeleteAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -156,6 +158,13 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
             await transaction.CommitAsync(cancellationToken);
             return cleared != 0;
         });
+    }
+
+    private async Task EnsureGuessNotScoredAsync(string concertId, string userId, CancellationToken cancellationToken)
+    {
+        if (await db.SetlistGameResults.IgnoreAutoIncludes().AnyAsync(
+                result => result.ConcertId == concertId && result.UserId == userId, cancellationToken))
+            throw new SetlistGuessConflictException("A guess with a saved result cannot be changed or deleted.");
     }
 
     private async Task EnsureConcertExistsAsync(string concertId, CancellationToken cancellationToken)

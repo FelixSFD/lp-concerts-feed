@@ -35,7 +35,7 @@ paths:
       tags: [SetlistGuesses]
       operationId: PutMySetlistGuess
       summary: Create or replace the authenticated user's guess
-      description: Only accepted while the concert status is Planned. Array order is significant; repeated type and ID pairs are not allowed.
+      description: Only accepted while the concert status is Planned and the guess has no saved result. Array order is significant; repeated type and ID pairs are not allowed.
       security:
         - Bearer: []
       requestBody:
@@ -64,12 +64,12 @@ paths:
         '404':
           description: Concert not found
         '409':
-          description: Guessing is closed or a catalog reference changed concurrently
+          description: Guessing is closed, the guess has a saved result, or a catalog reference changed concurrently
     delete:
       tags: [SetlistGuesses]
       operationId: DeleteMySetlistGuess
       summary: Withdraw the authenticated user's guess
-      description: Only accepted while the concert status is Planned.
+      description: Only accepted while the concert status is Planned and the guess has no saved result.
       security:
         - Bearer: []
       responses:
@@ -80,7 +80,7 @@ paths:
         '404':
           description: Concert or guess not found
         '409':
-          description: Guessing is closed
+          description: Guessing is closed or the guess has a saved result
   /v3/concerts/{concertId}/setlist-guess/me/live-result:
     parameters:
       - name: concertId
@@ -105,6 +105,65 @@ paths:
           description: Authentication required
         '404':
           description: Concert or guess not found
+  /v3/concerts/{concertId}/setlist-guess/me/result:
+    parameters:
+      - name: concertId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [SetlistGuesses]
+      operationId: GetMySetlistGuessResult
+      summary: Read the authenticated user's saved result without recalculation
+      description: Points and rule outcomes remain saved until explicitly recalculated. Comparisons show the current evaluation setlist, which may have changed since scoring.
+      security:
+        - Bearer: []
+      responses:
+        '200':
+          description: The saved score and ordered comparisons with the current evaluation setlist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessLiveResult'
+        '401':
+          description: Authentication required
+        '404':
+          description: No saved result, guess, or current evaluation setlist exists
+  /v3/concerts/{concertId}/setlist-guess/users/{userId}/result/recalculate:
+    parameters:
+      - name: concertId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [SetlistGuesses]
+      operationId: RecalculateSetlistGuessResult
+      summary: Recalculate and replace one user's saved result
+      description: Requires the Admin role. An existing saved result is replaced only by this explicit operation. A saved result prevents changes to the guess.
+      security:
+        - Bearer: []
+      responses:
+        '200':
+          description: The newly saved score and ordered comparisons
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessLiveResult'
+        '401':
+          description: Authentication required
+        '403':
+          description: Admin role required
+        '404':
+          description: Concert, guess, or evaluation setlist not found
+        '409':
+          description: The guess changed while its result was being calculated; retry the request
   /v3/concerts/{concertId}/evaluation-setlist:
     parameters:
       - name: concertId

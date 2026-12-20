@@ -9,8 +9,7 @@ namespace Database.Setlists.DataObjects;
 /// Result of the setlist game for a specific user and concert. This contains the overall score and the detailed scores for each rule that was applied to the guess.
 /// </summary>
 [Table("SetlistGameResult")]
-[Index(nameof(UserId))]
-[Index(nameof(ConcertId))]
+[Index(nameof(ConcertId), nameof(UserId), IsUnique = true)]
 public class SetlistGameResultDo : BaseDo, ITimestampedDataObject, IDeletableDataObject
 {
     /// <summary>
@@ -36,13 +35,14 @@ public class SetlistGameResultDo : BaseDo, ITimestampedDataObject, IDeletableDat
     public required string ConcertId { get; set; }
     
     /// <summary>
-    /// The detailed scores for the result, one per rule that was applied to the guess
+    /// Ordered rule results. EntryPosition is -1 for setlist-level rules.
     /// </summary>
     public virtual ICollection<SetlistGameResultDetailDo> Details { get; set; } = new List<SetlistGameResultDetailDo>();
     
-    [NotMapped]
-    public int TotalScore => Details.Sum(d => d.Score);
-    
+    /// <summary>The total points awarded when the result was calculated.</summary>
+    [Column("TotalScore")]
+    public int TotalScore { get; set; }
+
     /// <summary>When the result was created</summary>
     [Column("CreatedAt")]
     public DateTimeOffset CreatedAt { get; set; }
@@ -56,14 +56,21 @@ public class SetlistGameResultDo : BaseDo, ITimestampedDataObject, IDeletableDat
     public DateTimeOffset? DeletedAt { get; set; }
 }
 
+/// <summary>A single ordered rule outcome.</summary>
 [Table("SetlistGameResultDetail")]
-[PrimaryKey(nameof(ResultId), nameof(RuleId))]
+[PrimaryKey(nameof(ResultId), nameof(EntryPosition), nameof(Position))]
 public class SetlistGameResultDetailDo : BaseDo, ITimestampedDataObject
 {
     [MaxLength(DataConstants.SetlistGameResultIdLength)]
     [Column("ResultId")]
     public required string ResultId { get; set; }
-    
+
+    /// <summary>Zero-based entry position, or -1 for a setlist-level rule.</summary>
+    public int EntryPosition { get; set; }
+
+    /// <summary>Zero-based rule position within its scope.</summary>
+    public int Position { get; set; }
+
     /// <summary>
     /// ID of the rule that was used to calculate this result
     /// </summary>

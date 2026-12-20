@@ -16,6 +16,7 @@ public class SetlistsDbContext(DbContextOptions<SetlistsDbContext> options) : Db
     public DbSet<SetlistActDo> SetlistActs { get; set; }
     public DbSet<SetlistGuessDo> SetlistGuesses { get; set; }
     public DbSet<SetlistGuessEntryDo> SetlistGuessEntries { get; set; }
+    public DbSet<SetlistGameResultDo> SetlistGameResults { get; set; }
 
     /// <inheritdoc />
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -158,6 +159,12 @@ public class SetlistsDbContext(DbContextOptions<SetlistsDbContext> options) : Db
             .Navigation(e => e.Mashup)
             .AutoInclude();
         
+        modelBuilder.Entity<SetlistGameResultDo>()
+            .HasOne<SetlistGuessDo>()
+            .WithMany()
+            .HasForeignKey(e => new { e.ConcertId, e.UserId })
+            .OnDelete(DeleteBehavior.Restrict);
+
         modelBuilder.Entity<SetlistGameResultDo>()
             .HasMany(e => e.Details)
             .WithOne()

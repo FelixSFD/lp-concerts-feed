@@ -45,6 +45,33 @@ public class SetlistGuessApiTests
         Assert.True(type.GetCustomAttribute<ResponseCacheAttribute>()!.NoStore);
     }
 
+    [Fact]
+    public async Task SavedResult_IsPrivate_AdminOnlyRecalculation_AndMissingIsNotFound()
+    {
+        var type = typeof(SetlistGameResultsController);
+        Assert.NotNull(type.GetMethod(nameof(SetlistGameResultsController.GetMyResult))!
+            .GetCustomAttribute<AuthorizeAttribute>());
+        Assert.Equal(RoleNames.Admin, type.GetMethod(nameof(SetlistGameResultsController.RecalculateResult))!
+            .GetCustomAttribute<AuthorizeRolesAttribute>()!.Roles);
+        Assert.True(type.GetCustomAttribute<ResponseCacheAttribute>()!.NoStore);
+
+        var results = Substitute.For<ISetlistGameResultRepository>();
+        var controller = new SetlistGameResultsController(new SetlistGameResultService(results, null!))
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "owner")], "test"))
+                }
+            }
+        };
+        Assert.IsType<NotFoundResult>((await controller.GetMyResult("concert", default)).Result);
+        await results.Received(1).GetAsync("concert", "owner", default);
+        controller.HttpContext.User = new ClaimsPrincipal();
+        Assert.IsType<UnauthorizedResult>((await controller.GetMyResult("concert", default)).Result);
+    }
+
     [Theory]
     [InlineData(SetlistGuessItemTypeDto.Song, SetlistGuessEntryType.Song)]
     [InlineData(SetlistGuessItemTypeDto.Variant, SetlistGuessEntryType.Variant)]

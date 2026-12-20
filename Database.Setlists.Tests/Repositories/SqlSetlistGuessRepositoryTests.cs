@@ -220,6 +220,8 @@ public class SqlSetlistGuessRepositoryTests : IAsyncLifetime
 
         var migrator = _setlists.GetService<IMigrator>();
         await Assert.ThrowsAsync<MySqlException>(() => migrator.MigrateAsync("20261219191719_AddSetlistGuessing"));
+        // Earlier downgrade steps may already have committed before the empty-position guard fails.
+        await migrator.MigrateAsync();
         _setlists.ChangeTracker.Clear();
         Assert.Equal(3, (await repository.GetAsync("concert", "user", default))!.Entries.Count);
         var invalid = new[]
@@ -300,6 +302,70 @@ public class SqlSetlistGuessRepositoryTests : IAsyncLifetime
         await Assert.ThrowsAsync<GuessingClosedException>(() => pending);
         Assert.Empty(await otherContext.SetlistGuesses.ToListAsync());
     }
+
+    [Fact]
+    public async Task GameResult_RoundTripsAndReplacesAtomically()
+    {
+        var repository = new SqlSetlistGameResultRepository(_setlists);
+        var guesses = new SqlSetlistGuessRepository(_setlists);
+        var prediction = Entries("user").Take(1).ToArray();
+        var otherPrediction = Entries("other-user").Take(1).ToArray();
+        await guesses.ReplaceAsync("concert", "user", prediction, default);
+        await guesses.ReplaceAsync("concert", "other-user", otherPrediction, default);
+        Assert.Null(await repository.GetAsync("concert", "user", default));
+        await Assert.ThrowsAsync<SetlistGuessConflictException>(() =>
+            repository.ReplaceAsync(GameResult("stale", "user", 5), Entries("user"), default));
+        Assert.Null(await repository.GetAsync("concert", "user", default));
+        await repository.ReplaceAsync(GameResult("first", "user", -3), prediction, default);
+        await repository.ReplaceAsync(GameResult("other", "other-user", 8), otherPrediction, default);
+        await Assert.ThrowsAsync<SetlistGuessConflictException>(() => guesses.ReplaceAsync("concert", "user", Entries("user"), default));
+        await Assert.ThrowsAsync<SetlistGuessConflictException>(() => guesses.DeleteAsync("concert", "user", default));
+        _setlists.ChangeTracker.Clear();
+        var saved = (await repository.GetAsync("concert", "user", default))!;
+        Assert.Equal(-3, saved.TotalScore);
+        Assert.Equal(-3, Assert.Single(saved.Details).Score);
+
+        var invalid = GameResult("invalid", "user", 10);
+        invalid.Details.Single().RuleId = new string('x', 64);
+        await Assert.ThrowsAsync<DbUpdateException>(() => repository.ReplaceAsync(invalid, prediction, default));
+        Assert.Equal(-3, (await repository.GetAsync("concert", "user", default))!.TotalScore);
+
+        var next = GameResult("second", "user", 4);
+        next.Details.Add(new SetlistGameResultDetailDo
+        {
+            ResultId = next.Id, EntryPosition = -1, Position = 0, RuleId = "header",
+            Score = 2, CreatedAt = DateTimeOffset.UtcNow
+        });
+        await repository.ReplaceAsync(next, prediction, default);
+        _setlists.ChangeTracker.Clear();
+        var replaced = (await repository.GetAsync("concert", "user", default))!;
+        Assert.Equal(4, replaced.TotalScore);
+        Assert.Equal(saved.Id, replaced.Id);
+        Assert.Equal(saved.CreatedAt, replaced.CreatedAt);
+        Assert.NotNull(replaced.UpdatedAt);
+        Assert.Equal(2, replaced.Details.Count);
+        Assert.Equal("header", Assert.Single(replaced.Details, d => d.EntryPosition == -1).RuleId);
+        Assert.Equal(8, (await repository.GetAsync("concert", "other-user", default))!.TotalScore);
+
+        await using var first = CreateSetlists();
+        await using var second = CreateSetlists();
+        await Task.WhenAll(
+            new SqlSetlistGameResultRepository(first).ReplaceAsync(GameResult("third", "user", 11), prediction, default),
+            new SqlSetlistGameResultRepository(second).ReplaceAsync(GameResult("fourth", "user", 12), prediction, default));
+        _setlists.ChangeTracker.Clear();
+        Assert.Contains((await repository.GetAsync("concert", "user", default))!.TotalScore, new[] { 11, 12 });
+        Assert.Equal(2, await _setlists.SetlistGameResults.CountAsync());
+    }
+
+    private static SetlistGameResultDo GameResult(string id, string userId, int score) => new()
+    {
+        Id = id, ConcertId = "concert", UserId = userId, TotalScore = score, CreatedAt = DateTimeOffset.UtcNow,
+        Details = [new SetlistGameResultDetailDo
+        {
+            ResultId = id, EntryPosition = 0, Position = 0, RuleId = "rule",
+            Score = score, WasSuccessful = false, CreatedAt = DateTimeOffset.UtcNow
+        }]
+    };
 
     private SetlistGuessEntryDo[] Entries(string userId) =>
     [

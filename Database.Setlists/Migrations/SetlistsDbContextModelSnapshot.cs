@@ -234,6 +234,89 @@ namespace Database.Setlists.Migrations
                     b.ToTable("SetlistEntrySongExtra");
                 });
 
+            modelBuilder.Entity("Database.Setlists.DataObjects.SetlistGameResultDetailDo", b =>
+                {
+                    b.Property<string>("ResultId")
+                        .HasMaxLength(63)
+                        .HasColumnType("varchar(63)")
+                        .HasColumnName("ResultId");
+
+                    b.Property<int>("EntryPosition")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("CreatedAt");
+
+                    b.Property<string>("RuleId")
+                        .IsRequired()
+                        .HasMaxLength(63)
+                        .HasColumnType("varchar(63)")
+                        .HasColumnName("RuleId");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("int")
+                        .HasColumnName("Score");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("UpdatedAt");
+
+                    b.Property<bool>("WasSuccessful")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("WasSuccessful");
+
+                    b.HasKey("ResultId", "EntryPosition", "Position");
+
+                    b.ToTable("SetlistGameResultDetail");
+                });
+
+            modelBuilder.Entity("Database.Setlists.DataObjects.SetlistGameResultDo", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(63)
+                        .HasColumnType("varchar(63)")
+                        .HasColumnName("Id");
+
+                    b.Property<string>("ConcertId")
+                        .IsRequired()
+                        .HasMaxLength(63)
+                        .HasColumnType("varchar(63)")
+                        .HasColumnName("ConcertId");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("CreatedAt");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("DeletedAt");
+
+                    b.Property<int>("TotalScore")
+                        .HasColumnType("int")
+                        .HasColumnName("TotalScore");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("UpdatedAt");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(63)
+                        .HasColumnType("varchar(63)")
+                        .HasColumnName("UserId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConcertId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("SetlistGameResult");
+                });
+
             modelBuilder.Entity("Database.Setlists.DataObjects.SetlistGuessDo", b =>
                 {
                     b.Property<string>("ConcertId")
@@ -480,6 +563,24 @@ namespace Database.Setlists.Migrations
                     b.Navigation("Song");
                 });
 
+            modelBuilder.Entity("Database.Setlists.DataObjects.SetlistGameResultDetailDo", b =>
+                {
+                    b.HasOne("Database.Setlists.DataObjects.SetlistGameResultDo", null)
+                        .WithMany("Details")
+                        .HasForeignKey("ResultId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Database.Setlists.DataObjects.SetlistGameResultDo", b =>
+                {
+                    b.HasOne("Database.Setlists.DataObjects.SetlistGuessDo", null)
+                        .WithMany()
+                        .HasForeignKey("ConcertId", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Database.Setlists.DataObjects.SetlistGuessEntryDo", b =>
                 {
                     b.HasOne("Database.Setlists.DataObjects.SongDo", "Song")
@@ -564,6 +665,11 @@ namespace Database.Setlists.Migrations
             modelBuilder.Entity("Database.Setlists.DataObjects.SetlistEntryDo", b =>
                 {
                     b.Navigation("SongExtras");
+                });
+
+            modelBuilder.Entity("Database.Setlists.DataObjects.SetlistGameResultDo", b =>
+                {
+                    b.Navigation("Details");
                 });
 
             modelBuilder.Entity("Database.Setlists.DataObjects.SetlistGuessDo", b =>

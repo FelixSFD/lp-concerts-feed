@@ -27,7 +27,12 @@ public class SetlistGuessService(
 
     /// <summary>Returns a user's score against the concert's designated evaluation setlist.</summary>
     public async Task<FinalScoreResult> GetScoreAsync(string concertId, string userId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) =>
+        (await GetScoreWithGuessAsync(concertId, userId, cancellationToken)).Score;
+
+    /// <summary>Calculates a score and returns the exact guess used for the calculation.</summary>
+    public async Task<(FinalScoreResult Score, SetlistGuessBo Guess)> GetScoreWithGuessAsync(string concertId,
+        string userId, CancellationToken cancellationToken)
     {
         using var activity = ActivitySourceProvider.Default.StartActivity();
         activity?.SetTag("concertId", concertId);
@@ -44,7 +49,7 @@ public class SetlistGuessService(
         if (evaluationSetlist is null)
             throw new SetlistNotFoundException(evaluationSetlistId.Value);
 
-        return CalculateScore(guess, evaluationSetlist);
+        return (CalculateScore(guess, evaluationSetlist), guess);
     }
 
     /// <summary>Loads a setlist once so its score can be reused for multiple guesses.</summary>

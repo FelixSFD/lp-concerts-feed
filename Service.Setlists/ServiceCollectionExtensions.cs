@@ -23,6 +23,7 @@ public static class ServiceCollectionExtensions
         {
             services.AddScoped<ISetlistRepository, SqlSetlistRepository>();
             services.AddScoped<ISetlistGuessRepository, SqlSetlistGuessRepository>();
+            services.AddScoped<ISetlistGameResultRepository, SqlSetlistGameResultRepository>();
             services.AddScoped<ISetlistEntryRepository, SqlSetlistEntryRepository>();
             services.AddScoped<ISetlistActRepository, SqlSetlistActRepository>();
             services.AddScoped<ISongRepository, SqlSongRepository>();
@@ -45,6 +46,7 @@ public static class ServiceCollectionExtensions
         private void AddSetlistGuessingServices()
         {
             services.AddScoped<SetlistGuessService>();
+            services.AddScoped<SetlistGameResultService>();
             services.AddScoped<ScoreCalculator>();
             services.RegisterRules();
         }
