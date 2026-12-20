@@ -15,7 +15,7 @@ public class SetlistGameResultsController(SetlistGameResultService service) : Co
 {
     /// <summary>Returns the authenticated user's saved result, if one exists.</summary>
     [Authorize]
-    [HttpGet("me/result")]
+    [HttpGet("results/users/me")]
     public async Task<ActionResult<SetlistGuessLiveResultDto>> GetMyResult(string concertId,
         CancellationToken cancellationToken)
     {
@@ -27,7 +27,7 @@ public class SetlistGameResultsController(SetlistGameResultService service) : Co
 
     /// <summary>Explicitly recalculates and replaces one user's saved result.</summary>
     [AuthorizeRoles]
-    [HttpPost("users/{userId}/result/recalculate")]
+    [HttpPost("results/users/{userId}/recalculate")]
     public async Task<ActionResult<SetlistGuessLiveResultDto>> RecalculateResult(string concertId, string userId,
         CancellationToken cancellationToken)
     {

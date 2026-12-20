@@ -91,6 +91,7 @@ paths:
     get:
       tags: [ SetlistGuesses ]
       operationId: GetMySetlistGuessLiveResult
+      deprecated: true
       summary: Read the live result of the authenticated user's guess which can act as a preview for the points that will be awarded once the concert is completed.
       security:
         - Bearer: [ ]
@@ -105,7 +106,7 @@ paths:
           description: Authentication required
         '404':
           description: Concert or guess not found
-  /v3/concerts/{concertId}/setlist-guess/me/result:
+  /v3/concerts/{concertId}/setlist-guess/results/users/me:
     parameters:
       - name: concertId
         in: path
@@ -130,7 +131,7 @@ paths:
           description: Authentication required
         '404':
           description: No saved result, guess, or current evaluation setlist exists
-  /v3/concerts/{concertId}/setlist-guess/users/{userId}/result/recalculate:
+  /v3/concerts/{concertId}/setlist-guess/results/users/{userId}/recalculate:
     parameters:
       - name: concertId
         in: path
