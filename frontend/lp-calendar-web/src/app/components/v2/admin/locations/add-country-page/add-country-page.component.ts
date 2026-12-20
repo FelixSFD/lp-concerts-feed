@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {Button} from "primeng/button";
 import {Card} from "primeng/card";
 import { MessageService } from 'primeng/api';
@@ -20,6 +21,7 @@ import { LocationsService } from '../../../../../services/locations.service';
 })
 export class AddCountryPageComponent {
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private locationsService = inject(LocationsService);
   private router = inject(Router);
 
@@ -44,7 +46,7 @@ export class AddCountryPageComponent {
       },
       error: err => {
         let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-        this.messageService.add({severity: "error", summary: "Could not create the country", detail: errorResponse.detail});
+        this.problemDetailsToastService.showError(errorResponse, "Could not create the country");
         this.isAdding$ = false;
       }
     });

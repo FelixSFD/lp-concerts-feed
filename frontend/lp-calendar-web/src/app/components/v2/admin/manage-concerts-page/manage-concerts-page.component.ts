@@ -1,5 +1,6 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, effect, inject, OnInit, signal, ViewChild } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../services/problem-details-toast.service';
 import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 import { ConfirmationService, FilterMetadata, MessageService } from 'primeng/api';
@@ -64,6 +65,7 @@ export class ManageConcertsPageComponent implements OnInit {
   private readonly concertsService = inject(ConcertsService);
   private readonly toursService = inject(ToursService);
   private readonly messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private readonly confirmationService = inject(ConfirmationService);
   protected readonly authService = inject(AuthService);
 
@@ -209,11 +211,7 @@ export class ManageConcertsPageComponent implements OnInit {
     } catch (e) {
       console.error('Could not load concert import stats', e);
       let errorResponse: ProblemDetailsDto = e as ProblemDetailsDto;
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Could not fetch import status',
-        detail: errorResponse.detail,
-      });
+      this.problemDetailsToastService.showError(errorResponse, 'Could not fetch import status');
     } finally {
       this.isLoadingImportStats$.set(false);
     }

@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, signal, viewChild } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ConcertsApi, CreateConcertRequestDto, ProblemDetailsDto } from '../../../../../modules/lpshows-api/v3';
@@ -23,6 +24,7 @@ export class AddConcertPageComponent implements OnInit {
   private router = inject(Router);
   private activeRoute = inject(ActivatedRoute);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private concertsApi = inject(ConcertsApi);
 
   isSaving = signal(false);
@@ -70,11 +72,7 @@ export class AddConcertPageComponent implements OnInit {
       },
       error: (err) => {
         const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Failed to create concert',
-          detail: errorResponse?.detail ?? err?.message,
-        });
+        this.problemDetailsToastService.showError(errorResponse, 'Failed to create concert', err?.message);
         this.isSaving.set(false);
       },
     });

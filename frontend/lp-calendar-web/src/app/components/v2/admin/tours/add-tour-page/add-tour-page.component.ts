@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ToursService } from '../../../../../services/tours.service';
@@ -21,6 +22,7 @@ import { Card } from 'primeng/card';
 export class AddTourPageComponent {
   private router = inject(Router);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private toursService = inject(ToursService);
 
   isSaving$ = false;
@@ -43,11 +45,7 @@ export class AddTourPageComponent {
       },
       error: (err) => {
         const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Failed to create tour',
-          detail: errorResponse?.detail ?? err?.message,
-        });
+        this.problemDetailsToastService.showError(errorResponse, 'Failed to create tour', err?.message);
         this.isSaving$ = false;
       },
     });

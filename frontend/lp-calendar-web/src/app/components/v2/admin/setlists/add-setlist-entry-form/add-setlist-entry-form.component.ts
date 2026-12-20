@@ -1,4 +1,5 @@
 import { Component, effect, inject, Input, OnInit, signal, viewChild } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import {FormBuilder, FormControl, ReactiveFormsModule, Validators} from "@angular/forms";
 import {SongsService} from '../../../../../services/songs.service';
@@ -55,6 +56,7 @@ import {ConfirmPopup} from 'primeng/confirmpopup';
 export class AddSetlistEntryFormComponent implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private formBuilder = inject(FormBuilder);
   private songService = inject(SongsService);
   private setlistsService = inject(SetlistsService);
@@ -170,11 +172,7 @@ export class AddSetlistEntryFormComponent implements OnInit {
         },
         error: err => {
           let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-          this.messageService.add({
-            severity: "danger",
-            summary: "Could not load songs",
-            detail: errorResponse?.detail ?? errorResponse?.['message'],
-          });
+          this.problemDetailsToastService.showError(errorResponse, "Could not load songs", errorResponse?.['message']);
         }
       });
 
@@ -192,11 +190,7 @@ export class AddSetlistEntryFormComponent implements OnInit {
         },
         error: err => {
           let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-          this.messageService.add({
-            severity: "error",
-            summary: "Could not load mashups",
-            detail: errorResponse?.detail ?? errorResponse?.['message'],
-          });
+          this.problemDetailsToastService.showError(errorResponse, "Could not load mashups", errorResponse?.['message']);
         }
       });
   }
@@ -238,11 +232,7 @@ export class AddSetlistEntryFormComponent implements OnInit {
         return;
       }
       const errorResponse = err instanceof HttpErrorResponse ? err as unknown as ProblemDetailsDto : undefined;
-      this.messageService.add({
-        severity: "error",
-        summary: "Could not load acts",
-        detail: errorResponse?.detail,
-      });
+      this.problemDetailsToastService.showError(errorResponse, "Could not load acts");
     }
   }
 
@@ -279,7 +269,7 @@ export class AddSetlistEntryFormComponent implements OnInit {
   async onAddSongExtraConfirmed() {
     if (this.setlistId == null || this.storedEntry?.id == null) {
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "Setlist entry could not be identified!",
       });
       return;
@@ -309,11 +299,7 @@ export class AddSetlistEntryFormComponent implements OnInit {
       this.dismissAddExtraModal();
     } catch (err: any) {
       let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-      this.messageService.add({
-        severity: "danger",
-        summary: "Could not add extra to this entry",
-        detail: errorResponse?.detail ?? errorResponse?.['message'],
-      });
+      this.problemDetailsToastService.showError(errorResponse, "Could not add extra to this entry", errorResponse?.['message']);
     } finally {
       this.isAddingSongExtra$.set(false);
     }
@@ -362,11 +348,7 @@ export class AddSetlistEntryFormComponent implements OnInit {
       this.currentSongExtras$.set(this.currentSongExtras$().filter(e => e.id != deleteId));
     } catch (err: any) {
       let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-      this.messageService.add({
-        severity: "danger",
-        summary: "Could not delete song extra from this entry",
-        detail: errorResponse?.detail ?? errorResponse?.['message'],
-      });
+      this.problemDetailsToastService.showError(errorResponse, "Could not delete song extra from this entry", errorResponse?.['message']);
     } finally {
       this.isDeletingSongExtra$.set(false);
       this.showAddSongExtrasDialog.set(false);
@@ -500,11 +482,7 @@ export class AddSetlistEntryFormComponent implements OnInit {
       this.currentSongExtras$.set(this.storedEntry.extras ?? []);
     } catch (err: any) {
       let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-      this.messageService.add({
-        severity: "danger",
-        summary: "Could not load entry",
-        detail: errorResponse?.detail ?? errorResponse?.['message'],
-      });
+      this.problemDetailsToastService.showError(errorResponse, "Could not load entry", errorResponse?.['message']);
     } finally {
       this.setlistEntryForm.enable();
     }

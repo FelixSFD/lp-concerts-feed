@@ -1,4 +1,5 @@
 import {Component, inject, OnInit, viewChild} from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {SongsService} from '../../../../../services/songs.service';
 import {MashupFormComponent, MashupFormContent} from '../mashup-form/mashup-form.component';
@@ -21,6 +22,7 @@ import { ProblemDetailsDto, UpdateSongMashupRequestDto } from '../../../../../mo
 export class EditMashupPageComponent implements OnInit {
   private activeRoute = inject(ActivatedRoute);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private songsService = inject(SongsService);
 
   private mashupFormComponent = viewChild(MashupFormComponent);
@@ -61,11 +63,7 @@ export class EditMashupPageComponent implements OnInit {
       },
       error: err => {
         let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-        this.messageService.add({
-          severity: 'danger',
-          summary: 'Could not update mashup',
-          detail: errorResponse.detail,
-        });
+        this.problemDetailsToastService.showError(errorResponse, 'Could not update mashup');
         this.isSaving$ = false;
       }
     });
@@ -80,11 +78,7 @@ export class EditMashupPageComponent implements OnInit {
         },
         error: err => {
           let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-          this.messageService.add({
-            severity: 'danger',
-            summary: 'Could not load mashup',
-            detail: errorResponse.detail,
-          });
+          this.problemDetailsToastService.showError(errorResponse, 'Could not load mashup');
         }
       });
   }

@@ -1,4 +1,5 @@
 import { Component, inject, OnInit } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { MessageService } from 'primeng/api';
 import { LocationsService } from '../../../../../services/locations.service';
 import { Router, RouterLink } from '@angular/router';
@@ -20,6 +21,7 @@ import { Card } from 'primeng/card';
 })
 export class AddCityPageComponent implements OnInit {
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private locationsService = inject(LocationsService);
   private router = inject(Router);
 
@@ -57,7 +59,7 @@ export class AddCityPageComponent implements OnInit {
       },
       error: err => {
         let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-        this.messageService.add({severity: "error", summary: "Could not create the city", detail: errorResponse.detail});
+        this.problemDetailsToastService.showError(errorResponse, "Could not create the city");
         this.isAdding$ = false;
       }
     });

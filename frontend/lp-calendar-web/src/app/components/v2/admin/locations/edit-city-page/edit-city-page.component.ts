@@ -1,4 +1,5 @@
 import { Component, inject, viewChild } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { LocationsService } from '../../../../../services/locations.service';
@@ -28,6 +29,7 @@ import { TableModule } from 'primeng/table';
 export class EditCityPageComponent {
   private activeRoute = inject(ActivatedRoute);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private locationsService = inject(LocationsService);
 
   private cityFormComponent = viewChild(CityFormComponent);
@@ -82,7 +84,7 @@ export class EditCityPageComponent {
       },
       error: err => {
         let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-        this.messageService.add({severity: "error", summary: "Failed to save city", detail: errorResponse.detail});
+        this.problemDetailsToastService.showError(errorResponse, "Failed to save city");
         this.isSaving$ = false;
       }
     });

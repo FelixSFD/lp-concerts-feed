@@ -143,7 +143,7 @@ export class ConcertListComponent implements OnInit {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "Failed to load concerts",
         text: message,
       });
@@ -169,7 +169,7 @@ export class ConcertListComponent implements OnInit {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "Failed to load more concerts",
         text: message,
       });
@@ -219,7 +219,7 @@ export class ConcertListComponent implements OnInit {
       const message = err instanceof Error ? err.message : String(err);
       console.warn("Failed to delete concert:", err);
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "Could not delete concert!",
         text: message,
       });

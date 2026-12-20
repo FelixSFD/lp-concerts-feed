@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { RouterLink } from '@angular/router';
 import { ToursService } from '../../../../../services/tours.service';
@@ -33,6 +34,7 @@ import { TableModule } from 'primeng/table';
 export class ManageToursPageComponent {
   private toursService = inject(ToursService);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private confirmationService = inject(ConfirmationService);
 
   tours$ = signal<TourDto[]>([]);
@@ -92,11 +94,7 @@ export class ManageToursPageComponent {
           },
           error: (err) => {
             let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Failed to delete tour',
-              detail: errorResponse?.detail ?? err?.message,
-            });
+            this.problemDetailsToastService.showError(errorResponse, 'Failed to delete tour', err?.message);
             this.isDeletingTour$.set(false);
           },
         });

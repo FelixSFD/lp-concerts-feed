@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, signal, viewChild } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import {
@@ -31,6 +32,7 @@ import { ToursService } from '../../../../../services/tours.service';
 export class EditConcertPageComponent implements OnInit {
   private activeRoute = inject(ActivatedRoute);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private concertsApi = inject(ConcertsApi);
   private toursService = inject(ToursService);
 
@@ -101,11 +103,7 @@ export class EditConcertPageComponent implements OnInit {
       },
       error: (err) => {
         const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Failed to save concert',
-          detail: errorResponse?.detail ?? err?.message,
-        });
+        this.problemDetailsToastService.showError(errorResponse, 'Failed to save concert', err?.message);
         this.isSaving.set(false);
       },
     });

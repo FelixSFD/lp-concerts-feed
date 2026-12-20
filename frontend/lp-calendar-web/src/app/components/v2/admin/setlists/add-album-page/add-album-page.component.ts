@@ -1,4 +1,5 @@
 import {Component, inject} from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {Router, RouterLink} from '@angular/router';
 import {AlbumsService} from '../../../../../services/music/albums.service';
 import {AlbumFormComponent, AlbumFormContent} from '../album-form/album-form.component';
@@ -21,6 +22,7 @@ import { CreateAlbumRequestDto, ProblemDetailsDto } from '../../../../../modules
 export class AddAlbumPageComponent {
   private albumsService = inject(AlbumsService);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private router = inject(Router);
 
   isAdding$ = false;
@@ -43,7 +45,7 @@ export class AddAlbumPageComponent {
       },
       error: err => {
         let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-        this.messageService.add({severity: "error", summary: "Could not create the album", detail: errorResponse.detail});
+        this.problemDetailsToastService.showError(errorResponse, "Could not create the album");
         this.isAdding$ = false;
       }
     });

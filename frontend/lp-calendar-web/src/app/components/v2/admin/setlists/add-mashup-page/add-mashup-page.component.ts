@@ -1,4 +1,5 @@
 import {Component, inject} from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {MashupFormComponent, MashupFormContent} from '../mashup-form/mashup-form.component';
 import {SongsService} from '../../../../../services/songs.service';
 import {Router, RouterLink} from '@angular/router';
@@ -20,6 +21,7 @@ import { CreateSongMashupRequestDto, ProblemDetailsDto } from '../../../../../mo
 })
 export class AddMashupPageComponent {
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private songsService = inject(SongsService);
   private router = inject(Router);
 
@@ -40,7 +42,7 @@ export class AddMashupPageComponent {
         this.isAdding$ = false;
         this.router.navigate(["/", "admin", "mashups", createdMashup.id]).catch(err => {
           this.messageService.add({
-            severity: "danger",
+            severity: 'error',
             summary: "Failed to navigate to the create mashup",
             detail: err.message,
           });
@@ -48,11 +50,7 @@ export class AddMashupPageComponent {
       },
       error: err => {
         let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-        this.messageService.add({
-          severity: "danger",
-          summary: "Could not create mashup",
-          detail: errorResponse.detail,
-        });
+        this.problemDetailsToastService.showError(errorResponse, "Could not create mashup");
         this.isAdding$ = false;
       }
     });

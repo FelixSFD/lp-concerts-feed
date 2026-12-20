@@ -1,4 +1,5 @@
 import {Component, inject, OnInit, viewChild} from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {SongsService} from '../../../../../services/songs.service';
 import {SongFormComponent, SongFormContent} from '../song-form/song-form.component';
@@ -21,6 +22,7 @@ import { ProblemDetailsDto, UpdateSongRequestDto } from '../../../../../modules/
 export class EditSongPageComponent implements OnInit {
   private activeRoute = inject(ActivatedRoute);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private songsService = inject(SongsService);
 
   private songFormComponent = viewChild(SongFormComponent);
@@ -64,7 +66,7 @@ export class EditSongPageComponent implements OnInit {
       },
       error: err => {
         let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-        this.messageService.add({severity: "error", summary: "Failed to save song", detail: errorResponse.detail});
+        this.problemDetailsToastService.showError(errorResponse, "Failed to save song");
         this.isSaving$ = false;
       }
     });

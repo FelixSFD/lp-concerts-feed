@@ -1,4 +1,5 @@
 import { Component, inject, viewChild } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { LocationsService } from '../../../../../services/locations.service';
@@ -39,6 +40,7 @@ import { ConfirmDialog } from 'primeng/confirmdialog';
 export class EditCountryPageComponent {
   private activeRoute = inject(ActivatedRoute);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private locationsService = inject(LocationsService);
   private confirmationService = inject(ConfirmationService);
 
@@ -94,7 +96,7 @@ export class EditCountryPageComponent {
       },
       error: err => {
         let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-        this.messageService.add({severity: "error", summary: "Failed to save country", detail: errorResponse.detail});
+        this.problemDetailsToastService.showError(errorResponse, "Failed to save country");
         this.isSaving$ = false;
       }
     });
@@ -110,7 +112,7 @@ export class EditCountryPageComponent {
       error: err => {
         this.isLoadingStates$ = false;
         let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-        this.messageService.add({severity: "error", summary: "Failed to load states in country", detail: errorResponse.detail});
+        this.problemDetailsToastService.showError(errorResponse, "Failed to load states in country");
       }
     });
   }
@@ -148,7 +150,7 @@ export class EditCountryPageComponent {
         error: err => {
           this.isAddingState$ = false;
           let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-          this.messageService.add({severity: "error", summary: "Failed to create state", detail: errorResponse.detail});
+          this.problemDetailsToastService.showError(errorResponse, "Failed to create state");
         }
       })
   }
@@ -187,7 +189,7 @@ export class EditCountryPageComponent {
         error: err => {
           this.isEditingState$ = false;
           let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-          this.messageService.add({severity: "error", summary: "Failed to save state", detail: errorResponse.detail});
+          this.problemDetailsToastService.showError(errorResponse, "Failed to save state");
         }
       })
   }
@@ -228,11 +230,7 @@ export class EditCountryPageComponent {
           },
           error: err => {
             let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-            this.messageService.add({
-              severity: "error",
-              summary: "Could not delete state!",
-              detail: errorResponse.detail,
-            });
+            this.problemDetailsToastService.showError(errorResponse, "Could not delete state!");
             this.isDeletingState$ = false;
           }
         });

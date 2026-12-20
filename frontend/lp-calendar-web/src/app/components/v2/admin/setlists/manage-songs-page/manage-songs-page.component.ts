@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {SongsService} from '../../../../../services/songs.service';
 import {RouterLink} from '@angular/router';
 import {Button} from 'primeng/button';
@@ -10,7 +11,7 @@ import {InputIcon} from 'primeng/inputicon';
 import {InputText} from 'primeng/inputtext';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {TableModule} from 'primeng/table';
-import {ConfirmationService, MessageService} from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { ProblemDetailsDto, SongDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
@@ -32,7 +33,7 @@ import { ProblemDetailsDto, SongDto } from '../../../../../modules/lpshows-api/v
   styleUrl: './manage-songs-page.component.css',
 })
 export class ManageSongsPageComponent {
-  private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private confirmationService = inject(ConfirmationService);
   private songsService = inject(SongsService);
 
@@ -88,11 +89,7 @@ export class ManageSongsPageComponent {
           },
           error: err => {
             let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-            this.messageService.add({
-              severity: "danger",
-              summary: "Could not load delete song!",
-              detail: errorResponse.detail,
-            });
+            this.problemDetailsToastService.showError(errorResponse, "Could not load delete song!");
             this.isDeletingSong$.set(false);
           }
         });
@@ -110,11 +107,7 @@ export class ManageSongsPageComponent {
       error: err => {
         this.isLoading$.set(false);
         let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-        this.messageService.add({
-          severity: "danger",
-          summary: "Could not load songs!",
-          detail: errorResponse.detail,
-        });
+        this.problemDetailsToastService.showError(errorResponse, "Could not load songs!");
       }
     })
   }

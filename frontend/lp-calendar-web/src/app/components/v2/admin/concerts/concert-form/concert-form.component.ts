@@ -448,7 +448,7 @@ export class ConcertFormComponent implements OnInit {
     console.debug("Upload File event:", event);
     if (event.files.length == 0) {
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "File upload failed!",
         text: "No file was selected.",
       });
@@ -457,7 +457,7 @@ export class ConcertFormComponent implements OnInit {
 
     if (!this.currentConcert()) {
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "No concert",
         text: "Uploading the schedule is only possible in edit-mode.",
       });
@@ -471,7 +471,7 @@ export class ConcertFormComponent implements OnInit {
     const uploadUrl = uploadUrlResult.uploadUrl;
     if (!uploadUrl) {
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "File upload failed!",
         text: "No upload URL returned from server.",
       });

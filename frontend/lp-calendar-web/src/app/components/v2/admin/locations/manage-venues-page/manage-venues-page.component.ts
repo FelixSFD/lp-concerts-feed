@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
+import { ConfirmationService } from 'primeng/api';
 import { LocationsService } from '../../../../../services/locations.service';
 import { ProblemDetailsDto, VenueDto } from '../../../../../modules/lpshows-api/v3';
 import { Button } from 'primeng/button';
@@ -36,7 +37,7 @@ import { Tooltip } from 'primeng/tooltip';
   styleUrl: './manage-venues-page.component.css',
 })
 export class ManageVenuesPageComponent {
-  private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private confirmationService = inject(ConfirmationService);
   private locationsService = inject(LocationsService);
 
@@ -91,11 +92,7 @@ export class ManageVenuesPageComponent {
           },
           error: err => {
             let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-            this.messageService.add({
-              severity: "danger",
-              summary: "Could not delete venue!",
-              text: errorResponse.detail,
-            });
+            this.problemDetailsToastService.showError(errorResponse, "Could not delete venue!");
             this.isDeletingVenue$.set(false);
           }
         });
@@ -109,11 +106,7 @@ export class ManageVenuesPageComponent {
       this.venues$.set(venues);
     } catch (e) {
       let problemDetails: ProblemDetailsDto = e as ProblemDetailsDto;
-      this.messageService.add({
-        severity: "error",
-        summary: "Failed to load the venues",
-        detail: problemDetails.detail,
-      });
+      this.problemDetailsToastService.showError(problemDetails, "Failed to load the venues");
     }
   }
 }

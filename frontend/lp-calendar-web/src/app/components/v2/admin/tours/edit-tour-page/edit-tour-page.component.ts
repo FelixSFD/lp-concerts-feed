@@ -1,4 +1,5 @@
 import { Component, inject, viewChild } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ToursService } from '../../../../../services/tours.service';
@@ -29,6 +30,7 @@ import { TableModule } from 'primeng/table';
 export class EditTourPageComponent {
   private activeRoute = inject(ActivatedRoute);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private toursService = inject(ToursService);
   private confirmationService = inject(ConfirmationService);
 
@@ -109,11 +111,7 @@ export class EditTourPageComponent {
         },
         error: (err) => {
           const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Failed to add tour leg',
-            detail: errorResponse?.detail ?? err?.message,
-          });
+          this.problemDetailsToastService.showError(errorResponse, 'Failed to add tour leg', err?.message);
           this.isAddingLeg$ = false;
         },
       });
@@ -146,11 +144,7 @@ export class EditTourPageComponent {
           },
           error: (err) => {
             const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Failed to delete tour leg',
-              detail: errorResponse?.detail ?? err?.message,
-            });
+            this.problemDetailsToastService.showError(errorResponse, 'Failed to delete tour leg', err?.message);
           },
         });
       },

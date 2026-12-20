@@ -1,10 +1,11 @@
 import {HttpErrorResponse} from '@angular/common/http';
 import {Component, inject, signal} from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ProblemDetailsDto, UserDto} from '../../../../../modules/lpshows-api/v3';
 import {UsersService} from '../../../../../services/users.service';
 import {Toast} from 'primeng/toast';
-import {MessageService} from 'primeng/api';
+
 import {ButtonDirective} from 'primeng/button';
 import {ButtonGroup} from 'primeng/buttongroup';
 import {Card} from 'primeng/card';
@@ -27,7 +28,7 @@ import {catchError, EMPTY, finalize, Subject, switchMap, tap, timer} from 'rxjs'
 })
 export class ManageUsersPageComponent {
   private usersService = inject(UsersService);
-  private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private lazyLoad = new Subject<{username: string | undefined; limit: number; skip: number}>();
 
   protected users = signal<UserDto[]>([]);
@@ -49,11 +50,7 @@ export class ManageUsersPageComponent {
             const problem: ProblemDetailsDto | undefined = err instanceof HttpErrorResponse ? err as unknown as ProblemDetailsDto : undefined;
             this.users.set([]);
             this.totalUsers.set(0);
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Could not load users!',
-              detail: problem?.detail ?? problem?.title ?? 'Please try again.',
-            });
+            this.problemDetailsToastService.showError(problem, 'Could not load users!', 'Please try again.');
             return EMPTY;
           }),
           finalize(() => this.isLoading.set(false)),

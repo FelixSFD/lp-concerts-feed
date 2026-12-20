@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
+import { ConfirmationService } from 'primeng/api';
 import { CountryDto, ProblemDetailsDto } from '../../../../../modules/lpshows-api/v3';
 import { LocationsService } from '../../../../../services/locations.service';
 import { Button } from 'primeng/button';
@@ -32,7 +33,7 @@ import { RouterLink } from '@angular/router';
   styleUrl: './manage-countries-page.component.css',
 })
 export class ManageCountriesPageComponent {
-  private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private confirmationService = inject(ConfirmationService);
   private locationsService = inject(LocationsService);
 
@@ -88,11 +89,7 @@ export class ManageCountriesPageComponent {
           },
           error: err => {
             let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-            this.messageService.add({
-              severity: "danger",
-              summary: "Could not delete country!",
-              detail: errorResponse.detail,
-            });
+            this.problemDetailsToastService.showError(errorResponse, "Could not delete country!");
             this.isDeletingCountry$.set(false);
           }
         });
@@ -107,11 +104,7 @@ export class ManageCountriesPageComponent {
       },
       error: err => {
         let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-        this.messageService.add({
-          severity: "error",
-          summary: "Could not load countries!",
-          detail: errorResponse.detail,
-        });
+        this.problemDetailsToastService.showError(errorResponse, "Could not load countries!");
       }
     })
   }

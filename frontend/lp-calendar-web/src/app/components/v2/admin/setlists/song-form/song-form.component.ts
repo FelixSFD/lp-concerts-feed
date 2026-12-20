@@ -1,4 +1,5 @@
 import {Component, EventEmitter, inject, Input, OnInit, Output, signal} from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
 import {AlbumsService} from '../../../../../services/music/albums.service';
 import {AppleMusicService} from '../../../../../services/music/apple-music.service';
@@ -35,6 +36,7 @@ import { AlbumDto, ProblemDetailsDto, SongDto } from '../../../../../modules/lps
 })
 export class SongFormComponent implements OnInit {
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private formBuilder = inject(FormBuilder);
   private albumsService = inject(AlbumsService);
   private appleMusicService = inject(AppleMusicService);
@@ -72,11 +74,7 @@ export class SongFormComponent implements OnInit {
         },
         error: err => {
           let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-          this.messageService.add({
-            severity: "danger",
-            summary: "Could not load albums",
-            text: errorResponse.detail,
-          });
+          this.problemDetailsToastService.showError(errorResponse, "Could not load albums");
         }
       });
 
@@ -113,7 +111,7 @@ export class SongFormComponent implements OnInit {
 
     if (title == undefined) {
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "Title is required",
       });
       return null;

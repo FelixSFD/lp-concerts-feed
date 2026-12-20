@@ -13,6 +13,7 @@ import { Divider } from 'primeng/divider';
 import { Accordion, AccordionContent, AccordionHeader, AccordionPanel } from 'primeng/accordion';
 import { InputText } from 'primeng/inputtext';
 import { MessageService } from 'primeng/api';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { LocationsService } from '../../../../../services/locations.service';
 import { ToursService } from '../../../../../services/tours.service';
 import { Tooltip } from 'primeng/tooltip';
@@ -47,6 +48,7 @@ import timezones from 'timezones-list';
 })
 export class ImportConcertDialogContentComponent implements OnInit {
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private formBuilder = inject(FormBuilder);
   private toursService = inject(ToursService);
   private locationsService = inject(LocationsService);
@@ -410,11 +412,7 @@ export class ImportConcertDialogContentComponent implements OnInit {
     const summary = `Could not create ${entity}`;
     console.error(`${summary}:`, error);
     const problem = typeof error === 'object' && error !== null ? error as ProblemDetailsDto : null;
-    this.messageService.add({
-      severity: 'error',
-      summary,
-      detail: problem?.detail || problem?.title || 'An unexpected error occurred.',
-    });
+    this.problemDetailsToastService.showError(problem, summary, 'An unexpected error occurred.');
   }
 
 

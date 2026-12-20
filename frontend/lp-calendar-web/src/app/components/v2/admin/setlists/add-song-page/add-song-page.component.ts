@@ -1,4 +1,5 @@
 import {Component, inject} from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {SongsService} from '../../../../../services/songs.service';
 import {Router, RouterLink} from '@angular/router';
 import {SongFormComponent, SongFormContent} from '../song-form/song-form.component';
@@ -20,6 +21,7 @@ import { CreateSongRequestDto, ProblemDetailsDto } from '../../../../../modules/
 })
 export class AddSongPageComponent {
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private songsService = inject(SongsService);
   private router = inject(Router);
 
@@ -46,7 +48,7 @@ export class AddSongPageComponent {
       },
       error: err => {
         let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-        this.messageService.add({severity: "error", summary: "Could not create the song", detail: errorResponse.detail});
+        this.problemDetailsToastService.showError(errorResponse, "Could not create the song");
         this.isAdding$ = false;
       }
     });

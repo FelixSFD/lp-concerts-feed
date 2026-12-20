@@ -205,7 +205,7 @@ export class ConcertDetailsPageComponent implements OnInit {
   onAddSetlistBtnClicked() {
     this.router.navigate(['/admin', 'setlists', 'add', this.concert()?.id]).then().catch((err) => {
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "Could not navigate to setlist",
         text: err.message,
       });
