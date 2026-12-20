@@ -9,7 +9,7 @@ export const albumResolver: ResolveFn<AlbumDto | ProblemDetailsDto> = (route) =>
   const albumId = route.paramMap.get('id')!;
   return albumsService.getAlbum(Number(albumId), false).pipe(
     catchError((err) => {
-      let errorResponse: ProblemDetailsDto = err.error;
+      let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       console.error('Failed to load album:', errorResponse);
       return of(errorResponse);
     }),

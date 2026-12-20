@@ -43,7 +43,7 @@ export class EditVenuePageComponent {
         this.availableCountries$.set(countries);
       },
       error: err => {
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({
           severity: "error",
           summary: "Could not load countries!",
@@ -86,7 +86,7 @@ export class EditVenuePageComponent {
         this.isSaving$ = false;
       },
       error: err => {
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({severity: "error", summary: "Failed to save venue", detail: errorResponse.detail});
         this.isSaving$ = false;
       }

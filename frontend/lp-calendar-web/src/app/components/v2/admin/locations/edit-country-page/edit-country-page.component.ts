@@ -93,7 +93,7 @@ export class EditCountryPageComponent {
         this.isSaving$ = false;
       },
       error: err => {
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({severity: "error", summary: "Failed to save country", detail: errorResponse.detail});
         this.isSaving$ = false;
       }
@@ -109,7 +109,7 @@ export class EditCountryPageComponent {
       },
       error: err => {
         this.isLoadingStates$ = false;
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({severity: "error", summary: "Failed to load states in country", detail: errorResponse.detail});
       }
     });
@@ -147,7 +147,7 @@ export class EditCountryPageComponent {
         },
         error: err => {
           this.isAddingState$ = false;
-          let errorResponse: ProblemDetailsDto = err.error;
+          let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
           this.messageService.add({severity: "error", summary: "Failed to create state", detail: errorResponse.detail});
         }
       })
@@ -186,7 +186,7 @@ export class EditCountryPageComponent {
         },
         error: err => {
           this.isEditingState$ = false;
-          let errorResponse: ProblemDetailsDto = err.error;
+          let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
           this.messageService.add({severity: "error", summary: "Failed to save state", detail: errorResponse.detail});
         }
       })
@@ -227,7 +227,7 @@ export class EditCountryPageComponent {
             this.isDeletingState$ = false;
           },
           error: err => {
-            let errorResponse: ProblemDetailsDto = err.error;
+            let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
             this.messageService.add({
               severity: "error",
               summary: "Could not delete state!",

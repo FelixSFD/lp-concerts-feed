@@ -10,7 +10,7 @@ export const venueResolver: ResolveFn<VenueDto | ProblemDetailsDto> = (route) =>
   const cityId = Number(route.paramMap.get('venueId')!);
   return locService.getVenue(cityId, getUseCacheFromRouteData(route.data)).pipe(
     catchError((err) => {
-      let errorResponse: ProblemDetailsDto = err.error;
+      let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       console.error('Failed to load venue:', errorResponse);
       return of(errorResponse);
     }),
@@ -22,7 +22,7 @@ export const venueDetailsResolver: ResolveFn<VenueWithDetailsDto | ProblemDetail
   const cityId = Number(route.paramMap.get('venueId')!);
   return locService.getVenueDetails(cityId, getUseCacheFromRouteData(route.data)).pipe(
     catchError((err) => {
-      let errorResponse: ProblemDetailsDto = err.error;
+      let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       console.error('Failed to load venue details:', errorResponse);
       return of(errorResponse);
     }),

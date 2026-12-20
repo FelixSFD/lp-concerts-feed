@@ -127,7 +127,7 @@ export class LinkinpediaConcertImporterPageComponent implements OnInit {
           this.sourceDataForm.controls.linkinpediaUrl.setValue(`https://linkinpedia.com/wiki/Live:${year}${month}${day}`);
         } catch (err: any) {
           console.warn("Could not load concert details:", err);
-          const errorResponse: ProblemDetailsDto = err?.error ?? err;
+          const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
           this.messageService.add({
             severity: "error",
             summary: "Could not load concert details!",
@@ -213,7 +213,7 @@ export class LinkinpediaConcertImporterPageComponent implements OnInit {
           summary: "Successfully read setlist from Linkinpedia",
         });
       } catch (err: any) {
-        const errorResponse: ProblemDetailsDto = err?.error ?? err;
+        const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         console.warn("Failed to fetch import data:", err);
 
         this.messageService.add({
@@ -273,7 +273,7 @@ export class LinkinpediaConcertImporterPageComponent implements OnInit {
       this.onLoadSourceClicked();
       this.dismissAddSongModal();
     } catch (err: any) {
-      const errorResponse: ProblemDetailsDto = err?.error ?? err;
+      const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       console.warn("Failed to create song:", err);
 
       this.messageService.add({
@@ -329,7 +329,7 @@ export class LinkinpediaConcertImporterPageComponent implements OnInit {
       this.onLoadSourceClicked();
       this.dismissAddMashupModal();
     } catch (err: any) {
-      const errorResponse: ProblemDetailsDto = err?.error ?? err;
+      const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       console.warn("Failed to create song mashup:", err);
 
       this.messageService.add({
@@ -484,7 +484,7 @@ export class LinkinpediaConcertImporterPageComponent implements OnInit {
         });
       }
     } catch (err: any) {
-      const errorResponse: ProblemDetailsDto = err?.error ?? err;
+      const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       console.warn("Failed create setlist:", err);
 
       this.messageService.add({

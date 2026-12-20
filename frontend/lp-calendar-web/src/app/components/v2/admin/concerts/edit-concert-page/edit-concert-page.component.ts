@@ -100,7 +100,7 @@ export class EditConcertPageComponent implements OnInit {
         this.isSaving.set(false);
       },
       error: (err) => {
-        const errorResponse: ProblemDetailsDto = err.error;
+        const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({
           severity: 'error',
           summary: 'Failed to save concert',

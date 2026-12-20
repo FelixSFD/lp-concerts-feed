@@ -42,7 +42,7 @@ export class AddAlbumPageComponent {
         });
       },
       error: err => {
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({severity: "error", summary: "Could not create the album", detail: errorResponse.detail});
         this.isAdding$ = false;
       }

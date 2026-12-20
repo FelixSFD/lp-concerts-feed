@@ -56,7 +56,7 @@ export class AddCityPageComponent implements OnInit {
         });
       },
       error: err => {
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({severity: "error", summary: "Could not create the city", detail: errorResponse.detail});
         this.isAdding$ = false;
       }

@@ -43,7 +43,7 @@ export class AddCountryPageComponent {
         });
       },
       error: err => {
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({severity: "error", summary: "Could not create the country", detail: errorResponse.detail});
         this.isAdding$ = false;
       }

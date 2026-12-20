@@ -87,7 +87,7 @@ export class ManageCountriesPageComponent {
             this.isDeletingCountry$.set(false);
           },
           error: err => {
-            let errorResponse: ProblemDetailsDto = err.error;
+            let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
             this.messageService.add({
               severity: "danger",
               summary: "Could not delete country!",
@@ -106,7 +106,7 @@ export class ManageCountriesPageComponent {
         this.countries$.set(countries);
       },
       error: err => {
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({
           severity: "error",
           summary: "Could not load countries!",

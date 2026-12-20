@@ -87,7 +87,7 @@ export class ManageAlbumsPageComponent {
             this.isDeletingAlbum$.set(false);
           },
           error: err => {
-            let errorResponse: ProblemDetailsDto = err.error;
+            let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
             this.messageService.add({
               severity: "danger",
               summary: "Could not load delete album!",
@@ -109,7 +109,7 @@ export class ManageAlbumsPageComponent {
       },
       error: err => {
         this.isLoading$.set(false);
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({
           severity: "danger",
           summary: "Could not load albums!",

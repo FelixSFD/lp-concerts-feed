@@ -46,7 +46,7 @@ export class ManageUsersPageComponent {
           }),
           catchError((err: unknown) => {
             console.warn('Failed to load users:', err);
-            const problem: ProblemDetailsDto | undefined = err instanceof HttpErrorResponse ? err.error : undefined;
+            const problem: ProblemDetailsDto | undefined = err instanceof HttpErrorResponse ? err as unknown as ProblemDetailsDto : undefined;
             this.users.set([]);
             this.totalUsers.set(0);
             this.messageService.add({

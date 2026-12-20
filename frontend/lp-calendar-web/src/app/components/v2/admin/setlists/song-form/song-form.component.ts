@@ -71,7 +71,7 @@ export class SongFormComponent implements OnInit {
           this.availableAlbums$ = data;
         },
         error: err => {
-          let errorResponse: ProblemDetailsDto = err.error;
+          let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
           this.messageService.add({
             severity: "danger",
             summary: "Could not load albums",

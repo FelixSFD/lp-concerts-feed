@@ -60,7 +60,7 @@ export class EditAlbumPageComponent {
         this.isSaving$ = false;
       },
       error: err => {
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({severity: "error", summary: "Failed to save album", detail: errorResponse.detail});
         this.isSaving$ = false;
       }

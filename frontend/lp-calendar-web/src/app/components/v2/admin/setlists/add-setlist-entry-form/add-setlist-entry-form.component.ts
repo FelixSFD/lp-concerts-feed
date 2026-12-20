@@ -169,7 +169,7 @@ export class AddSetlistEntryFormComponent implements OnInit {
           }
         },
         error: err => {
-          let errorResponse: ProblemDetailsDto = err?.error ?? err;
+          let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
           this.messageService.add({
             severity: "danger",
             summary: "Could not load songs",
@@ -191,7 +191,7 @@ export class AddSetlistEntryFormComponent implements OnInit {
           }
         },
         error: err => {
-          let errorResponse: ProblemDetailsDto = err?.error ?? err;
+          let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
           this.messageService.add({
             severity: "error",
             summary: "Could not load mashups",
@@ -237,7 +237,7 @@ export class AddSetlistEntryFormComponent implements OnInit {
       if (requestVersion !== this.actsRequestVersion || this.setlistId() !== setlistId) {
         return;
       }
-      const errorResponse = err instanceof HttpErrorResponse ? err.error as ProblemDetailsDto : undefined;
+      const errorResponse = err instanceof HttpErrorResponse ? err as unknown as ProblemDetailsDto : undefined;
       this.messageService.add({
         severity: "error",
         summary: "Could not load acts",
@@ -308,7 +308,7 @@ export class AddSetlistEntryFormComponent implements OnInit {
 
       this.dismissAddExtraModal();
     } catch (err: any) {
-      let errorResponse: ProblemDetailsDto = err?.error ?? err;
+      let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       this.messageService.add({
         severity: "danger",
         summary: "Could not add extra to this entry",
@@ -361,7 +361,7 @@ export class AddSetlistEntryFormComponent implements OnInit {
 
       this.currentSongExtras$.set(this.currentSongExtras$().filter(e => e.id != deleteId));
     } catch (err: any) {
-      let errorResponse: ProblemDetailsDto = err?.error ?? err;
+      let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       this.messageService.add({
         severity: "danger",
         summary: "Could not delete song extra from this entry",
@@ -499,7 +499,7 @@ export class AddSetlistEntryFormComponent implements OnInit {
 
       this.currentSongExtras$.set(this.storedEntry.extras ?? []);
     } catch (err: any) {
-      let errorResponse: ProblemDetailsDto = err?.error ?? err;
+      let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       this.messageService.add({
         severity: "danger",
         summary: "Could not load entry",

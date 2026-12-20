@@ -87,7 +87,7 @@ export class ManageSongsPageComponent {
             this.isDeletingSong$.set(false);
           },
           error: err => {
-            let errorResponse: ProblemDetailsDto = err.error;
+            let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
             this.messageService.add({
               severity: "danger",
               summary: "Could not load delete song!",
@@ -109,7 +109,7 @@ export class ManageSongsPageComponent {
       },
       error: err => {
         this.isLoading$.set(false);
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({
           severity: "danger",
           summary: "Could not load songs!",

@@ -81,7 +81,7 @@ export class EditCityPageComponent {
         this.isSaving$ = false;
       },
       error: err => {
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({severity: "error", summary: "Failed to save city", detail: errorResponse.detail});
         this.isSaving$ = false;
       }

@@ -91,7 +91,7 @@ export class ManageToursPageComponent {
             this.loadTours();
           },
           error: (err) => {
-            let errorResponse: ProblemDetailsDto = err.error;
+            let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
             this.messageService.add({
               severity: 'error',
               summary: 'Failed to delete tour',

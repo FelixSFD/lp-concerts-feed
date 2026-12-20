@@ -11,7 +11,7 @@ export const cityResolver: ResolveFn<CityWithCountryDto | ProblemDetailsDto> = (
   const cityId = Number(route.paramMap.get('cityId')!);
   return locService.getCity(countryCode, cityId, getUseCacheFromRouteData(route.data)).pipe(
     catchError((err) => {
-      let errorResponse: ProblemDetailsDto = err.error;
+      let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       console.error('Failed to load city:', errorResponse);
       return of(errorResponse);
     }),

@@ -10,7 +10,7 @@ export const countryResolver: ResolveFn<CountryDto | ProblemDetailsDto> = (route
   const countryCode = route.paramMap.get('countryCode')!;
   return locService.getCountry(countryCode, getUseCacheFromRouteData(route.data)).pipe(
     catchError((err) => {
-      let errorResponse: ProblemDetailsDto = err.error;
+      let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       console.error('Failed to load country:', errorResponse);
       return of(errorResponse);
     }),

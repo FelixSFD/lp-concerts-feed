@@ -101,7 +101,7 @@ export class SetlistComponent implements OnInit {
         this.setlist = Setlist.fromDto(data);
         await this.didLoadSetlist();
       } catch (err: any) {
-        let errorResponse: ProblemDetailsDto = err?.error ?? err;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({
           severity: "error",
           summary: "Could not load setlist",

@@ -10,7 +10,7 @@ export const tourResolver: ResolveFn<TourDto | ProblemDetailsDto> = (route) => {
   const tourId = route.paramMap.get('tourId')!;
   return toursService.getTour(tourId, getUseCacheFromRouteData(route.data)).pipe(
     catchError((err) => {
-      let errorResponse: ProblemDetailsDto = err.error;
+      let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       console.error('Failed to load tour:', errorResponse);
       return of(errorResponse);
     }),

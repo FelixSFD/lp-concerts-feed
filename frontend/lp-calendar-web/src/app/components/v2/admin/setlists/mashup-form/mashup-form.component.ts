@@ -74,7 +74,7 @@ export class MashupFormComponent implements OnInit {
         this.availableSongs$ = data;
       },
       error: err => {
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({
           severity: 'error',
           summary: 'Could not load the available songs',

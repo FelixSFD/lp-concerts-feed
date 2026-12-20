@@ -86,7 +86,7 @@ export class ManageMashupsPageComponent implements OnInit {
             this.isDeletingMashup$.set(false);
           },
           error: err => {
-            let errorResponse: ProblemDetailsDto = err.error;
+            let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
             this.messageService.add({
               severity: "danger",
               summary: "Could not delete mashup!",
@@ -108,7 +108,7 @@ export class ManageMashupsPageComponent implements OnInit {
       },
       error: err => {
         this.isLoading$.set(false);
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({
           severity: "danger",
           summary: "Could not load mashups!",

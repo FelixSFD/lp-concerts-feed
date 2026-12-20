@@ -69,7 +69,7 @@ export class AddConcertPageComponent implements OnInit {
         this.router.navigate(['/', 'admin', 'concerts', createdConcert?.id ?? '']);
       },
       error: (err) => {
-        const errorResponse: ProblemDetailsDto = err.error;
+        const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({
           severity: 'error',
           summary: 'Failed to create concert',

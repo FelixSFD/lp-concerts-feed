@@ -142,7 +142,7 @@ export class EditSetlistPageComponent implements OnInit {
           (actsVersion !== this.actsRequestVersion && (!includeFormAndEntries || entriesVersion !== this.entriesRequestVersion))) {
         return;
       }
-      const errorResponse = err instanceof HttpErrorResponse ? err.error as ProblemDetailsDto : undefined;
+      const errorResponse = err instanceof HttpErrorResponse ? err as unknown as ProblemDetailsDto : undefined;
       if (actsVersion === this.actsRequestVersion) {
         this.actsLoadFailed.set(true);
       }
@@ -214,7 +214,7 @@ export class EditSetlistPageComponent implements OnInit {
       if (this.currentSetlistId() !== setlistId) {
         return;
       }
-      const errorResponse = err instanceof HttpErrorResponse ? err.error as ProblemDetailsDto : undefined;
+      const errorResponse = err instanceof HttpErrorResponse ? err as unknown as ProblemDetailsDto : undefined;
       this.messageService.add({
         severity: 'error',
         summary: 'Could not update act',

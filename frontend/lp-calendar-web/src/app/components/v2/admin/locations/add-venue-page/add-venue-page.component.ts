@@ -33,7 +33,7 @@ export class AddVenuePageComponent implements OnInit {
         this.availableCountries$.set(countries);
       },
       error: err => {
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({
           severity: "error",
           summary: "Could not load countries!",
@@ -65,7 +65,7 @@ export class AddVenuePageComponent implements OnInit {
         });
       },
       error: err => {
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({severity: "error", summary: "Could not create the venue", text: errorResponse.detail});
         this.isAdding$ = false;
       }

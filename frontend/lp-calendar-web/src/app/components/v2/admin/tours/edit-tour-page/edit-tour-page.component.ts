@@ -108,7 +108,7 @@ export class EditTourPageComponent {
           this.reloadTour();
         },
         error: (err) => {
-          const errorResponse: ProblemDetailsDto = err.error;
+          const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
           this.messageService.add({
             severity: 'error',
             summary: 'Failed to add tour leg',
@@ -145,7 +145,7 @@ export class EditTourPageComponent {
             this.reloadTour();
           },
           error: (err) => {
-            const errorResponse: ProblemDetailsDto = err.error;
+            const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
             this.messageService.add({
               severity: 'error',
               summary: 'Failed to delete tour leg',

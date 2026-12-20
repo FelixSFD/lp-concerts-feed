@@ -87,7 +87,7 @@ export class ManageCitiesPageComponent {
             this.isDeletingCity$.set(false);
           },
           error: err => {
-            let errorResponse: ProblemDetailsDto = err.error;
+            let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
             this.messageService.add({
               severity: "danger",
               summary: "Could not delete city!",

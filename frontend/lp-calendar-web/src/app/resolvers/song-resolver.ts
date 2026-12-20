@@ -9,7 +9,7 @@ export const songResolver: ResolveFn<SongDto | ProblemDetailsDto> = (route) => {
   const songId = route.paramMap.get('songId')!;
   return songsService.getSong(Number(songId), false).pipe(
     catchError((err) => {
-      let errorResponse: ProblemDetailsDto = err.error;
+      let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       console.error('Failed to load song:', errorResponse);
       return of(errorResponse);
     }),

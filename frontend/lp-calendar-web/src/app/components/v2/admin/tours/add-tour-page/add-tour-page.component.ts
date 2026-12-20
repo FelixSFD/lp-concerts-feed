@@ -42,7 +42,7 @@ export class AddTourPageComponent {
         this.router.navigate(['/', 'admin', 'tours', createdTour.id ?? formContent.id]).then();
       },
       error: (err) => {
-        const errorResponse: ProblemDetailsDto = err.error;
+        const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({
           severity: 'error',
           summary: 'Failed to create tour',

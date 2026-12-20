@@ -10,7 +10,7 @@ export const concertResolver: ResolveFn<ConcertDetailsDto | ProblemDetailsDto> =
   const concertId = route.paramMap.get('id')!;
   return toursService.getConcertById(concertId, getUseCacheFromRouteData(route.data)).pipe(
     catchError((err) => {
-      let errorResponse: ProblemDetailsDto = err.error;
+      let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       console.error('Failed to load concert:', errorResponse);
       return of(errorResponse);
     }),

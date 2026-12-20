@@ -60,7 +60,7 @@ export class EditMashupPageComponent implements OnInit {
         this.isSaving$ = false;
       },
       error: err => {
-        let errorResponse: ProblemDetailsDto = err.error;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({
           severity: 'danger',
           summary: 'Could not update mashup',
@@ -79,7 +79,7 @@ export class EditMashupPageComponent implements OnInit {
           this.mashupFormComponent()?.fillFormWith(data);
         },
         error: err => {
-          let errorResponse: ProblemDetailsDto = err.error;
+          let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
           this.messageService.add({
             severity: 'danger',
             summary: 'Could not load mashup',
