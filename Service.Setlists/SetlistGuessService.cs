@@ -37,12 +37,13 @@ public class SetlistGuessService(ISetlistGuessRepository repository, ILogger<Set
         var entries = new List<SetlistGuessEntryDo>(items.Count);
         foreach (var item in items)
         {
-            if (item is null || item.Id == 0 || !Enum.IsDefined(item.Type))
+            if (item is null || !Enum.IsDefined(item.Type) ||
+                (item.Type == SetlistGuessEntryType.Empty ? item.Id is not null : item.Id is null or 0))
             {
                 Log.SetlistGuessRejected(logger, concertId, "Invalid entry");
                 throw new InvalidSetlistGuessException("Each entry requires a valid type and ID.");
             }
-            if (!seen.Add((item.Type, item.Id)))
+            if (item.Id is { } id && !seen.Add((item.Type, id)))
             {
                 Log.SetlistGuessRejected(logger, concertId, "Duplicate entry");
                 throw new InvalidSetlistGuessException("A catalog item cannot occur more than once in a guess.");

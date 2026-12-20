@@ -296,7 +296,7 @@ namespace Database.Setlists.Migrations
 
                     b.ToTable("SetlistGuessEntry", null, t =>
                         {
-                            t.HasCheckConstraint("CK_SetlistGuessEntry_OneItem", "((`SongId` IS NOT NULL) + (`SongVariantId` IS NOT NULL) + (`SongMashupId` IS NOT NULL)) = 1");
+                            t.HasCheckConstraint("CK_SetlistGuessEntry_OneItem", "((`SongId` IS NOT NULL) + (`SongVariantId` IS NOT NULL) + (`SongMashupId` IS NOT NULL)) <= 1");
                         });
                 });
 
@@ -482,17 +482,17 @@ namespace Database.Setlists.Migrations
 
             modelBuilder.Entity("Database.Setlists.DataObjects.SetlistGuessEntryDo", b =>
                 {
-                    b.HasOne("Database.Setlists.DataObjects.SongDo", null)
+                    b.HasOne("Database.Setlists.DataObjects.SongDo", "Song")
                         .WithMany()
                         .HasForeignKey("SongId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Database.Setlists.DataObjects.SongMashupDo", null)
+                    b.HasOne("Database.Setlists.DataObjects.SongMashupDo", "SongMashup")
                         .WithMany()
                         .HasForeignKey("SongMashupId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Database.Setlists.DataObjects.SongVariantDo", null)
+                    b.HasOne("Database.Setlists.DataObjects.SongVariantDo", "SongVariant")
                         .WithMany()
                         .HasForeignKey("SongVariantId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -504,6 +504,12 @@ namespace Database.Setlists.Migrations
                         .IsRequired();
 
                     b.Navigation("Guess");
+
+                    b.Navigation("Song");
+
+                    b.Navigation("SongMashup");
+
+                    b.Navigation("SongVariant");
                 });
 
             modelBuilder.Entity("Database.Setlists.DataObjects.SongDo", b =>

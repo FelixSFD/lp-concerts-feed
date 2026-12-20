@@ -32,7 +32,8 @@ public static class DtoMapper
                     song.Album?.Title),
             (null, null, uint mashupId) when entry.SongMashup is { } mashup =>
                 new SetlistGuessEntryBo(SetlistGuessEntryType.Mashup, mashupId, mashup.Title, null),
-            _ => throw new InvalidOperationException("A guess entry must reference exactly one loaded catalog item.")
+            (null, null, null) => new SetlistGuessEntryBo(SetlistGuessEntryType.Empty, null, null, null),
+            _ => throw new InvalidOperationException("A guess entry must be empty or reference exactly one loaded catalog item.")
         };
 
     /// <summary>

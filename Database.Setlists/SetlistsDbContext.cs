@@ -52,7 +52,7 @@ public class SetlistsDbContext(DbContextOptions<SetlistsDbContext> options) : Db
         {
             entity.ToTable("SetlistGuessEntry", table => table.HasCheckConstraint(
                 "CK_SetlistGuessEntry_OneItem",
-                "((`SongId` IS NOT NULL) + (`SongVariantId` IS NOT NULL) + (`SongMashupId` IS NOT NULL)) = 1"));
+                "((`SongId` IS NOT NULL) + (`SongVariantId` IS NOT NULL) + (`SongMashupId` IS NOT NULL)) <= 1"));
             entity.HasOne(e => e.Guess).WithMany(g => g.Entries)
                 .HasForeignKey(e => new { e.ConcertId, e.UserId }).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(e => e.Song).WithMany().HasForeignKey(e => e.SongId).OnDelete(DeleteBehavior.Restrict);

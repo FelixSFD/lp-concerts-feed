@@ -202,6 +202,47 @@ public class SqlSetlistGuessRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task EmptyPositionsRoundTripAndBlockDowngradeWithoutDataLoss()
+    {
+        var repository = new SqlSetlistGuessRepository(_setlists);
+        SetlistGuessEntryDo[] entries =
+        [
+            new() { ConcertId = "concert", UserId = "user", Position = 0 },
+            new() { ConcertId = "concert", UserId = "user", Position = 1, SongId = _songId },
+            new() { ConcertId = "concert", UserId = "user", Position = 2 }
+        ];
+        Assert.True(await repository.CatalogItemsExistAsync(entries, default));
+        await repository.ReplaceAsync("concert", "user", entries, default);
+        _setlists.ChangeTracker.Clear();
+        var saved = (await repository.GetAsync("concert", "user", default))!.Entries.OrderBy(e => e.Position).ToArray();
+        Assert.Equal(new uint?[] { null, _songId, null }, saved.Select(e => e.SongId));
+        Assert.All(saved, entry => { Assert.Null(entry.SongVariantId); Assert.Null(entry.SongMashupId); });
+
+        var migrator = _setlists.GetService<IMigrator>();
+        await Assert.ThrowsAsync<MySqlException>(() => migrator.MigrateAsync("20261219191719_AddSetlistGuessing"));
+        _setlists.ChangeTracker.Clear();
+        Assert.Equal(3, (await repository.GetAsync("concert", "user", default))!.Entries.Count);
+        var invalid = new[]
+        {
+            new SetlistGuessEntryDo { ConcertId = "concert", UserId = "user", Position = 0,
+                SongId = _songId, SongVariantId = _variantId }
+        };
+        await Assert.ThrowsAsync<DbUpdateException>(() => repository.ReplaceAsync("concert", "user", invalid, default));
+        _setlists.ChangeTracker.Clear();
+        await repository.ReplaceAsync("concert", "user",
+            [new SetlistGuessEntryDo { ConcertId = "concert", UserId = "user", Position = 0 },
+             new SetlistGuessEntryDo { ConcertId = "concert", UserId = "user", Position = 1 }], default);
+        _setlists.ChangeTracker.Clear();
+        Assert.Equal(2, (await repository.GetAsync("concert", "user", default))!.Entries.Count);
+
+        await repository.ReplaceAsync("concert", "user", Entries("user"), default);
+        await migrator.MigrateAsync("20261219191719_AddSetlistGuessing");
+        await migrator.MigrateAsync();
+        _setlists.ChangeTracker.Clear();
+        Assert.Equal(3, (await repository.GetAsync("concert", "user", default))!.Entries.Count);
+    }
+
+    [Fact]
     public async Task ConstraintsRejectInvalidEntriesAndReplacementIsAtomic()
     {
         var repository = new SqlSetlistGuessRepository(_setlists);

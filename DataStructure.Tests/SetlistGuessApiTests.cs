@@ -38,20 +38,20 @@ public class SetlistGuessApiTests
     }
 
     [Theory]
-    [InlineData(SetlistGuessItemDto.TypeEnum.Song, SetlistGuessEntryType.Song, SetlistGuessResponseItemDto.TypeEnum.Song)]
-    [InlineData(SetlistGuessItemDto.TypeEnum.Variant, SetlistGuessEntryType.Variant, SetlistGuessResponseItemDto.TypeEnum.Variant)]
-    [InlineData(SetlistGuessItemDto.TypeEnum.Mashup, SetlistGuessEntryType.Mashup, SetlistGuessResponseItemDto.TypeEnum.Mashup)]
-    public void GuessTypes_MapInBothDirections(SetlistGuessItemDto.TypeEnum dto, SetlistGuessEntryType bo,
-        SetlistGuessResponseItemDto.TypeEnum responseDto)
+    [InlineData(SetlistGuessItemTypeDto.Song, SetlistGuessEntryType.Song)]
+    [InlineData(SetlistGuessItemTypeDto.Variant, SetlistGuessEntryType.Variant)]
+    [InlineData(SetlistGuessItemTypeDto.Mashup, SetlistGuessEntryType.Mashup)]
+    [InlineData(SetlistGuessItemTypeDto.Empty, SetlistGuessEntryType.Empty)]
+    public void GuessTypes_MapInBothDirections(SetlistGuessItemTypeDto dto, SetlistGuessEntryType bo)
     {
         Assert.Equal(bo, Server.Api.DtoMapper.ToBo(dto));
-        Assert.Equal(responseDto, Server.Api.DtoMapper.ToDto(bo));
+        Assert.Equal(dto, Server.Api.DtoMapper.ToDto(bo));
     }
 
     [Fact]
     public void GuessTypes_RejectUnknownValues()
     {
-        Assert.Throws<ArgumentException>(() => Server.Api.DtoMapper.ToBo((SetlistGuessItemDto.TypeEnum)0));
+        Assert.Throws<ArgumentException>(() => Server.Api.DtoMapper.ToBo((SetlistGuessItemTypeDto)0));
         Assert.Throws<InvalidOperationException>(() => Server.Api.DtoMapper.ToDto((SetlistGuessEntryType)0));
     }
 
@@ -76,7 +76,7 @@ public class SetlistGuessApiTests
         };
         var result = await controller.PutMySetlistGuess("concert", new SetlistGuessRequestDto
         {
-            Entries = [new SetlistGuessItemDto { Type = SetlistGuessItemDto.TypeEnum.Song, Id = 1 }]
+            Entries = [new SetlistGuessItemDto { Type = SetlistGuessItemTypeDto.Song, Id = 1 }]
         }, default);
         Assert.IsType<CreatedAtActionResult>(result.Result);
         await repository.Received(1).ReplaceAsync("concert", "owner",
@@ -90,13 +90,13 @@ public class SetlistGuessApiTests
     public void GuessRequest_IgnoresUnknownFields()
     {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        options.Converters.Add(new JsonStringEnumConverter<SetlistGuessItemDto.TypeEnum>(
+        options.Converters.Add(new JsonStringEnumConverter<SetlistGuessItemTypeDto>(
             JsonNamingPolicy.CamelCase, allowIntegerValues: false));
         var request = JsonSerializer.Deserialize<SetlistGuessRequestDto>(
             "{\"userId\":\"other\",\"entries\":[{\"type\":\"song\",\"id\":1,\"act\":1,\"extraNotes\":\"note\"}]}",
             options);
         var entry = Assert.Single(request!.Entries);
-        Assert.Equal(SetlistGuessItemDto.TypeEnum.Song, entry.Type);
+        Assert.Equal(SetlistGuessItemTypeDto.Song, entry.Type);
         Assert.Equal(1, entry.Id);
     }
 

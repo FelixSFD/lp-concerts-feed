@@ -33,10 +33,13 @@ public class SetlistGuessesController(SetlistGuessService service) : ControllerB
     {
         var userId = HttpContext.GetUserId();
         if (userId is null) return Unauthorized();
-        // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
-        if (request.Entries is null || request.Entries.Any(item => item.Id is < 1 or > uint.MaxValue))
+        if (request.Entries is null || request.Entries.Any(item =>
+                item is null || !Enum.IsDefined(item.Type) ||
+                (item.Type == SetlistGuessItemTypeDto.Empty
+                    ? item.Id is not null
+                    : item.Id is null or < 1 or > uint.MaxValue)))
             return BadRequest();
-        var items = request.Entries.Select(item => item.ToBo()).ToArray();
+        var items = request.Entries.Select(item => item!.ToBo()).ToArray();
         var (guess, created) = await service.ReplaceAsync(concertId, userId, items, cancellationToken);
         var response = guess.ToDto();
         return created ? CreatedAtAction(nameof(GetMySetlistGuess), new { concertId }, response) : Ok(response);

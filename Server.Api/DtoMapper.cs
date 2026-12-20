@@ -28,25 +28,27 @@ internal static class DtoMapper
         }).ToList()
     };
 
-    /// <summary>Maps a generated guess item to its business object.</summary>
+    /// <summary>Maps a guess item to its business object.</summary>
     public static SetlistGuessSelectionBo ToBo(this SetlistGuessItemDto item) =>
-        new(item.Type.ToBo(), checked((uint)item.Id));
+        new(item.Type.ToBo(), item.Id is { } id ? checked((uint)id) : null);
 
     /// <summary>Maps a generated guess type to its business enum.</summary>
-    public static SetlistGuessEntryType ToBo(this SetlistGuessItemDto.TypeEnum type) => type switch
+    public static SetlistGuessEntryType ToBo(this SetlistGuessItemTypeDto type) => type switch
     {
-        SetlistGuessItemDto.TypeEnum.Song => SetlistGuessEntryType.Song,
-        SetlistGuessItemDto.TypeEnum.Variant => SetlistGuessEntryType.Variant,
-        SetlistGuessItemDto.TypeEnum.Mashup => SetlistGuessEntryType.Mashup,
+        SetlistGuessItemTypeDto.Song => SetlistGuessEntryType.Song,
+        SetlistGuessItemTypeDto.Variant => SetlistGuessEntryType.Variant,
+        SetlistGuessItemTypeDto.Mashup => SetlistGuessEntryType.Mashup,
+        SetlistGuessItemTypeDto.Empty => SetlistGuessEntryType.Empty,
         _ => throw new ArgumentException("Unknown guess entry type.", nameof(type))
     };
 
     /// <summary>Maps a business guess type to its generated enum.</summary>
-    public static SetlistGuessResponseItemDto.TypeEnum ToDto(this SetlistGuessEntryType type) => type switch
+    public static SetlistGuessItemTypeDto ToDto(this SetlistGuessEntryType type) => type switch
     {
-        SetlistGuessEntryType.Song => SetlistGuessResponseItemDto.TypeEnum.Song,
-        SetlistGuessEntryType.Variant => SetlistGuessResponseItemDto.TypeEnum.Variant,
-        SetlistGuessEntryType.Mashup => SetlistGuessResponseItemDto.TypeEnum.Mashup,
+        SetlistGuessEntryType.Song => SetlistGuessItemTypeDto.Song,
+        SetlistGuessEntryType.Variant => SetlistGuessItemTypeDto.Variant,
+        SetlistGuessEntryType.Mashup => SetlistGuessItemTypeDto.Mashup,
+        SetlistGuessEntryType.Empty => SetlistGuessItemTypeDto.Empty,
         _ => throw new InvalidOperationException("Unknown guess entry type.")
     };
 

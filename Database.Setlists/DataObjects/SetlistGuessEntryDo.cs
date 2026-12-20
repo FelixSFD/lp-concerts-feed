@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Database.Setlists.DataObjects;
 
-/// <summary>One song, variant, or mashup in a predicted setlist.</summary>
+/// <summary>One song, variant, mashup, or empty position in a predicted setlist.</summary>
 [Table("SetlistGuessEntry")]
 [PrimaryKey(nameof(ConcertId), nameof(UserId), nameof(Position))]
 public class SetlistGuessEntryDo
