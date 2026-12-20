@@ -157,6 +157,16 @@ public class SetlistsDbContext(DbContextOptions<SetlistsDbContext> options) : Db
         modelBuilder.Entity<SongInMashupDo>()
             .Navigation(e => e.Mashup)
             .AutoInclude();
+        
+        modelBuilder.Entity<SetlistGameResultDo>()
+            .HasMany(e => e.Details)
+            .WithOne()
+            .HasForeignKey(d => d.ResultId)
+            .OnDelete(DeleteBehavior.Cascade)
+            .IsRequired();
+        modelBuilder.Entity<SetlistGameResultDo>()
+            .Navigation(e => e.Details)
+            .AutoInclude();
     }
     
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

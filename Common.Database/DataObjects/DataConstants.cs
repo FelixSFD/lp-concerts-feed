@@ -91,4 +91,14 @@ public static class DataConstants
     /// Maximum length of tour IDs
     /// </summary>
     public const int TourIdLength = 63;
+    
+    /// <summary>
+    /// Maximum length of rule IDs in the setlist game
+    /// </summary>
+    public const int SetlistGameRuleIdLength = 63;
+    
+    /// <summary>
+    /// Maximum length of the ID of a setlist game result
+    /// </summary>
+    public const int SetlistGameResultIdLength = 63;
 }
