@@ -84,8 +84,8 @@ public class SetlistGameResultServiceTests
             ConcertDate = DateTime.UtcNow, Entries = []
         });
 
-        Assert.Equal(17, (await service.GetAsync("concert", "user", default))!.TotalPoints);
-        Assert.Null(await service.GetAsync("concert", "missing", default));
+        Assert.Equal(17, (await service.GetSavedScoreAsync("concert", "user", default))!.TotalPoints);
+        Assert.Null(await service.GetSavedScoreAsync("concert", "missing", default));
         await guesses.Received(1).GetAsync("concert", "user", default);
         await guesses.DidNotReceive().GetAsync("concert", "missing", default);
         await guesses.Received(1).GetEvaluationSetlistAsync("concert", default);
@@ -104,9 +104,9 @@ public class SetlistGameResultServiceTests
         guesses.GetAsync("concert", "user", default).Returns(new SetlistGuessDo { ConcertId = "concert", UserId = "user" });
         var service = CreateService(results, guesses, setlists);
 
-        await Assert.ThrowsAsync<EvaluationSetlistNotFoundException>(() => service.GetAsync("concert", "user", default));
+        await Assert.ThrowsAsync<EvaluationSetlistNotFoundException>(() => service.GetSavedScoreAsync("concert", "user", default));
         guesses.GetEvaluationSetlistAsync("concert", default).Returns(12u);
-        await Assert.ThrowsAsync<SetlistNotFoundException>(() => service.GetAsync("concert", "user", default));
+        await Assert.ThrowsAsync<SetlistNotFoundException>(() => service.GetSavedScoreAsync("concert", "user", default));
         await results.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default!, default);
     }
 

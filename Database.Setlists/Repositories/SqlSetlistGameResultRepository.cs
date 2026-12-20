@@ -1,4 +1,5 @@
 using System.Data;
+using Common.Utils.Diagnostics;
 using Database.Setlists.DataObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -9,15 +10,25 @@ namespace Database.Setlists.Repositories;
 public class SqlSetlistGameResultRepository(SetlistsDbContext db) : ISetlistGameResultRepository
 {
     /// <inheritdoc />
-    public Task<SetlistGameResultDo?> GetAsync(string concertId, string userId, CancellationToken cancellationToken) =>
-        db.SetlistGameResults.AsNoTracking().AsSingleQuery()
+    public Task<SetlistGameResultDo?> GetAsync(string concertId, string userId, CancellationToken cancellationToken)
+    {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.AddTag("concertId", concertId);
+        activity?.AddTag("userId", userId);
+        
+        return db.SetlistGameResults.AsNoTracking().AsSingleQuery()
             .SingleOrDefaultAsync(r => r.ConcertId == concertId && r.UserId == userId && r.DeletedAt == null,
                 cancellationToken);
+    }
 
     /// <inheritdoc />
     public async Task ReplaceAsync(SetlistGameResultDo result, IReadOnlyList<SetlistGuessEntryDo> prediction,
         CancellationToken cancellationToken)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.AddTag("concertId", result.ConcertId);
+        activity?.AddTag("userId", result.UserId);
+        
         var strategy = db.Database.CreateExecutionStrategy();
         try
         {

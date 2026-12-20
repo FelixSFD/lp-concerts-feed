@@ -55,6 +55,9 @@ public class SetlistGuessService(
     /// <summary>Loads a setlist once so its score can be reused for multiple guesses.</summary>
     public async Task<SetlistBo?> GetSetlistForScoringAsync(uint setlistId, CancellationToken cancellationToken)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("setlistId", setlistId);
+        
         var setlist = await setlistRepository.GetByPrimaryKeyAsync(setlistId, cancellationToken);
         return setlist is null ? null : DtoMapper.ToDto(setlist);
     }

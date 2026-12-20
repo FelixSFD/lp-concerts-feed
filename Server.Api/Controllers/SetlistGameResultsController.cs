@@ -21,7 +21,7 @@ public class SetlistGameResultsController(SetlistGameResultService service) : Co
     {
         var userId = HttpContext.GetUserId();
         if (userId is null) return Unauthorized();
-        var result = await service.GetAsync(concertId, userId, cancellationToken);
+        var result = await service.GetSavedScoreAsync(concertId, userId, cancellationToken);
         return result is null ? NotFound() : Ok(result.ToDto());
     }
 
