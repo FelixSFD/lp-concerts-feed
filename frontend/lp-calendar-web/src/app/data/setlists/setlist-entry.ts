@@ -1,4 +1,4 @@
-import {SetlistEntryDto, SetlistEntrySongExtraDto} from '../../modules/lpshows-api';
+import {SetlistEntryDto, SetlistEntrySongExtraDto} from '../../modules/lpshows-api/v3';
 
 export class SetlistEntry {
   id!: string;
@@ -31,7 +31,7 @@ export class SetlistEntry {
       isWorldPremiere: dto.isWorldPremiere ?? false,
       isRotationSong: dto.isRotationSong ?? false,
       isLivePremiere: dto.isLivePremiere ?? false,
-      songExtras: dto.songExtras ?? [],
+      songExtras: dto.extras ?? [],
     };
 
     // TODO: Mashups

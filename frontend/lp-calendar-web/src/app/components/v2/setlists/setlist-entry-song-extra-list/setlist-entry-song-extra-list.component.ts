@@ -1,9 +1,9 @@
 import { Component, Input } from '@angular/core';
-import {SetlistEntrySongExtraDto} from '../../../../modules/lpshows-api';
 import {
   SetlistEntrySongExtraFormContent
 } from '../../admin/setlists/setlist-entry-song-extra-form/setlist-entry-song-extra-form.component';
 import {NgTemplateOutlet} from '@angular/common';
+import { SetlistEntrySongExtraDto } from '../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-setlist-entry-song-extra-list',

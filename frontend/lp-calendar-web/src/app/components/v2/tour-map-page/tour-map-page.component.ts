@@ -1,4 +1,5 @@
 import {Component, ElementRef, inject, signal, ViewChild} from '@angular/core';
+import { ProblemDetailsToastService } from '../../../services/problem-details-toast.service';
 import {ConcertFilter} from '../../../data/concert-filter';
 
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
@@ -7,7 +8,7 @@ import {load, Map as AppleMap, MapKit, MarkerAnnotation} from '@apple/mapkit-loa
 import {environment} from '../../../../environments/environment';
 import {Card} from 'primeng/card';
 import {Divider} from 'primeng/divider';
-import {MessageService} from 'primeng/api';
+
 import { SelectTourComponent } from '../admin/concerts/select-tour/select-tour.component';
 import { ConcertsService } from '../../../services/concerts.service';
 import { ConcertDetailsDto, ProblemDetailsDto } from '../../../modules/lpshows-api/v3';
@@ -28,7 +29,7 @@ import { ProgressBar } from 'primeng/progressbar';
   styleUrl: './tour-map-page.component.css'
 })
 export class TourMapPageComponent {
-  private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private concertsService = inject(ConcertsService);
 
   // Apple Maps
@@ -150,11 +151,7 @@ export class TourMapPageComponent {
       this.appleMap?.showItems(annotations);
     } catch (e) {
       let problemDetails: ProblemDetailsDto = e as ProblemDetailsDto;
-      this.messageService.add({
-        severity: "error",
-        summary: "Failed to load the concert locations",
-        detail: problemDetails.detail,
-      });
+      this.problemDetailsToastService.showError(problemDetails, "Failed to load the concert locations");
     } finally {
       this.isLoadingPins$.set(false);
     }

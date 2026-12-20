@@ -132,8 +132,8 @@ describe('ConcertListComponent', () => {
 
   it('should format badges data correctly', () => {
     const badges = component.getBadgesData(sampleConcert);
-    expect(badges.concertStatus).toBe(ConcertStatusValueDto.Planned);
-    expect(badges.showType).toBe('Headline');
+    expect(badges.status).toBe(ConcertStatusValueDto.Planned);
+    expect(badges.concertType).toBe('Headline');
     expect(badges.lpuEarlyEntryConfirmed).toBeTrue();
   });
 

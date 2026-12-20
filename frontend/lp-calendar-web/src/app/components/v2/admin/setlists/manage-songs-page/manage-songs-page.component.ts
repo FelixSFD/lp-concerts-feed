@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {SongsService} from '../../../../../services/songs.service';
-import {ErrorResponseDto, SongDto} from '../../../../../modules/lpshows-api';
 import {RouterLink} from '@angular/router';
 import {Button} from 'primeng/button';
 import {ButtonGroup} from 'primeng/buttongroup';
@@ -11,7 +11,8 @@ import {InputIcon} from 'primeng/inputicon';
 import {InputText} from 'primeng/inputtext';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {TableModule} from 'primeng/table';
-import {ConfirmationService, MessageService} from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
+import { ProblemDetailsDto, SongDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-manage-songs-page',
@@ -32,7 +33,7 @@ import {ConfirmationService, MessageService} from 'primeng/api';
   styleUrl: './manage-songs-page.component.css',
 })
 export class ManageSongsPageComponent {
-  private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private confirmationService = inject(ConfirmationService);
   private songsService = inject(SongsService);
 
@@ -87,12 +88,8 @@ export class ManageSongsPageComponent {
             this.isDeletingSong$.set(false);
           },
           error: err => {
-            let errorResponse: ErrorResponseDto = err.error;
-            this.messageService.add({
-              severity: "danger",
-              summary: "Could not load delete song!",
-              text: errorResponse.message,
-            });
+            let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+            this.problemDetailsToastService.showError(errorResponse, "Could not load delete song!");
             this.isDeletingSong$.set(false);
           }
         });
@@ -109,12 +106,8 @@ export class ManageSongsPageComponent {
       },
       error: err => {
         this.isLoading$.set(false);
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({
-          severity: "danger",
-          summary: "Could not load songs!",
-          text: errorResponse.message,
-        });
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, "Could not load songs!");
       }
     })
   }

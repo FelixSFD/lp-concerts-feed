@@ -112,7 +112,7 @@ export class LegacyConcertDetailsPageComponent implements OnInit {
   onAddSetlistBtnClicked() {
     this.router.navigate(['/admin', 'setlists', 'add', this.concert$?.id]).then().catch((err) => {
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "Could not navigate to setlist",
         text: err.message,
       });
@@ -168,7 +168,7 @@ export class LegacyConcertDetailsPageComponent implements OnInit {
               console.log(err);
               let errorResponse: ErrorResponseDto = err.error;
               this.messageService.add({
-                severity: "danger",
+                severity: 'error',
                 summary: "Failed to save bookmark!",
                 text: errorResponse.message,
               });

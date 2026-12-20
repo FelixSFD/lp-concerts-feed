@@ -1,6 +1,5 @@
 import {Component, EventEmitter, inject, Input, Output} from '@angular/core';
 import {FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
-import {AlbumDto} from '../../../../../modules/lpshows-api';
 import {InputText} from 'primeng/inputtext';
 import {Card} from 'primeng/card';
 import {FloatLabel} from 'primeng/floatlabel';
@@ -9,6 +8,7 @@ import {InputGroup} from 'primeng/inputgroup';
 import {Button} from 'primeng/button';
 import {Divider} from 'primeng/divider';
 import {MessageService} from 'primeng/api';
+import { AlbumDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-album-form',

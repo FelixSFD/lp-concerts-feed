@@ -1,4 +1,5 @@
 import { Component, computed, inject, OnInit, signal, viewChild } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
 import { SetlistsService } from '../../../../../services/setlists.service';
@@ -74,6 +75,7 @@ export class LinkinpediaConcertImporterPageComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private readonly messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private readonly setlistsService = inject(SetlistsService);
   private readonly songsService = inject(SongsService);
   private readonly concertsService = inject(ConcertsService);
@@ -127,12 +129,8 @@ export class LinkinpediaConcertImporterPageComponent implements OnInit {
           this.sourceDataForm.controls.linkinpediaUrl.setValue(`https://linkinpedia.com/wiki/Live:${year}${month}${day}`);
         } catch (err: any) {
           console.warn("Could not load concert details:", err);
-          const errorResponse: ProblemDetailsDto = err?.error ?? err;
-          this.messageService.add({
-            severity: "error",
-            summary: "Could not load concert details!",
-            detail: errorResponse?.detail ?? errorResponse?.title ?? "Failed to fetch concert"
-          });
+          const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+          this.problemDetailsToastService.showError(errorResponse, "Could not load concert details!", "Failed to fetch concert");
         }
       }
     });
@@ -213,14 +211,10 @@ export class LinkinpediaConcertImporterPageComponent implements OnInit {
           summary: "Successfully read setlist from Linkinpedia",
         });
       } catch (err: any) {
-        const errorResponse: ProblemDetailsDto = err?.error ?? err;
+        const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         console.warn("Failed to fetch import data:", err);
 
-        this.messageService.add({
-          severity: "error",
-          summary: "Could not get import data!",
-          detail: errorResponse?.detail ?? errorResponse?.title ?? errorResponse?.['message'] ?? "Could not get import data!",
-        });
+        this.problemDetailsToastService.showError(errorResponse, "Could not get import data!", errorResponse?.['message'] ?? "Could not get import data!");
       } finally {
         this.isReadingSource$.set(false);
       }
@@ -273,14 +267,10 @@ export class LinkinpediaConcertImporterPageComponent implements OnInit {
       this.onLoadSourceClicked();
       this.dismissAddSongModal();
     } catch (err: any) {
-      const errorResponse: ProblemDetailsDto = err?.error ?? err;
+      const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       console.warn("Failed to create song:", err);
 
-      this.messageService.add({
-        severity: "error",
-        summary: "Could not create new song!",
-        detail: errorResponse?.detail ?? errorResponse?.title ?? errorResponse?.['message'] ?? "Could not create new song!",
-      });
+      this.problemDetailsToastService.showError(errorResponse, "Could not create new song!", errorResponse?.['message'] ?? "Could not create new song!");
     } finally {
       this.isAddingSong$.set(false);
     }
@@ -329,14 +319,10 @@ export class LinkinpediaConcertImporterPageComponent implements OnInit {
       this.onLoadSourceClicked();
       this.dismissAddMashupModal();
     } catch (err: any) {
-      const errorResponse: ProblemDetailsDto = err?.error ?? err;
+      const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       console.warn("Failed to create song mashup:", err);
 
-      this.messageService.add({
-        severity: "error",
-        summary: "Could not create new song mashup!",
-        detail: errorResponse?.detail ?? errorResponse?.title ?? errorResponse?.['message'] ?? "Could not create new song mashup!",
-      });
+      this.problemDetailsToastService.showError(errorResponse, "Could not create new song mashup!", errorResponse?.['message'] ?? "Could not create new song mashup!");
     } finally {
       this.isAddingMashup$.set(false);
     }
@@ -484,14 +470,10 @@ export class LinkinpediaConcertImporterPageComponent implements OnInit {
         });
       }
     } catch (err: any) {
-      const errorResponse: ProblemDetailsDto = err?.error ?? err;
+      const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       console.warn("Failed create setlist:", err);
 
-      this.messageService.add({
-        severity: "error",
-        summary: "Could not create setlist!",
-        detail: errorResponse?.detail ?? errorResponse?.title ?? errorResponse?.['message'] ?? "Could not create setlist!",
-      });
+      this.problemDetailsToastService.showError(errorResponse, "Could not create setlist!", errorResponse?.['message'] ?? "Could not create setlist!");
     } finally {
       this.isCreatingSetlist$.set(false);
     }

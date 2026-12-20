@@ -12,7 +12,6 @@ import {
 import {Button} from 'primeng/button';
 import {Card} from 'primeng/card';
 import {AuthService} from '../../../auth/auth.service';
-import {ConcertDto} from '../../../modules/lpshows-api';
 import {Skeleton} from 'primeng/skeleton';
 import {CountdownComponent} from '../countdown/countdown.component';
 import {RouterLink} from '@angular/router';
@@ -50,9 +49,6 @@ export class ConcertCardComponent implements OnInit, OnChanges {
 
   titleIcon = input<string | undefined>();
 
-  @Input("concert")
-  concert$: ConcertDto | null = null;
-
   @Input("concert-details")
   concert2$: ConcertDetailsDto | null = null;
 
@@ -89,10 +85,10 @@ export class ConcertCardComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges<ConcertCardComponent>) {
-    let current = changes.concert2$?.currentValue ?? changes.concert$?.currentValue;
+    let current = changes.concert2$?.currentValue;
     if (current == null) {
       this.viewModel.set(null);
-    } else if ("timeIsPlaceholder" in current) {
+    } else {
       let currentV3 = current as ConcertDetailsDto;
       console.debug("currentV3", currentV3);
       this.viewModel.set({
@@ -102,17 +98,6 @@ export class ConcertCardComponent implements OnInit, OnChanges {
         location: `${currentV3.venue.city.name}${(currentV3.venue.city.state?.name.length ?? 0) > 0 ? ", " + currentV3.venue.city.state?.name : ""}, ${currentV3.venue.city.country.name}`,
         postedStartTime: currentV3.postedStartTime,
         mainStageTime: currentV3.mainStageTime
-      });
-    } else if ("isPast" in current) {
-      let currentV1 = current as ConcertDto;
-      console.debug("currentV1", currentV1);
-      this.viewModel.set({
-        id: currentV1.id!,
-        isPast: currentV1.isPast ?? false,
-        venue: currentV1.venue!,
-        location: `${currentV1.city}${(currentV1.state?.length ?? 0) > 0 ? ", " + currentV1.state : ""}, ${currentV1.country}`,
-        postedStartTime: current.postedStartTime,
-        mainStageTime: current.mainStageTime
       });
     }
   }

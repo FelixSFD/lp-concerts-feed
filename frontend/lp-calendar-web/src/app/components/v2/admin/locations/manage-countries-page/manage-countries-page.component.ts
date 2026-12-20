@@ -1,8 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
-import { ConfirmationService, MessageService } from 'primeng/api';
-import { SongsService } from '../../../../../services/songs.service';
-import { ErrorResponseDto, SongDto } from '../../../../../modules/lpshows-api';
-import { CountryDto } from '../../../../../modules/lpshows-api/v3';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
+import { ConfirmationService } from 'primeng/api';
+import { CountryDto, ProblemDetailsDto } from '../../../../../modules/lpshows-api/v3';
 import { LocationsService } from '../../../../../services/locations.service';
 import { Button } from 'primeng/button';
 import { ButtonGroup } from 'primeng/buttongroup';
@@ -34,7 +33,7 @@ import { RouterLink } from '@angular/router';
   styleUrl: './manage-countries-page.component.css',
 })
 export class ManageCountriesPageComponent {
-  private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private confirmationService = inject(ConfirmationService);
   private locationsService = inject(LocationsService);
 
@@ -89,12 +88,8 @@ export class ManageCountriesPageComponent {
             this.isDeletingCountry$.set(false);
           },
           error: err => {
-            let errorResponse: ErrorResponseDto = err.error;
-            this.messageService.add({
-              severity: "danger",
-              summary: "Could not load delete country!",
-              text: errorResponse.message,
-            });
+            let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+            this.problemDetailsToastService.showError(errorResponse, "Could not delete country!");
             this.isDeletingCountry$.set(false);
           }
         });
@@ -108,12 +103,8 @@ export class ManageCountriesPageComponent {
         this.countries$.set(countries);
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({
-          severity: "error",
-          summary: "Could not load countries!",
-          text: errorResponse.message,
-        });
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, "Could not load countries!");
       }
     })
   }

@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {SongsService} from '../../../../../services/songs.service';
-import {ErrorResponseDto, SongMashupDto} from '../../../../../modules/lpshows-api';
 import {RouterLink} from '@angular/router';
 import {Button} from 'primeng/button';
 import {ButtonGroup} from 'primeng/buttongroup';
@@ -11,7 +11,8 @@ import {InputIcon} from 'primeng/inputicon';
 import {InputText} from 'primeng/inputtext';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {TableModule} from 'primeng/table';
-import {ConfirmationService, MessageService} from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
+import { ProblemDetailsDto, SongMashupDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-manage-mashups-page',
@@ -32,7 +33,7 @@ import {ConfirmationService, MessageService} from 'primeng/api';
   styleUrl: './manage-mashups-page.component.css',
 })
 export class ManageMashupsPageComponent implements OnInit {
-  private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private confirmationService = inject(ConfirmationService);
   private songsService = inject(SongsService);
 
@@ -86,12 +87,8 @@ export class ManageMashupsPageComponent implements OnInit {
             this.isDeletingMashup$.set(false);
           },
           error: err => {
-            let errorResponse: ErrorResponseDto = err.error;
-            this.messageService.add({
-              severity: "danger",
-              summary: "Could not delete mashup!",
-              text: errorResponse.message,
-            });
+            let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+            this.problemDetailsToastService.showError(errorResponse, "Could not delete mashup!");
             this.isDeletingMashup$.set(false);
           }
         });
@@ -108,12 +105,8 @@ export class ManageMashupsPageComponent implements OnInit {
       },
       error: err => {
         this.isLoading$.set(false);
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({
-          severity: "danger",
-          summary: "Could not load mashups!",
-          text: errorResponse.message,
-        });
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, "Could not load mashups!");
       }
     })
   }

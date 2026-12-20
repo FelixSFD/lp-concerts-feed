@@ -1,9 +1,9 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { MessageService } from 'primeng/api';
 import { LocationsService } from '../../../../../services/locations.service';
 import { Router, RouterLink } from '@angular/router';
-import { CountryDto, CreateVenueRequestDto } from '../../../../../modules/lpshows-api/v3';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
+import { CountryDto, CreateVenueRequestDto, ProblemDetailsDto } from '../../../../../modules/lpshows-api/v3';
 import { VenueFormComponent, VenueFormContent } from '../venue-form/venue-form.component';
 import { Button } from 'primeng/button';
 import { Card } from 'primeng/card';
@@ -21,6 +21,7 @@ import { Card } from 'primeng/card';
 })
 export class AddVenuePageComponent implements OnInit {
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private locationsService = inject(LocationsService);
   private router = inject(Router);
 
@@ -34,12 +35,8 @@ export class AddVenuePageComponent implements OnInit {
         this.availableCountries$.set(countries);
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({
-          severity: "error",
-          summary: "Could not load countries!",
-          text: errorResponse.message,
-        });
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, "Could not load countries!");
       }
     });
   }
@@ -66,8 +63,8 @@ export class AddVenuePageComponent implements OnInit {
         });
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({severity: "error", summary: "Could not create the venue", text: errorResponse.message});
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, "Could not create the venue");
         this.isAdding$ = false;
       }
     });

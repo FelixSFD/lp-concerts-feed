@@ -1,8 +1,8 @@
 import {Component, EventEmitter, Input, Output} from '@angular/core';
-import {SongDto} from '../../../../../modules/lpshows-api';
 import {FormsModule} from '@angular/forms';
 import {Select} from 'primeng/select';
 import {NgTemplateOutlet} from '@angular/common';
+import { SongDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-select-song',

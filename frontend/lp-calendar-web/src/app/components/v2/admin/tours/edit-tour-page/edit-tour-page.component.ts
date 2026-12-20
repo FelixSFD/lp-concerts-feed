@@ -1,10 +1,10 @@
 import { Component, inject, viewChild } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ToursService } from '../../../../../services/tours.service';
-import { TourDto, TourLegDto } from '../../../../../modules/lpshows-api/v3';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
-import { TourFormComponent, TourFormContent } from '../tour-form/tour-form.component';
+import { ProblemDetailsDto, TourDto, TourLegDto } from '../../../../../modules/lpshows-api/v3';
+import { TourFormComponent } from '../tour-form/tour-form.component';
 import { TourLegFormComponent, TourLegFormContent } from '../tour-leg-form/tour-leg-form.component';
 import { Button } from 'primeng/button';
 import { Card } from 'primeng/card';
@@ -30,6 +30,7 @@ import { TableModule } from 'primeng/table';
 export class EditTourPageComponent {
   private activeRoute = inject(ActivatedRoute);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private toursService = inject(ToursService);
   private confirmationService = inject(ConfirmationService);
 
@@ -46,7 +47,7 @@ export class EditTourPageComponent {
 
   ngOnInit() {
     this.activeRoute.data.subscribe((data) => {
-      const tour: TourDto | ErrorResponseDto = data['tour'];
+      const tour: TourDto | ProblemDetailsDto = data['tour'];
       if (!tour) {
         return;
       }
@@ -55,7 +56,7 @@ export class EditTourPageComponent {
         this.messageService.add({
           severity: 'error',
           summary: 'Failed to load tour',
-          detail: (tour as ErrorResponseDto).message,
+          detail: (tour as ProblemDetailsDto).detail,
           sticky: true,
         });
         return;
@@ -109,12 +110,8 @@ export class EditTourPageComponent {
           this.reloadTour();
         },
         error: (err) => {
-          const errorResponse: ErrorResponseDto = err.error;
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Failed to add tour leg',
-            detail: errorResponse?.message ?? err?.message,
-          });
+          const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+          this.problemDetailsToastService.showError(errorResponse, 'Failed to add tour leg', err?.message);
           this.isAddingLeg$ = false;
         },
       });
@@ -146,12 +143,8 @@ export class EditTourPageComponent {
             this.reloadTour();
           },
           error: (err) => {
-            const errorResponse: ErrorResponseDto = err.error;
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Failed to delete tour leg',
-              detail: errorResponse?.message ?? err?.message,
-            });
+            const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+            this.problemDetailsToastService.showError(errorResponse, 'Failed to delete tour leg', err?.message);
           },
         });
       },

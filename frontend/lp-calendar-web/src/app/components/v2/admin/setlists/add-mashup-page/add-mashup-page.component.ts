@@ -1,11 +1,12 @@
 import {Component, inject} from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {MashupFormComponent, MashupFormContent} from '../mashup-form/mashup-form.component';
 import {SongsService} from '../../../../../services/songs.service';
-import {CreateSongMashupRequestDto, ErrorResponseDto} from '../../../../../modules/lpshows-api';
 import {Router, RouterLink} from '@angular/router';
 import {Button} from 'primeng/button';
 import {Card} from 'primeng/card';
 import {MessageService} from 'primeng/api';
+import { CreateSongMashupRequestDto, ProblemDetailsDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-add-mashup-page',
@@ -20,6 +21,7 @@ import {MessageService} from 'primeng/api';
 })
 export class AddMashupPageComponent {
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private songsService = inject(SongsService);
   private router = inject(Router);
 
@@ -40,19 +42,15 @@ export class AddMashupPageComponent {
         this.isAdding$ = false;
         this.router.navigate(["/", "admin", "mashups", createdMashup.id]).catch(err => {
           this.messageService.add({
-            severity: "danger",
+            severity: 'error',
             summary: "Failed to navigate to the create mashup",
-            text: err.message,
+            detail: err.message,
           });
         });
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({
-          severity: "danger",
-          summary: "Could not create mashup",
-          text: errorResponse.message,
-        });
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, "Could not create mashup");
         this.isAdding$ = false;
       }
     });

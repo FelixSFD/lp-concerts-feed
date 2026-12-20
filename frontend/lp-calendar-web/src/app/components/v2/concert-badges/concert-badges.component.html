@@ -1,12 +1,12 @@
 <div class="flex flex-wrap justify-center gap-2">
-  @if (concert$?.concertStatus != undefined && concert$?.concertStatus == ConcertStatusValueDto.Cancelled) {
+  @if (concert$?.status != undefined && concert$?.status == ConcertStatusValueDto.Cancelled) {
     <p-tag icon="pi pi-times-circle" severity="danger" value="CANCELLED" pTooltip="This concert was cancelled 😭" tooltipPosition="bottom" size="small" />
-  } @else if (concert$?.concertStatus != undefined && concert$?.concertStatus == ConcertStatusValueDto.Running) {
+  } @else if (concert$?.status != undefined && concert$?.status == ConcertStatusValueDto.Running) {
     <p-tag icon="pi pi-play-circle" severity="success" value="LIVE right now" pTooltip="This concert is currently running" tooltipPosition="bottom" size="small" />
   }
 
-  @if (concert$?.showType != undefined && concert$?.showType != defaultShowType) {
-    <p-tag icon="pi pi-info-circle" severity="secondary" [value]="concert$?.showType ?? 'Other performance'" pTooltip="Type of the show" tooltipPosition="bottom" size="small" />
+  @if (concert$?.concertType != undefined && concert$?.concertType != defaultShowType) {
+    <p-tag icon="pi pi-info-circle" severity="secondary" [value]="concert$?.concertType ?? 'Other performance'" pTooltip="Type of the show" tooltipPosition="bottom" size="small" />
   }
 
   @if (concert$?.mainStageTime != undefined) {

@@ -62,7 +62,7 @@ export class CountryFormComponent {
 
     if (isoCode == undefined) {
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "ISO-code is required",
       });
       return null;
@@ -70,7 +70,7 @@ export class CountryFormComponent {
 
     if (name == undefined) {
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "Name is required",
       });
       return null;
@@ -78,7 +78,7 @@ export class CountryFormComponent {
 
     if (nativeName == undefined) {
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "Native Name is required",
       });
       return null;

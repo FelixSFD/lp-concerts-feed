@@ -1,9 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { RouterLink } from '@angular/router';
 import { ToursService } from '../../../../../services/tours.service';
-import { TourDto } from '../../../../../modules/lpshows-api/v3';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
+import { ProblemDetailsDto, TourDto } from '../../../../../modules/lpshows-api/v3';
 import { Button } from 'primeng/button';
 import { ButtonGroup } from 'primeng/buttongroup';
 import { Card } from 'primeng/card';
@@ -34,6 +34,7 @@ import { TableModule } from 'primeng/table';
 export class ManageToursPageComponent {
   private toursService = inject(ToursService);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private confirmationService = inject(ConfirmationService);
 
   tours$ = signal<TourDto[]>([]);
@@ -92,12 +93,8 @@ export class ManageToursPageComponent {
             this.loadTours();
           },
           error: (err) => {
-            let errorResponse: ErrorResponseDto = err.error;
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Failed to delete tour',
-              detail: errorResponse?.message ?? err?.message,
-            });
+            let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+            this.problemDetailsToastService.showError(errorResponse, 'Failed to delete tour', err?.message);
             this.isDeletingTour$.set(false);
           },
         });

@@ -1,10 +1,7 @@
 import { ResolveFn } from '@angular/router';
-import { ConcertDetailsDto, ProblemDetailsDto, SetlistDto } from '../modules/lpshows-api/v3';
-import { ErrorResponseDto } from '../modules/lpshows-api';
+import { ProblemDetailsDto, SetlistDto } from '../modules/lpshows-api/v3';
 import { inject } from '@angular/core';
-import { ToursService } from '../services/tours.service';
 import { getUseCacheFromRouteData } from '../helper/cache-parameter-helper';
-import { catchError, of } from 'rxjs';
 import { SetlistsService } from '../services/setlists.service';
 
 export const setlistsForConcertResolver: ResolveFn<SetlistDto | ProblemDetailsDto> = async (route) => {

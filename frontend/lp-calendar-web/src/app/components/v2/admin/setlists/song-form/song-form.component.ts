@@ -1,6 +1,6 @@
 import {Component, EventEmitter, inject, Input, OnInit, Output, signal} from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
-import {AlbumDto, ErrorResponseDto, SongDto} from '../../../../../modules/lpshows-api';
 import {AlbumsService} from '../../../../../services/music/albums.service';
 import {AppleMusicService} from '../../../../../services/music/apple-music.service';
 import {AppleMusicSong} from '../../../../../data/music/apple/apple-music-song';
@@ -14,6 +14,7 @@ import {InputText} from 'primeng/inputtext';
 import {Select} from 'primeng/select';
 import {MessageService} from 'primeng/api';
 import {NgTemplateOutlet} from '@angular/common';
+import { AlbumDto, ProblemDetailsDto, SongDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-song-form',
@@ -35,6 +36,7 @@ import {NgTemplateOutlet} from '@angular/common';
 })
 export class SongFormComponent implements OnInit {
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private formBuilder = inject(FormBuilder);
   private albumsService = inject(AlbumsService);
   private appleMusicService = inject(AppleMusicService);
@@ -71,12 +73,8 @@ export class SongFormComponent implements OnInit {
           this.availableAlbums$ = data;
         },
         error: err => {
-          let errorResponse: ErrorResponseDto = err.error;
-          this.messageService.add({
-            severity: "danger",
-            summary: "Could not load albums",
-            text: errorResponse.message,
-          });
+          let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+          this.problemDetailsToastService.showError(errorResponse, "Could not load albums");
         }
       });
 
@@ -113,7 +111,7 @@ export class SongFormComponent implements OnInit {
 
     if (title == undefined) {
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "Title is required",
       });
       return null;

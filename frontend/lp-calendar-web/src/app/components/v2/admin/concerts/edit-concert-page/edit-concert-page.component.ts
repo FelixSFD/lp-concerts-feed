@@ -1,20 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal, viewChild } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { Component, inject, OnInit, signal, viewChild } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import {
   ConcertsApi,
   ConcertDetailsDto,
-  CreateConcertRequestDto,
-  UpdateConcertRequestDto
+  UpdateConcertRequestDto, ProblemDetailsDto
 } from '../../../../../modules/lpshows-api/v3';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
 import { ConcertFormComponent, ConcertFormContent } from '../concert-form/concert-form.component';
 import { Button } from 'primeng/button';
 import { Card } from 'primeng/card';
 import { ConfirmDialog } from 'primeng/confirmdialog';
 import { TableModule } from 'primeng/table';
 import { Divider } from 'primeng/divider';
-import { ConcertsService } from '../../../../../services/concerts.service';
 import { ToursService } from '../../../../../services/tours.service';
 
 @Component({
@@ -34,6 +32,7 @@ import { ToursService } from '../../../../../services/tours.service';
 export class EditConcertPageComponent implements OnInit {
   private activeRoute = inject(ActivatedRoute);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private concertsApi = inject(ConcertsApi);
   private toursService = inject(ToursService);
 
@@ -54,7 +53,7 @@ export class EditConcertPageComponent implements OnInit {
         this.messageService.add({
           severity: 'error',
           summary: 'Failed to load concert',
-          detail: (concert as ErrorResponseDto).message,
+          detail: (concert as ProblemDetailsDto).detail,
           sticky: true,
         });
 
@@ -103,12 +102,8 @@ export class EditConcertPageComponent implements OnInit {
         this.isSaving.set(false);
       },
       error: (err) => {
-        const errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Failed to create concert',
-          detail: errorResponse?.message ?? err?.message,
-        });
+        const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, 'Failed to save concert', err?.message);
         this.isSaving.set(false);
       },
     });

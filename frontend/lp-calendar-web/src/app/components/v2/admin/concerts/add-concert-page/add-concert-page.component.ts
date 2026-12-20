@@ -1,8 +1,8 @@
 import { Component, inject, OnInit, signal, viewChild } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ConcertDetailsDto, ConcertsApi, CreateConcertRequestDto } from '../../../../../modules/lpshows-api/v3';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
+import { ConcertsApi, CreateConcertRequestDto, ProblemDetailsDto } from '../../../../../modules/lpshows-api/v3';
 import { ConcertFormComponent, ConcertFormContent } from '../concert-form/concert-form.component';
 import { Button } from 'primeng/button';
 import { Card } from 'primeng/card';
@@ -24,6 +24,7 @@ export class AddConcertPageComponent implements OnInit {
   private router = inject(Router);
   private activeRoute = inject(ActivatedRoute);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private concertsApi = inject(ConcertsApi);
 
   isSaving = signal(false);
@@ -70,12 +71,8 @@ export class AddConcertPageComponent implements OnInit {
         this.router.navigate(['/', 'admin', 'concerts', createdConcert?.id ?? '']);
       },
       error: (err) => {
-        const errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Failed to create concert',
-          detail: errorResponse?.message ?? err?.message,
-        });
+        const errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, 'Failed to create concert', err?.message);
         this.isSaving.set(false);
       },
     });

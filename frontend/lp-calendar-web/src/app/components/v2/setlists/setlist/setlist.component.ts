@@ -1,4 +1,5 @@
 import {Component, inject, Input, OnInit, signal} from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../services/problem-details-toast.service';
 import {SetlistsService} from '../../../../services/setlists.service';
 import {ProblemDetailsDto} from '../../../../modules/lpshows-api/v3';
 import {Setlist} from '../../../../data/setlists/setlist';
@@ -14,7 +15,7 @@ import {
 } from '../setlist-entry-song-extra-list/setlist-entry-song-extra-list.component';
 import {Tooltip} from 'primeng/tooltip';
 import {Button} from 'primeng/button';
-import {MessageService} from 'primeng/api';
+
 import {SetlistAct} from '../../../../data/setlists/setlist-act';
 import {SetlistEntry} from '../../../../data/setlists/setlist-entry';
 
@@ -35,7 +36,7 @@ export class SetlistComponent implements OnInit {
   private readonly tracker = inject(MatomoTracker);
   private readonly scroller = inject(ViewportScroller);
   private readonly appleMusicService = inject(AppleMusicService);
-  private readonly messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private readonly setlistsService = inject(SetlistsService);
 
   @Input({ required: false })
@@ -101,12 +102,8 @@ export class SetlistComponent implements OnInit {
         this.setlist = Setlist.fromDto(data);
         await this.didLoadSetlist();
       } catch (err: any) {
-        let errorResponse: ProblemDetailsDto = err?.error ?? err;
-        this.messageService.add({
-          severity: "error",
-          summary: "Could not load setlist",
-          detail: errorResponse?.detail ?? errorResponse?.title ?? errorResponse?.['message'] ?? "Could not load setlist"
-        });
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, "Could not load setlist", errorResponse?.['message'] ?? "Could not load setlist");
       }
     } else {
       await this.didLoadSetlist();

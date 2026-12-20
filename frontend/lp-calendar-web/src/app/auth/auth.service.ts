@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import {BehaviorSubject, catchError, map, of, switchMap} from 'rxjs';
 import {OidcSecurityService, UserDataResult, LoginResponse} from 'angular-auth-oidc-client';
 import {User} from '../data/users/user';
-import {UserDto} from '../modules/lpshows-api';
+import {UserDto} from '../modules/lpshows-api/v3';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {

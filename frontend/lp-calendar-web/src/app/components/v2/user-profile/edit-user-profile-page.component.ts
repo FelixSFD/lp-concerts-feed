@@ -10,6 +10,7 @@ import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, Validat
 import {InputText} from 'primeng/inputtext';
 import { InputPassword } from 'primeng/inputpassword';
 import { CountryDto, ProblemDetailsDto, UpdateUserProfileDto } from '../../../modules/lpshows-api/v3';
+import { ProblemDetailsToastService } from '../../../services/problem-details-toast.service';
 import { Divider } from 'primeng/divider';
 import { FloatLabel } from 'primeng/floatlabel';
 import { UsersService } from '../../../services/users.service';
@@ -46,6 +47,7 @@ export class EditUserProfilePageComponent implements OnInit {
   private usersService = inject(UsersService);
   private locationsService = inject(LocationsService);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private readonly confirmationService = inject(ConfirmationService);
 
   userId$ = ""
@@ -430,8 +432,7 @@ export class EditUserProfilePageComponent implements OnInit {
       this.messageService.add({ severity: 'success', summary: 'Successfully updated your profile' });
     } catch (error) {
       let problemDetails = error as ProblemDetailsDto;
-      let message = problemDetails.detail;
-      this.messageService.add({ severity: 'error', summary: 'Failed to update user profile', detail: message });
+      this.problemDetailsToastService.showError(problemDetails, 'Failed to update user profile');
     } finally {
       this.isSavingProfile.set(false);
     }

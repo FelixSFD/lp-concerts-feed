@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { Component, inject, signal } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
+import { ConfirmationService } from 'primeng/api';
 import { LocationsService } from '../../../../../services/locations.service';
-import { CountryDto, ProblemDetailsDto, VenueDto, VenueWithCityDto } from '../../../../../modules/lpshows-api/v3';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
+import { ProblemDetailsDto, VenueDto } from '../../../../../modules/lpshows-api/v3';
 import { Button } from 'primeng/button';
 import { ButtonGroup } from 'primeng/buttongroup';
 import { Card } from 'primeng/card';
@@ -37,7 +37,7 @@ import { Tooltip } from 'primeng/tooltip';
   styleUrl: './manage-venues-page.component.css',
 })
 export class ManageVenuesPageComponent {
-  private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private confirmationService = inject(ConfirmationService);
   private locationsService = inject(LocationsService);
 
@@ -91,12 +91,8 @@ export class ManageVenuesPageComponent {
             this.isDeletingVenue$.set(false);
           },
           error: err => {
-            let errorResponse: ErrorResponseDto = err.error;
-            this.messageService.add({
-              severity: "danger",
-              summary: "Could not delete venue!",
-              text: errorResponse.message,
-            });
+            let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+            this.problemDetailsToastService.showError(errorResponse, "Could not delete venue!");
             this.isDeletingVenue$.set(false);
           }
         });
@@ -110,11 +106,7 @@ export class ManageVenuesPageComponent {
       this.venues$.set(venues);
     } catch (e) {
       let problemDetails: ProblemDetailsDto = e as ProblemDetailsDto;
-      this.messageService.add({
-        severity: "error",
-        summary: "Failed to load the venues",
-        detail: problemDetails.detail,
-      });
+      this.problemDetailsToastService.showError(problemDetails, "Failed to load the venues");
     }
   }
 }

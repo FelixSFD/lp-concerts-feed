@@ -1,14 +1,12 @@
 import {Component, inject, OnInit, viewChild} from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {SongsService} from '../../../../../services/songs.service';
-import {
-  ErrorResponseDto,
-  UpdateSongMashupRequestDto
-} from '../../../../../modules/lpshows-api';
 import {MashupFormComponent, MashupFormContent} from '../mashup-form/mashup-form.component';
 import {Button} from 'primeng/button';
 import {Card} from 'primeng/card';
 import {MessageService} from 'primeng/api';
+import { ProblemDetailsDto, UpdateSongMashupRequestDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-edit-mashup-page',
@@ -24,6 +22,7 @@ import {MessageService} from 'primeng/api';
 export class EditMashupPageComponent implements OnInit {
   private activeRoute = inject(ActivatedRoute);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private songsService = inject(SongsService);
 
   private mashupFormComponent = viewChild(MashupFormComponent);
@@ -63,12 +62,8 @@ export class EditMashupPageComponent implements OnInit {
         this.isSaving$ = false;
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({
-          severity: 'danger',
-          summary: 'Could not update mashup',
-          text: errorResponse.message,
-        });
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, 'Could not update mashup');
         this.isSaving$ = false;
       }
     });
@@ -82,12 +77,8 @@ export class EditMashupPageComponent implements OnInit {
           this.mashupFormComponent()?.fillFormWith(data);
         },
         error: err => {
-          let errorResponse: ErrorResponseDto = err.error;
-          this.messageService.add({
-            severity: 'danger',
-            summary: 'Could not load mashup',
-            text: errorResponse.message,
-          });
+          let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+          this.problemDetailsToastService.showError(errorResponse, 'Could not load mashup');
         }
       });
   }

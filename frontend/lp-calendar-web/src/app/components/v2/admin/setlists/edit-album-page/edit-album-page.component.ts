@@ -1,11 +1,12 @@
 import {Component, inject, viewChild} from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {ActivatedRoute, RouterLink} from '@angular/router';
-import {ErrorResponseDto, UpdateAlbumRequestDto} from '../../../../../modules/lpshows-api';
 import {AlbumsService} from '../../../../../services/music/albums.service';
 import {AlbumFormComponent, AlbumFormContent} from '../album-form/album-form.component';
 import {MessageService} from 'primeng/api';
 import {Button} from 'primeng/button';
 import {Card} from 'primeng/card';
+import { ProblemDetailsDto, UpdateAlbumRequestDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-edit-album-page',
@@ -21,6 +22,7 @@ import {Card} from 'primeng/card';
 export class EditAlbumPageComponent {
   private activeRoute = inject(ActivatedRoute);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private albumsService = inject(AlbumsService);
 
   private albumFormComponent = viewChild(AlbumFormComponent);
@@ -60,8 +62,8 @@ export class EditAlbumPageComponent {
         this.isSaving$ = false;
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({severity: "error", summary: "Failed to save album", detail: errorResponse.message});
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, "Failed to save album");
         this.isSaving$ = false;
       }
     });

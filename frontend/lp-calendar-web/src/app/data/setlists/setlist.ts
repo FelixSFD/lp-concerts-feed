@@ -1,5 +1,5 @@
 import {SetlistEntry} from './setlist-entry';
-import {SetlistDto} from '../../modules/lpshows-api';
+import {SetlistDto} from '../../modules/lpshows-api/v3';
 import {SetlistAct, SetlistActWithEntries} from './setlist-act';
 
 export class Setlist {
