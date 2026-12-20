@@ -1,3 +1,4 @@
+using Common.Utils.Diagnostics;
 using LPCalendar.DataStructure.Setlists;
 
 namespace Service.Setlists.SetlistGuessing.Scoring.Rules;
@@ -33,9 +34,12 @@ public abstract class SetlistScoringRuleBase : ScoringRuleBase, ISetlistRule
 {
     protected abstract bool DoesMatch(SetlistEvaluationContext context);
     
-    
     public RuleResult<SetlistGuessBo> Evaluate(SetlistEvaluationContext context)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("setlists.game.rule.id", Id);
+        activity?.SetTag("concertId", context.PredictionSetlist.ConcertId);
+        
         var success = DoesMatch(context);
         return new RuleResult<SetlistGuessBo>(
             ScoredItem: context.PredictionSetlist,
@@ -54,6 +58,10 @@ public abstract class EntryScoringRuleBase : ScoringRuleBase, IEntryRule
     
     public RuleResult<SetlistGuessEntryBo> Evaluate(EntryEvaluationContext context)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("setlists.game.rule.id", Id);
+        activity?.SetTag("concertId", context.PredictionSetlist.ConcertId);
+        
         var success = DoesMatch(context);
         return new RuleResult<SetlistGuessEntryBo>(
             ScoredItem: context.PredictionEntry,
