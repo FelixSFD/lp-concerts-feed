@@ -1,5 +1,7 @@
 namespace Service.Setlists.SetlistGuessing.Scoring.Rules;
 
+/// <summary>Awards points when the predicted song count matches the actual count.</summary>
+[SetlistGuesserScoringRule]
 public sealed class SongCountRule : SetlistScoringRuleBase
 {
     public override string Id => "song-count";

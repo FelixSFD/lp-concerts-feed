@@ -3,6 +3,7 @@ namespace Service.Setlists.SetlistGuessing.Scoring.Rules;
 /// <summary>
 /// Awards points if the last song in the predicted setlist matches the last song in the actual setlist.
 /// </summary>
+[SetlistGuesserScoringRule]
 public sealed class SetCloserRule : SetlistScoringRuleBase
 {
     public override string Id => "set-closer";

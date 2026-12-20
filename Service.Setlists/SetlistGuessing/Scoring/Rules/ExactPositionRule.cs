@@ -3,6 +3,7 @@ using LPCalendar.DataStructure.Setlists;
 namespace Service.Setlists.SetlistGuessing.Scoring.Rules;
 
 /// <summary>Awards points when the exact catalog item was played at the guessed position.</summary>
+[SetlistGuesserScoringRule]
 public sealed class ExactPositionRule : EntryScoringRuleBase
 {
     /// <inheritdoc />

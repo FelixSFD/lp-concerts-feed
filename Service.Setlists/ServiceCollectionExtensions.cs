@@ -1,3 +1,4 @@
+using System.Reflection;
 using Amazon.Lambda.Core;
 using Amazon.SQS;
 using Database.Setlists.Repositories;
@@ -45,10 +46,18 @@ public static class ServiceCollectionExtensions
         {
             services.AddScoped<SetlistGuessService>();
             services.AddScoped<ScoreCalculator>();
-            services.AddScoped<ISetlistRule, SongCountRule>();
-            services.AddScoped<ISetlistRule, SetOpenerRule>();
-            services.AddScoped<ISetlistRule, SetCloserRule>();
-            services.AddScoped<IEntryRule, ExactPositionRule>();
+            services.RegisterRules();
+        }
+
+        private void RegisterRules()
+        {
+            var currentAssembly = typeof(ServiceCollectionExtensions).Assembly;
+            foreach (var type in currentAssembly.GetTypes().Where(x => x.CustomAttributes.Any(y => y.AttributeType == typeof(SetlistGuesserScoringRuleAttribute))))
+            {
+                var ruleInterface = type.GetInterfaces().FirstOrDefault(x => x == typeof(ISetlistRule) || x == typeof(IEntryRule));
+                if (ruleInterface is not null)
+                    services.AddScoped(ruleInterface, type);
+            }
         }
     }
 }
