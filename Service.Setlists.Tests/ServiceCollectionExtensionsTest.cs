@@ -45,7 +45,10 @@ public class ServiceCollectionExtensionsTest
         using var scope = provider.CreateScope();
 
         Assert.IsType<ScoreCalculator>(scope.ServiceProvider.GetRequiredService<ScoreCalculator>());
-        Assert.IsType<SongCountRule>(Assert.Single(scope.ServiceProvider.GetServices<ISetlistRule>()));
+        Assert.Collection(scope.ServiceProvider.GetServices<ISetlistRule>().OrderBy(rule => rule.GetType().Name, StringComparer.Ordinal),
+            rule => Assert.IsType<SetCloserRule>(rule),
+            rule => Assert.IsType<SetOpenerRule>(rule),
+            rule => Assert.IsType<SongCountRule>(rule));
         Assert.IsType<ExactPositionRule>(Assert.Single(scope.ServiceProvider.GetServices<IEntryRule>()));
     }
 }
