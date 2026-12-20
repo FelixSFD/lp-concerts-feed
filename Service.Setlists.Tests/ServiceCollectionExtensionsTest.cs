@@ -4,6 +4,8 @@ using Database.Setlists.Repositories;
 using Database.Tours.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 using Service.Setlists.Importer;
+using Service.Setlists.SetlistGuessing.Scoring;
+using Service.Setlists.SetlistGuessing.Scoring.Rules;
 
 namespace Service.Setlists.Tests;
 
@@ -31,5 +33,19 @@ public class ServiceCollectionExtensionsTest
         Assert.Contains(services, d => d.ServiceType == typeof(AlbumService) && d.ImplementationType == typeof(AlbumService));
         Assert.Contains(services, d => d.ServiceType == typeof(SongService) && d.ImplementationType == typeof(SongService));
         Assert.Contains(services, d => d.ServiceType == typeof(LinkinpediaImportService) && d.ImplementationType == typeof(LinkinpediaImportService));
+    }
+
+    [Fact]
+    public void AddSetlistsService_ResolvesScoringRulesAndCalculator()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSetlistsService();
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+
+        Assert.IsType<ScoreCalculator>(scope.ServiceProvider.GetRequiredService<ScoreCalculator>());
+        Assert.IsType<SongCountRule>(Assert.Single(scope.ServiceProvider.GetServices<ISetlistRule>()));
+        Assert.IsType<ExactPositionRule>(Assert.Single(scope.ServiceProvider.GetServices<IEntryRule>()));
     }
 }

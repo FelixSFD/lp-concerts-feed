@@ -24,4 +24,7 @@ internal static partial class Log
 
     [LoggerMessage(EventId = 12006, Level = LogLevel.Information, Message = "Cleared evaluation setlist for concert {concertId}; Found: {deleted}")]
     public static partial void EvaluationSetlistCleared(ILogger logger, string concertId, bool deleted);
+
+    [LoggerMessage(EventId = 12007, Level = LogLevel.Debug, Message = "Scored setlist guess for concert {concertId}; Guessed entries: {guessCount}; Actual entries: {actualCount}; Total points: {totalPoints}")]
+    public static partial void SetlistGuessScored(ILogger logger, string concertId, int guessCount, int actualCount, int totalPoints);
 }

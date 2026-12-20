@@ -7,9 +7,10 @@ public sealed record SetlistEvaluationContext(
     SetlistBo ActualSetlist
 );
 
+/// <summary>Provides the guessed entry and its corresponding actual entry, if one exists.</summary>
 public sealed record EntryEvaluationContext(
     SetlistGuessEntryBo PredictionEntry,
-    SetlistEntryBo ActualEntry,
+    SetlistEntryBo? ActualEntry,
     SetlistGuessBo PredictionSetlist,
     SetlistBo ActualSetlist
 );

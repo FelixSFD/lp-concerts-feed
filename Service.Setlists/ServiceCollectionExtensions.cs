@@ -4,36 +4,49 @@ using Database.Setlists.Repositories;
 using Database.Tours.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 using Service.Setlists.Importer;
+using Service.Setlists.SetlistGuessing.Scoring;
+using Service.Setlists.SetlistGuessing.Scoring.Rules;
 
 namespace Service.Setlists;
 
 public static class ServiceCollectionExtensions
 {
-    /// <summary>
-    /// Registers the <see cref="SetlistService"/> and its dependencies.
-    /// </summary>
     /// <param name="services"></param>
-    /// <returns></returns>
-    public static IServiceCollection AddSetlistsService(this IServiceCollection services)
+    extension(IServiceCollection services)
     {
-        services.AddScoped<ISetlistRepository, SqlSetlistRepository>();
-        services.AddScoped<ISetlistGuessRepository, SqlSetlistGuessRepository>();
-        services.AddScoped<ISetlistEntryRepository, SqlSetlistEntryRepository>();
-        services.AddScoped<ISetlistActRepository, SqlSetlistActRepository>();
-        services.AddScoped<ISongRepository, SqlSongRepository>();
-        services.AddScoped<ISongVariantRepository, SqlSongVariantRepository>();
-        services.AddScoped<ISongMashupRepository, SqlSongMashupRepository>();
-        services.AddScoped<IAlbumRepository, SqlAlbumRepository>();
-        services.AddScoped<IConcertRepository, SqlConcertRepository>();
-        services.AddAWSService<IAmazonSQS>();
-        services.AddScoped<ISetlistPushEventSender, SetlistPushEventSender>();
-        services.AddScoped<IWikitextParser, WikitextParser>();
-        services.AddScoped<ILambdaLogger, LambdaLogger>();
-        services.AddScoped<SetlistService>();
-        services.AddScoped<SetlistGuessService>();
-        services.AddScoped<AlbumService>();
-        services.AddScoped<SongService>();
-        services.AddScoped<LinkinpediaImportService>();
-        return services;
+        /// <summary>
+        /// Registers the <see cref="SetlistService"/> and its dependencies.
+        /// </summary>
+        /// <returns></returns>
+        public IServiceCollection AddSetlistsService()
+        {
+            services.AddScoped<ISetlistRepository, SqlSetlistRepository>();
+            services.AddScoped<ISetlistGuessRepository, SqlSetlistGuessRepository>();
+            services.AddScoped<ISetlistEntryRepository, SqlSetlistEntryRepository>();
+            services.AddScoped<ISetlistActRepository, SqlSetlistActRepository>();
+            services.AddScoped<ISongRepository, SqlSongRepository>();
+            services.AddScoped<ISongVariantRepository, SqlSongVariantRepository>();
+            services.AddScoped<ISongMashupRepository, SqlSongMashupRepository>();
+            services.AddScoped<IAlbumRepository, SqlAlbumRepository>();
+            services.AddScoped<IConcertRepository, SqlConcertRepository>();
+            services.AddAWSService<IAmazonSQS>();
+            services.AddScoped<ISetlistPushEventSender, SetlistPushEventSender>();
+            services.AddScoped<IWikitextParser, WikitextParser>();
+            services.AddScoped<ILambdaLogger, LambdaLogger>();
+            services.AddScoped<SetlistService>();
+            services.AddSetlistGuessingServices();
+            services.AddScoped<AlbumService>();
+            services.AddScoped<SongService>();
+            services.AddScoped<LinkinpediaImportService>();
+            return services;
+        }
+
+        private void AddSetlistGuessingServices()
+        {
+            services.AddScoped<SetlistGuessService>();
+            services.AddScoped<ScoreCalculator>();
+            services.AddScoped<ISetlistRule, SongCountRule>();
+            services.AddScoped<IEntryRule, ExactPositionRule>();
+        }
     }
 }
