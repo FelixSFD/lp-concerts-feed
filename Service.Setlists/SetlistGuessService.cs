@@ -4,11 +4,16 @@ using Database.Setlists.Repositories;
 using LPCalendar.DataStructure.Setlists;
 using Microsoft.Extensions.Logging;
 using Service.Setlists.Exceptions;
+using Service.Setlists.SetlistGuessing.Scoring;
 
 namespace Service.Setlists;
 
 /// <summary>Validates guesses and manages their persistence.</summary>
-public class SetlistGuessService(ISetlistGuessRepository repository, ILogger<SetlistGuessService> logger)
+public class SetlistGuessService(
+    ISetlistGuessRepository repository,
+    ISetlistRepository setlistRepository,
+    ScoreCalculator scoreCalculator,
+    ILogger<SetlistGuessService> logger)
 {
     /// <summary>Returns the current user's guess, if one exists.</summary>
     public async Task<SetlistGuessBo?> GetAsync(string concertId, string userId, CancellationToken cancellationToken)
@@ -19,6 +24,40 @@ public class SetlistGuessService(ISetlistGuessRepository repository, ILogger<Set
         Log.SetlistGuessRead(logger, concertId, guess is not null);
         return guess is null ? null : DtoMapper.ToDto(guess);
     }
+
+    /// <summary>Returns a user's score against the concert's designated evaluation setlist.</summary>
+    public async Task<FinalScoreResult> GetScoreAsync(string concertId, string userId,
+        CancellationToken cancellationToken)
+    {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("concertId", concertId);
+
+        var evaluationSetlistId = await GetEvaluationSetlistAsync(concertId, cancellationToken);
+        if (evaluationSetlistId is null)
+            throw new EvaluationSetlistNotFoundException(concertId);
+
+        var guess = await GetAsync(concertId, userId, cancellationToken);
+        if (guess is null)
+            throw new SetlistGuessNotFoundException(concertId);
+
+        var evaluationSetlist = await GetSetlistForScoringAsync(evaluationSetlistId.Value, cancellationToken);
+        if (evaluationSetlist is null)
+            throw new SetlistNotFoundException(evaluationSetlistId.Value);
+
+        return CalculateScore(guess, evaluationSetlist);
+    }
+
+    /// <summary>Loads a setlist once so its score can be reused for multiple guesses.</summary>
+    public async Task<SetlistBo?> GetSetlistForScoringAsync(uint setlistId, CancellationToken cancellationToken)
+    {
+        var setlist = await setlistRepository.GetByPrimaryKeyAsync(setlistId, cancellationToken);
+        return setlist is null ? null : DtoMapper.ToDto(setlist);
+    }
+
+    /// <summary>Calculates a guess's score against an already loaded setlist.</summary>
+    /// <remarks>Reuse the same evaluation setlist when calculating scores for multiple users.</remarks>
+    public FinalScoreResult CalculateScore(SetlistGuessBo guess, SetlistBo evaluationSetlist) =>
+        scoreCalculator.CalculateScore(guess, evaluationSetlist);
 
     /// <summary>Creates or replaces the current user's complete ordered guess.</summary>
     public async Task<(SetlistGuessBo Guess, bool Created)> ReplaceAsync(string concertId, string userId,
@@ -43,11 +82,13 @@ public class SetlistGuessService(ISetlistGuessRepository repository, ILogger<Set
                 Log.SetlistGuessRejected(logger, concertId, "Invalid entry");
                 throw new InvalidSetlistGuessException("Each entry requires a valid type and ID.");
             }
+
             if (item.Id is { } id && !seen.Add((item.Type, id)))
             {
                 Log.SetlistGuessRejected(logger, concertId, "Duplicate entry");
                 throw new InvalidSetlistGuessException("A catalog item cannot occur more than once in a guess.");
             }
+
             entries.Add(new SetlistGuessEntryDo
             {
                 ConcertId = concertId,
@@ -64,6 +105,7 @@ public class SetlistGuessService(ISetlistGuessRepository repository, ILogger<Set
             Log.SetlistGuessRejected(logger, concertId, "Catalog item not found");
             throw new InvalidSetlistGuessException("Every entry must reference an existing catalog item.");
         }
+
         var (guess, created) = await repository.ReplaceAsync(concertId, userId, entries, cancellationToken);
         Log.SetlistGuessSaved(logger, concertId, entries.Count, created);
         return (DtoMapper.ToDto(guess), created);
@@ -90,7 +132,8 @@ public class SetlistGuessService(ISetlistGuessRepository repository, ILogger<Set
     }
 
     /// <summary>Designates a setlist belonging to the concert.</summary>
-    public async Task<bool> SetEvaluationSetlistAsync(string concertId, uint setlistId, CancellationToken cancellationToken)
+    public async Task<bool> SetEvaluationSetlistAsync(string concertId, uint setlistId,
+        CancellationToken cancellationToken)
     {
         using var activity = ActivitySourceProvider.Default.StartActivity();
         activity?.SetTag("concertId", concertId);

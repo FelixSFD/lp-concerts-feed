@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 using MySql.Data.MySqlClient;
 using Service.Setlists.Exceptions;
 using Service.Setlists.Importer.Exceptions;
-using Service.Tours.Exceptions;
 using TimeZoneNotFoundException = Service.TimeZones.Exceptions.TimeZoneNotFoundException;
 
 namespace Server.Api.ExceptionHandling;
@@ -77,8 +76,10 @@ public sealed class GlobalExceptionHandler(
         LinkinpediaImportServiceException => (StatusCodes.Status400BadRequest, "Invalid argument provided"),
 
         GuessConcertNotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
+        EvaluationSetlistNotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
         NotFoundExceptionBase => (StatusCodes.Status404NotFound, "Resource not found"),
         SetlistNotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
+        SetlistGuessNotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
         SongNotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
         SongVariantNotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
         SongMashupNotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
@@ -131,6 +132,8 @@ public sealed class GlobalExceptionHandler(
         //In production, only expose message from custom safe exceptions
         return exception is NotFoundExceptionBase
             or SetlistNotFoundException
+            or SetlistGuessNotFoundException
+            or EvaluationSetlistNotFoundException
             or SongNotFoundException
             or SongVariantNotFoundException
             or SongMashupNotFoundException

@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc;
 using Server.Api.Auth;
 using Server.Api.Cache;
 using Service.Setlists;
-using Service.Setlists.SetlistGuessing.Scoring;
 
 namespace Server.Api.Controllers;
 
@@ -13,12 +12,13 @@ namespace Server.Api.Controllers;
 [ApiController]
 [Route("v3/concerts/{concertId}")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class SetlistGuessesController(SetlistGuessService service, SetlistService setlistService, ScoreCalculator scoreCalculator) : ControllerBase
+public class SetlistGuessesController(SetlistGuessService service) : ControllerBase
 {
     /// <summary>Returns the authenticated user's guess.</summary>
     [Authorize]
     [HttpGet("setlist-guess/me")]
-    public async Task<ActionResult<SetlistGuessResponseDto>> GetMySetlistGuess(string concertId, CancellationToken cancellationToken)
+    public async Task<ActionResult<SetlistGuessResponseDto>> GetMySetlistGuess(string concertId,
+        CancellationToken cancellationToken)
     {
         var userId = HttpContext.GetUserId();
         if (userId is null) return Unauthorized();
@@ -58,7 +58,8 @@ public class SetlistGuessesController(SetlistGuessService service, SetlistServic
 
     /// <summary>Returns the setlist designated for evaluating this concert.</summary>
     [HttpGet("evaluation-setlist")]
-    public async Task<ActionResult<EvaluationSetlistResponseDto>> GetEvaluationSetlist(string concertId, CancellationToken cancellationToken)
+    public async Task<ActionResult<EvaluationSetlistResponseDto>> GetEvaluationSetlist(string concertId,
+        CancellationToken cancellationToken)
     {
         var setlistId = await service.GetEvaluationSetlistAsync(concertId, cancellationToken);
         return setlistId is null ? NotFound() : Ok(new EvaluationSetlistResponseDto { SetlistId = setlistId.Value });
@@ -68,12 +69,14 @@ public class SetlistGuessesController(SetlistGuessService service, SetlistServic
     [AuthorizeRoles(RoleNames.ManageSetlists)]
     [HttpPut("evaluation-setlist")]
     [ClearCache(Tags = [CacheTags.SetlistsAll, CacheTags.ConcertsAll])]
-    public async Task<IActionResult> PutEvaluationSetlist(string concertId, [FromBody] EvaluationSetlistRequestDto request,
+    public async Task<IActionResult> PutEvaluationSetlist(string concertId,
+        [FromBody] EvaluationSetlistRequestDto request,
         CancellationToken cancellationToken)
     {
         if (request.SetlistId is < 1 or > uint.MaxValue) return BadRequest();
         return await service.SetEvaluationSetlistAsync(concertId, (uint)request.SetlistId, cancellationToken)
-            ? NoContent() : NotFound();
+            ? NoContent()
+            : NotFound();
     }
 
     /// <summary>Clears the concert's evaluation setlist designation.</summary>
@@ -89,23 +92,11 @@ public class SetlistGuessesController(SetlistGuessService service, SetlistServic
     public async Task<ActionResult<SetlistGuessLiveResultDto>> GetCurrentUsersLiveScore(string concertId,
         CancellationToken cancellationToken)
     {
-        var evaluationSetlistId = await service.GetEvaluationSetlistAsync(concertId, cancellationToken);
-        if (evaluationSetlistId is null)
-            return NotFound("No evaluation setlist has been designated for this concert.");
-        
         var userId = HttpContext.GetUserId();
-        if (userId is null) 
+        if (userId is null)
             return Unauthorized();
-        
-        var guess = await service.GetAsync(concertId, userId, cancellationToken);
-        if (guess is null)
-            return NotFound("You have not submitted a setlist guess for this concert.");
-        
-        var evaluationSetlist = await setlistService.GetCompleteSetlist(evaluationSetlistId.Value);
-        if (evaluationSetlist is null)
-            return NotFound("The designated evaluation setlist could not be found.");
-        
-        var score = scoreCalculator.CalculateScore(guess, evaluationSetlist);
+
+        var score = await service.GetScoreAsync(concertId, userId, cancellationToken);
         return Ok(score.ToDto());
     }
 }

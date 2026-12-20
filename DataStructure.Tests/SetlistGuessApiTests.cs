@@ -28,12 +28,20 @@ public class SetlistGuessApiTests
     {
         var type = typeof(SetlistGuessesController);
         Assert.Equal("v3/concerts/{concertId}", type.GetCustomAttribute<RouteAttribute>()!.Template);
-        foreach (var name in new[] { nameof(SetlistGuessesController.GetMySetlistGuess),
-                     nameof(SetlistGuessesController.PutMySetlistGuess), nameof(SetlistGuessesController.DeleteMySetlistGuess) })
+        foreach (var name in new[]
+                 {
+                     nameof(SetlistGuessesController.GetMySetlistGuess),
+                     nameof(SetlistGuessesController.PutMySetlistGuess),
+                     nameof(SetlistGuessesController.DeleteMySetlistGuess)
+                 })
             Assert.NotNull(type.GetMethod(name)!.GetCustomAttribute<AuthorizeAttribute>());
-        foreach (var name in new[] { nameof(SetlistGuessesController.PutEvaluationSetlist),
-                     nameof(SetlistGuessesController.DeleteEvaluationSetlist) })
-            Assert.Contains(RoleNames.ManageSetlists, type.GetMethod(name)!.GetCustomAttribute<AuthorizeRolesAttribute>()!.Roles);
+        foreach (var name in new[]
+                 {
+                     nameof(SetlistGuessesController.PutEvaluationSetlist),
+                     nameof(SetlistGuessesController.DeleteEvaluationSetlist)
+                 })
+            Assert.Contains(RoleNames.ManageSetlists,
+                type.GetMethod(name)!.GetCustomAttribute<AuthorizeRolesAttribute>()!.Roles);
         Assert.True(type.GetCustomAttribute<ResponseCacheAttribute>()!.NoStore);
     }
 
@@ -59,20 +67,23 @@ public class SetlistGuessApiTests
     public async Task PutUsesAuthenticatedIdentityRatherThanBody()
     {
         var repository = Substitute.For<ISetlistGuessRepository>();
-        repository.CatalogItemsExistAsync(Arg.Any<System.Collections.Generic.IReadOnlyCollection<SetlistGuessEntryDo>>(),
+        repository.CatalogItemsExistAsync(
+            Arg.Any<System.Collections.Generic.IReadOnlyCollection<SetlistGuessEntryDo>>(),
             Arg.Any<CancellationToken>()).Returns(true);
         repository.ReplaceAsync(Arg.Any<string>(), Arg.Any<string>(),
                 Arg.Any<System.Collections.Generic.IReadOnlyList<SetlistGuessEntryDo>>(), Arg.Any<CancellationToken>())
-            .Returns((new SetlistGuessDo { ConcertId = "concert", UserId = "owner", CreatedAt = DateTimeOffset.UtcNow }, true));
+            .Returns((new SetlistGuessDo { ConcertId = "concert", UserId = "owner", CreatedAt = DateTimeOffset.UtcNow },
+                true));
         var controller = new SetlistGuessesController(
-            new SetlistGuessService(repository, NullLogger<SetlistGuessService>.Instance),
-            setlistService: null!, scoreCalculator: null!)
+            new SetlistGuessService(repository, Substitute.For<ISetlistRepository>(), null!,
+                NullLogger<SetlistGuessService>.Instance))
         {
             ControllerContext = new ControllerContext
             {
                 HttpContext = new DefaultHttpContext
                 {
-                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "owner")], "test"))
+                    User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "owner")],
+                        "test"))
                 }
             }
         };
@@ -101,5 +112,4 @@ public class SetlistGuessApiTests
         Assert.Equal(SetlistGuessItemTypeDto.Song, entry.Type);
         Assert.Equal(1, entry.Id);
     }
-
 }

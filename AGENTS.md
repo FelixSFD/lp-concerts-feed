@@ -13,6 +13,11 @@
 - both the API and the frontend are deployed behind CloudFront distributions
 - The AWS configuration is done using SAM templates. The templates are located in the `aws` folder. The templates are used to create the necessary resources in AWS, such as Lambda functions, API Gateway endpoints, and DynamoDB tables.
 
+## Exception handling instructions
+
+- Errors should be handled using exceptions, not via return values. An exception for that are controllers, where it is allowed to return errors like `NotFound()`
+- Exceptions can be registered in the `GlobalExceptionHandler` to assign HTTP status codes
+
 ## Testing instructions
 
 - avoid writing unit tests for the frontend for now. Instead, the frontend can be tested using the Safari MCP server
