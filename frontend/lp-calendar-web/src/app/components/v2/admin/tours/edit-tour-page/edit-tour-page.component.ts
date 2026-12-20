@@ -2,9 +2,8 @@ import { Component, inject, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ToursService } from '../../../../../services/tours.service';
-import { TourDto, TourLegDto } from '../../../../../modules/lpshows-api/v3';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
-import { TourFormComponent, TourFormContent } from '../tour-form/tour-form.component';
+import { ProblemDetailsDto, TourDto, TourLegDto } from '../../../../../modules/lpshows-api/v3';
+import { TourFormComponent } from '../tour-form/tour-form.component';
 import { TourLegFormComponent, TourLegFormContent } from '../tour-leg-form/tour-leg-form.component';
 import { Button } from 'primeng/button';
 import { Card } from 'primeng/card';
@@ -46,7 +45,7 @@ export class EditTourPageComponent {
 
   ngOnInit() {
     this.activeRoute.data.subscribe((data) => {
-      const tour: TourDto | ErrorResponseDto = data['tour'];
+      const tour: TourDto | ProblemDetailsDto = data['tour'];
       if (!tour) {
         return;
       }
@@ -55,7 +54,7 @@ export class EditTourPageComponent {
         this.messageService.add({
           severity: 'error',
           summary: 'Failed to load tour',
-          detail: (tour as ErrorResponseDto).message,
+          detail: (tour as ProblemDetailsDto).detail,
           sticky: true,
         });
         return;
@@ -109,11 +108,11 @@ export class EditTourPageComponent {
           this.reloadTour();
         },
         error: (err) => {
-          const errorResponse: ErrorResponseDto = err.error;
+          const errorResponse: ProblemDetailsDto = err.error;
           this.messageService.add({
             severity: 'error',
             summary: 'Failed to add tour leg',
-            detail: errorResponse?.message ?? err?.message,
+            detail: errorResponse?.detail ?? err?.message,
           });
           this.isAddingLeg$ = false;
         },
@@ -146,11 +145,11 @@ export class EditTourPageComponent {
             this.reloadTour();
           },
           error: (err) => {
-            const errorResponse: ErrorResponseDto = err.error;
+            const errorResponse: ProblemDetailsDto = err.error;
             this.messageService.add({
               severity: 'error',
               summary: 'Failed to delete tour leg',
-              detail: errorResponse?.message ?? err?.message,
+              detail: errorResponse?.detail ?? err?.message,
             });
           },
         });
