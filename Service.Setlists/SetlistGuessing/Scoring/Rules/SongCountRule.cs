@@ -1,0 +1,17 @@
+namespace Service.Setlists.SetlistGuessing.Scoring.Rules;
+
+public sealed class SongCountRule : SetlistScoringRuleBase
+{
+    public override string Id => "song-count";
+    
+    protected override int PointsOnSuccess => 2;
+
+    protected override int PointsOnFailure => 0;
+
+    protected override bool DoesMatch(SetlistEvaluationContext context)
+    {
+        var predicted = context.PredictionSetlist.Entries.Count;
+        var actual = context.ActualSetlist.Entries.Count;
+        return predicted == actual;
+    }
+}
