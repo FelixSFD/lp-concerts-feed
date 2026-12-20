@@ -7,7 +7,7 @@ servers:
   - url: /
   - url: http://localhost:5133
 paths:
-  /v3/concerts/{concertId}/setlist-guess/me:
+  /v3/concerts/{concertId}/setlist-guesses/me:
     parameters:
       - name: concertId
         in: path
@@ -81,7 +81,7 @@ paths:
           description: Concert or guess not found
         '409':
           description: Guessing is closed or the guess has a saved result
-  /v3/concerts/{concertId}/setlist-guess/me/live-result:
+  /v3/concerts/{concertId}/setlist-guesses/me/live-result:
     parameters:
       - name: concertId
         in: path
@@ -106,7 +106,7 @@ paths:
           description: Authentication required
         '404':
           description: Concert or guess not found
-  /v3/concerts/{concertId}/setlist-guess/results/users/me:
+  /v3/concerts/{concertId}/setlist-guesses/results/users/me:
     parameters:
       - name: concertId
         in: path
@@ -131,7 +131,7 @@ paths:
           description: Authentication required
         '404':
           description: No saved result, guess, or current evaluation setlist exists
-  /v3/concerts/{concertId}/setlist-guess/results/users/{userId}/recalculate:
+  /v3/concerts/{concertId}/setlist-guesses/results/users/{userId}/recalculate:
     parameters:
       - name: concertId
         in: path

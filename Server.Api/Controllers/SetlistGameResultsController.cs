@@ -9,7 +9,7 @@ namespace Server.Api.Controllers;
 
 /// <summary>Reads saved results and lets administrators explicitly recalculate them.</summary>
 [ApiController]
-[Route("v3/concerts/{concertId}/setlist-guess")]
+[Route("v3/concerts/{concertId}/setlist-guesses")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class SetlistGameResultsController(SetlistGameResultService service) : ControllerBase
 {

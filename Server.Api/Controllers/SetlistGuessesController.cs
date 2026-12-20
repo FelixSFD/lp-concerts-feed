@@ -16,7 +16,7 @@ public class SetlistGuessesController(SetlistGuessService service) : ControllerB
 {
     /// <summary>Returns the authenticated user's guess.</summary>
     [Authorize]
-    [HttpGet("setlist-guess/me")]
+    [HttpGet("setlist-guesses/me")]
     public async Task<ActionResult<SetlistGuessResponseDto>> GetMySetlistGuess(string concertId,
         CancellationToken cancellationToken)
     {
@@ -28,7 +28,7 @@ public class SetlistGuessesController(SetlistGuessService service) : ControllerB
 
     /// <summary>Creates or replaces the authenticated user's guess while the concert is planned.</summary>
     [Authorize]
-    [HttpPut("setlist-guess/me")]
+    [HttpPut("setlist-guesses/me")]
     public async Task<ActionResult<SetlistGuessResponseDto>> PutMySetlistGuess(string concertId,
         [FromBody] SetlistGuessRequestDto request, CancellationToken cancellationToken)
     {
@@ -48,7 +48,7 @@ public class SetlistGuessesController(SetlistGuessService service) : ControllerB
 
     /// <summary>Withdraws the authenticated user's guess while the concert is planned.</summary>
     [Authorize]
-    [HttpDelete("setlist-guess/me")]
+    [HttpDelete("setlist-guesses/me")]
     public async Task<IActionResult> DeleteMySetlistGuess(string concertId, CancellationToken cancellationToken)
     {
         var userId = HttpContext.GetUserId();
@@ -88,7 +88,7 @@ public class SetlistGuessesController(SetlistGuessService service) : ControllerB
 
     /// <summary>Returns the authenticated user's live score for this concert.</summary>
     [Authorize]
-    [HttpGet("setlist-guess/me/live-result")]
+    [HttpGet("setlist-guesses/me/live-result")]
     public async Task<ActionResult<SetlistGuessLiveResultDto>> GetCurrentUsersLiveScore(string concertId,
         CancellationToken cancellationToken)
     {
