@@ -81,6 +81,30 @@ paths:
           description: Concert or guess not found
         '409':
           description: Guessing is closed
+  /v3/concerts/{concertId}/setlist-guess/me/live-result:
+    parameters:
+      - name: concertId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [ SetlistGuesses ]
+      operationId: GetMySetlistGuessLiveResult
+      summary: Read the live result of the authenticated user's guess which can act as a preview for the points that will be awarded once the concert is completed.
+      security:
+        - Bearer: [ ]
+      responses:
+        '200':
+          description: The owner's live score and ordered setlist comparison
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessLiveResult'
+        '401':
+          description: Authentication required
+        '404':
+          description: Concert or guess not found
   /v3/concerts/{concertId}/evaluation-setlist:
     parameters:
       - name: concertId
@@ -4896,6 +4920,70 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SetlistGuessResponseItem'
+    SetlistGuessLiveResult:
+      type: object
+      description: A preview of the score against the current evaluation setlist.
+      required: [setlistResults, entryResults, totalPoints]
+      properties:
+        setlistResults:
+          type: array
+          description: Results of rules applied to the entire guess.
+          items:
+            $ref: '#/components/schemas/SetlistGuessRuleResult'
+        entryResults:
+          type: array
+          description: Ordered position-by-position comparison, including positions present in only one setlist.
+          items:
+            $ref: '#/components/schemas/SetlistGuessEntryResult'
+        totalPoints:
+          type: integer
+          format: int32
+          description: Sum of the setlist-level and entry-level points.
+    SetlistGuessRuleResult:
+      type: object
+      description: Points awarded by one scoring rule.
+      required: [ruleId, points, isSuccessful]
+      properties:
+        ruleId:
+          type: string
+          description: Identifier of the scoring rule.
+        points:
+          type: integer
+          format: int32
+        isSuccessful:
+          type: boolean
+    SetlistGuessEntryResult:
+      type: object
+      description: Comparison and scoring breakdown for one position.
+      required: [predictionEntry, actualEntry, ruleResults, totalPoints]
+      properties:
+        predictionEntry:
+          type: object
+          nullable: true
+          description: Guessed entry, or null when only the actual setlist has an entry at this position.
+          oneOf:
+            - $ref: '#/components/schemas/SetlistGuessResponseItem'
+            - type: object
+              nullable: true
+              enum: [null]
+        actualEntry:
+          type: object
+          nullable: true
+          description: Actual entry, or null when only the guess has an entry at this position.
+          oneOf:
+            - $ref: '#/components/schemas/SetlistEntry'
+            - type: object
+              nullable: true
+              enum: [null]
+        ruleResults:
+          type: array
+          description: Entry-level rule results; empty when there is no guessed entry.
+          items:
+            $ref: '#/components/schemas/SetlistGuessRuleResult'
+        totalPoints:
+          type: integer
+          format: int32
+          description: Sum of the entry-level rule points.
     EvaluationSetlistRequest:
       type: object
       required: [setlistId]

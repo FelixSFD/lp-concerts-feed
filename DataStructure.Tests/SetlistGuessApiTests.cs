@@ -64,7 +64,9 @@ public class SetlistGuessApiTests
         repository.ReplaceAsync(Arg.Any<string>(), Arg.Any<string>(),
                 Arg.Any<System.Collections.Generic.IReadOnlyList<SetlistGuessEntryDo>>(), Arg.Any<CancellationToken>())
             .Returns((new SetlistGuessDo { ConcertId = "concert", UserId = "owner", CreatedAt = DateTimeOffset.UtcNow }, true));
-        var controller = new SetlistGuessesController(new SetlistGuessService(repository, NullLogger<SetlistGuessService>.Instance))
+        var controller = new SetlistGuessesController(
+            new SetlistGuessService(repository, NullLogger<SetlistGuessService>.Instance),
+            setlistService: null!, scoreCalculator: null!)
         {
             ControllerContext = new ControllerContext
             {

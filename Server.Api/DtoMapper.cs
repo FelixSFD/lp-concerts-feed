@@ -5,6 +5,7 @@ using LPCalendar.DataStructure.Setlists.Import;
 using LPCalendar.DataStructure.Setlists.Parameters;
 using LPCalendar.DataStructure.Tours;
 using LPCalendar.DataStructure.Tours.Locations;
+using Service.Setlists.SetlistGuessing.Scoring;
 using Service.Tours.DataStructure;
 using Service.Tours.DataStructure.Stats;
 using Service.Users.DataStructure;
@@ -19,13 +20,37 @@ internal static class DtoMapper
         ConcertId = guess.ConcertId,
         CreatedAt = guess.CreatedAt,
         UpdatedAt = guess.UpdatedAt,
-        Entries = guess.Entries.Select(entry => new SetlistGuessResponseItemDto
+        Entries = guess.Entries.Select(ToDto).ToList()
+    };
+
+    private static SetlistGuessResponseItemDto ToDto(this SetlistGuessEntryBo entry) => new()
+    {
+        Type = entry.Type.ToDto(),
+        Id = entry.Id,
+        Title = entry.Title,
+        AlbumTitle = entry.AlbumTitle
+    };
+
+    /// <summary>Maps a score to its ordered live-result comparison and rule breakdowns.</summary>
+    public static SetlistGuessLiveResultDto ToDto(this FinalScoreResult score) => new()
+    {
+        SetlistResults = score.SetlistResults.Select(ToDto).ToList(),
+        EntryResults = score.EntryResults.Select(entry => new SetlistGuessEntryResultDto
         {
-            Type = entry.Type.ToDto(),
-            Id = entry.Id,
-            Title = entry.Title,
-            AlbumTitle = entry.AlbumTitle
-        }).ToList()
+            // The generated properties are non-nullable even though the contract allows null.
+            PredictionEntry = entry.PredictionEntry?.ToDto()!,
+            ActualEntry = entry.ActualEntry?.ToDto()!,
+            RuleResults = entry.RuleResults.Select(ToDto).ToList(),
+            TotalPoints = entry.TotalPoints
+        }).ToList(),
+        TotalPoints = score.TotalPoints
+    };
+
+    private static SetlistGuessRuleResultDto ToDto<TScoredItem>(RuleResult<TScoredItem> result) => new()
+    {
+        RuleId = result.RuleId,
+        Points = result.Points,
+        IsSuccessful = result.IsSuccessful
     };
 
     /// <summary>Maps a guess item to its business object.</summary>

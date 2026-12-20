@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Server.Api.Auth;
 using Server.Api.Cache;
 using Service.Setlists;
+using Service.Setlists.SetlistGuessing.Scoring;
 
 namespace Server.Api.Controllers;
 
@@ -12,7 +13,7 @@ namespace Server.Api.Controllers;
 [ApiController]
 [Route("v3/concerts/{concertId}")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class SetlistGuessesController(SetlistGuessService service) : ControllerBase
+public class SetlistGuessesController(SetlistGuessService service, SetlistService setlistService, ScoreCalculator scoreCalculator) : ControllerBase
 {
     /// <summary>Returns the authenticated user's guess.</summary>
     [Authorize]
@@ -81,4 +82,30 @@ public class SetlistGuessesController(SetlistGuessService service) : ControllerB
     [ClearCache(Tags = [CacheTags.SetlistsAll, CacheTags.ConcertsAll])]
     public async Task<IActionResult> DeleteEvaluationSetlist(string concertId, CancellationToken cancellationToken) =>
         await service.DeleteEvaluationSetlistAsync(concertId, cancellationToken) ? NoContent() : NotFound();
+
+    /// <summary>Returns the authenticated user's live score for this concert.</summary>
+    [Authorize]
+    [HttpGet("setlist-guess/me/live-result")]
+    public async Task<ActionResult<SetlistGuessLiveResultDto>> GetCurrentUsersLiveScore(string concertId,
+        CancellationToken cancellationToken)
+    {
+        var evaluationSetlistId = await service.GetEvaluationSetlistAsync(concertId, cancellationToken);
+        if (evaluationSetlistId is null)
+            return NotFound("No evaluation setlist has been designated for this concert.");
+        
+        var userId = HttpContext.GetUserId();
+        if (userId is null) 
+            return Unauthorized();
+        
+        var guess = await service.GetAsync(concertId, userId, cancellationToken);
+        if (guess is null)
+            return NotFound("You have not submitted a setlist guess for this concert.");
+        
+        var evaluationSetlist = await setlistService.GetCompleteSetlist(evaluationSetlistId.Value);
+        if (evaluationSetlist is null)
+            return NotFound("The designated evaluation setlist could not be found.");
+        
+        var score = scoreCalculator.CalculateScore(guess, evaluationSetlist);
+        return Ok(score.ToDto());
+    }
 }
