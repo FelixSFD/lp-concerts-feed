@@ -160,6 +160,9 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
 
     private async Task EnsureConcertExistsAsync(string concertId, CancellationToken cancellationToken)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("concertId", concertId);
+        
         await db.Database.OpenConnectionAsync(cancellationToken);
         try
         {
@@ -174,12 +177,18 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
 
     private async Task LockConcertAsync(string concertId, CancellationToken cancellationToken)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("concertId", concertId);
+        
         if (await ReadConcertStatusAsync(concertId, true, cancellationToken) is null)
             throw new GuessConcertNotFoundException(concertId);
     }
 
     private async Task EnsureConcertPlannedAsync(string concertId, CancellationToken cancellationToken)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("concertId", concertId);
+        
         var status = await ReadConcertStatusAsync(concertId, true, cancellationToken)
             ?? throw new GuessConcertNotFoundException(concertId);
         // ConcertStatus.Planned is stored as zero by ToursDbContext.
@@ -189,6 +198,9 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
 
     private async Task<int?> ReadConcertStatusAsync(string concertId, bool forUpdate, CancellationToken cancellationToken)
     {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("concertId", concertId);
+        
         await using DbCommand command = db.Database.GetDbConnection().CreateCommand();
         command.Transaction = db.Database.CurrentTransaction?.GetDbTransaction();
         command.CommandText = "SELECT `Status` FROM `Concert` WHERE `Id` = @id AND `DeletedAt` IS NULL"
