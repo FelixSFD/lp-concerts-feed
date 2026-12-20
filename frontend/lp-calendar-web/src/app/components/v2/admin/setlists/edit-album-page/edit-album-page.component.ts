@@ -1,11 +1,11 @@
 import {Component, inject, viewChild} from '@angular/core';
 import {ActivatedRoute, RouterLink} from '@angular/router';
-import {ErrorResponseDto, UpdateAlbumRequestDto} from '../../../../../modules/lpshows-api';
 import {AlbumsService} from '../../../../../services/music/albums.service';
 import {AlbumFormComponent, AlbumFormContent} from '../album-form/album-form.component';
 import {MessageService} from 'primeng/api';
 import {Button} from 'primeng/button';
 import {Card} from 'primeng/card';
+import { ProblemDetailsDto, UpdateAlbumRequestDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-edit-album-page',
@@ -60,8 +60,8 @@ export class EditAlbumPageComponent {
         this.isSaving$ = false;
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({severity: "error", summary: "Failed to save album", detail: errorResponse.message});
+        let errorResponse: ProblemDetailsDto = err.error;
+        this.messageService.add({severity: "error", summary: "Failed to save album", detail: errorResponse.detail});
         this.isSaving$ = false;
       }
     });

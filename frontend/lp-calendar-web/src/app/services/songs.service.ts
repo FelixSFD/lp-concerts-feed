@@ -1,19 +1,27 @@
 import {Injectable} from '@angular/core';
-import {
-  CreateSongMashupRequestDto, CreateSongRequestDto,
-  SongDto,
-  SongMashupDto,
-  SongsService as SongsApiClient,
-  SongVariantDto, UpdateSongMashupRequestDto, UpdateSongRequestDto
-} from '../modules/lpshows-api';
 import {Observable} from 'rxjs';
 import {Guid} from 'guid-typescript';
+import {
+  CreateSongMashupRequestDto,
+  CreateSongRequestDto, MashupsApi,
+  SongDto,
+  SongMashupDto,
+  SongsApi, SongVariantDto, UpdateSongMashupRequestDto,
+  UpdateSongRequestDto
+} from '../modules/lpshows-api/v3';
+import { environment } from '../../environments/environment';
+import { addAuthentication } from '../auth/auth.config';
 
 @Injectable({
   providedIn: 'root',
 })
 export class SongsService {
-  constructor(private songsApiClient: SongsApiClient) { }
+  constructor(private songsApiClient: SongsApi, private mashupsApi: MashupsApi) {
+    songsApiClient.configuration.basePath = environment.apiBaseUrl;
+    mashupsApi.configuration.basePath = environment.apiBaseUrl;
+    addAuthentication(songsApiClient);
+    addAuthentication(mashupsApi);
+  }
 
 
   /**
@@ -42,9 +50,9 @@ export class SongsService {
    */
   public getSong(id: number, cached: boolean): Observable<SongDto> {
     if (cached) {
-      return this.songsApiClient.getSong(id);
+      return this.songsApiClient.getSongById(id);
     } else {
-      return this.songsApiClient.getSong(id, Guid.create().toString(), "body", false);
+      return this.songsApiClient.getSongById(id, Guid.create().toString(), "body", false);
     }
   }
 
@@ -75,9 +83,9 @@ export class SongsService {
    */
   public getAllMashups(cached: boolean) : Observable<SongMashupDto[]> {
     if (cached) {
-      return this.songsApiClient.getSongMashups();
+      return this.mashupsApi.getAllSongMashups();
     } else {
-      return this.songsApiClient.getSongMashups(Guid.create().toString(), "body", false);
+      return this.mashupsApi.getAllSongMashups(Guid.create().toString(), "body", false);
     }
   }
 
@@ -95,7 +103,7 @@ export class SongsService {
    * @param request Mashup data
    */
   public createMashup(request: CreateSongMashupRequestDto): Observable<SongMashupDto> {
-    return this.songsApiClient.createSongMashup(request);
+    return this.mashupsApi.createSongMashup(request);
   }
 
 
@@ -105,7 +113,7 @@ export class SongsService {
    * @param request Mashup data
    */
   public updateMashup(id: number, request: UpdateSongMashupRequestDto): Observable<SongMashupDto> {
-    return this.songsApiClient.updateSongMashup(id, request);
+    return this.mashupsApi.updateSongMashup(id, request);
   }
 
 
@@ -114,7 +122,7 @@ export class SongsService {
    * @param id Mashup to delete
    */
   public deleteMashup(id: number): Observable<any> {
-    return this.songsApiClient.deleteSongMashup(id);
+    return this.mashupsApi.deleteSongMashup(id);
   }
 
 
@@ -125,9 +133,9 @@ export class SongsService {
    */
   public getMashup(id: number, cached: boolean): Observable<SongMashupDto> {
     if (cached) {
-      return this.songsApiClient.getSongMashupById(id);
+      return this.mashupsApi.getSongMashupById(id);
     } else {
-      return this.songsApiClient.getSongMashupById(id, Guid.create().toString(), "body", false);
+      return this.mashupsApi.getSongMashupById(id, Guid.create().toString(), "body", false);
     }
   }
 }

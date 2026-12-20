@@ -3,33 +3,21 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { LocationsService } from '../../../../../services/locations.service';
 import {
-  CityWithCountryDto,
-  CountryDto,
+  CountryDto, ProblemDetailsDto,
   UpdateCityRequestDto,
 } from '../../../../../modules/lpshows-api/v3';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
 import { CityFormComponent, CityFormContent } from '../city-form/city-form.component';
 import { Button } from 'primeng/button';
-import { ButtonGroup } from 'primeng/buttongroup';
 import { Card } from 'primeng/card';
 import { ConfirmDialog } from 'primeng/confirmdialog';
-import { CountryFormComponent } from '../country-form/country-form.component';
-import { Dialog } from 'primeng/dialog';
-import { Divider } from 'primeng/divider';
-import { StateFormComponent } from '../state-form/state-form.component';
 import { TableModule } from 'primeng/table';
 
 @Component({
   selector: 'app-edit-city-page',
   imports: [
     Button,
-    ButtonGroup,
     Card,
     ConfirmDialog,
-    CountryFormComponent,
-    Dialog,
-    Divider,
-    StateFormComponent,
     TableModule,
     RouterLink,
     CityFormComponent
@@ -41,7 +29,6 @@ export class EditCityPageComponent {
   private activeRoute = inject(ActivatedRoute);
   private messageService = inject(MessageService);
   private locationsService = inject(LocationsService);
-  private confirmationService = inject(ConfirmationService);
 
   private cityFormComponent = viewChild(CityFormComponent);
 
@@ -94,8 +81,8 @@ export class EditCityPageComponent {
         this.isSaving$ = false;
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({severity: "error", summary: "Failed to save city", detail: errorResponse.message});
+        let errorResponse: ProblemDetailsDto = err.error;
+        this.messageService.add({severity: "error", summary: "Failed to save city", detail: errorResponse.detail});
         this.isSaving$ = false;
       }
     });

@@ -3,10 +3,9 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { LocationsService } from '../../../../../services/locations.service';
 import {
-  CountryDto,
+  CountryDto, ProblemDetailsDto,
   UpdateVenueRequestDto
 } from '../../../../../modules/lpshows-api/v3';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
 import { VenueFormComponent, VenueFormContent } from '../venue-form/venue-form.component';
 import { Button } from 'primeng/button';
 import { Card } from 'primeng/card';
@@ -44,11 +43,11 @@ export class EditVenuePageComponent {
         this.availableCountries$.set(countries);
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
+        let errorResponse: ProblemDetailsDto = err.error;
         this.messageService.add({
           severity: "error",
           summary: "Could not load countries!",
-          text: errorResponse.message,
+          text: errorResponse.detail,
         });
       }
     });
@@ -87,8 +86,8 @@ export class EditVenuePageComponent {
         this.isSaving$ = false;
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({severity: "error", summary: "Failed to save venue", detail: errorResponse.message});
+        let errorResponse: ProblemDetailsDto = err.error;
+        this.messageService.add({severity: "error", summary: "Failed to save venue", detail: errorResponse.detail});
         this.isSaving$ = false;
       }
     });

@@ -1,11 +1,6 @@
 import { Component, inject, OnInit, signal, viewChild, viewChildren } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import {FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
-import {
-  ErrorResponseDto,
-  SetlistDto,
-  UpdateSetlistHeaderRequestDto
-} from '../../../../../modules/lpshows-api';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {SetlistEntry} from '../../../../../data/setlists/setlist-entry';
 import {
@@ -27,7 +22,12 @@ import {InputGroupAddon} from 'primeng/inputgroupaddon';
 import {Inplace} from 'primeng/inplace';
 import {AutoFocus} from 'primeng/autofocus';
 import { SetlistsService } from '../../../../../services/setlists.service';
-import { ProblemDetailsDto, SetlistActDto } from '../../../../../modules/lpshows-api/v3';
+import {
+  ProblemDetailsDto,
+  SetlistActDto,
+  SetlistDto,
+  UpdateSetlistHeaderRequestDto
+} from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-edit-setlist-page',
@@ -426,14 +426,14 @@ export class EditSetlistPageComponent implements OnInit {
       this.entryDeleting.set(false);
       await this.reloadCurrentSetlist();
     } catch (err) {
-      let errorResponse: ErrorResponseDto = err as ErrorResponseDto;
+      let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       console.warn("Failed to delete setlist entry:", err);
       this.entryDeleting.set(false);
 
       this.messageService.add({
         severity: 'danger',
         summary: 'Could not delete setlist entry',
-        detail: errorResponse.message,
+        detail: errorResponse.detail,
       });
     }
   }
@@ -478,11 +478,11 @@ export class EditSetlistPageComponent implements OnInit {
 
         await this.reloadCurrentSetlist();
       } catch (err) {
-        let errorResponse: ErrorResponseDto = err as ErrorResponseDto;
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
         this.messageService.add({
           severity: 'error',
           summary: 'Could not update setlist entry',
-          detail: errorResponse.message,
+          detail: errorResponse.detail,
         });
       } finally {
         this.entryToEdit.set(null);

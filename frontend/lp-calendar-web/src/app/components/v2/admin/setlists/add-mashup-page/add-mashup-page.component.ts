@@ -1,11 +1,11 @@
 import {Component, inject} from '@angular/core';
 import {MashupFormComponent, MashupFormContent} from '../mashup-form/mashup-form.component';
 import {SongsService} from '../../../../../services/songs.service';
-import {CreateSongMashupRequestDto, ErrorResponseDto} from '../../../../../modules/lpshows-api';
 import {Router, RouterLink} from '@angular/router';
 import {Button} from 'primeng/button';
 import {Card} from 'primeng/card';
 import {MessageService} from 'primeng/api';
+import { CreateSongMashupRequestDto, ProblemDetailsDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-add-mashup-page',
@@ -42,16 +42,16 @@ export class AddMashupPageComponent {
           this.messageService.add({
             severity: "danger",
             summary: "Failed to navigate to the create mashup",
-            text: err.message,
+            detail: err.message,
           });
         });
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
+        let errorResponse: ProblemDetailsDto = err.error;
         this.messageService.add({
           severity: "danger",
           summary: "Could not create mashup",
-          text: errorResponse.message,
+          detail: errorResponse.detail,
         });
         this.isAdding$ = false;
       }

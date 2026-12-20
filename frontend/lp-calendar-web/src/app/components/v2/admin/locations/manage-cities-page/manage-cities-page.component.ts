@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { LocationsService } from '../../../../../services/locations.service';
-import { CityWithCountryDto, CountryDto, ProblemDetailsDto } from '../../../../../modules/lpshows-api/v3';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
-import { Button } from 'primeng/button';
+import { CityWithCountryDto, ProblemDetailsDto } from '../../../../../modules/lpshows-api/v3';import { Button } from 'primeng/button';
 import { ButtonGroup } from 'primeng/buttongroup';
 import { Card } from 'primeng/card';
 import { ConfirmDialog } from 'primeng/confirmdialog';
@@ -89,11 +87,11 @@ export class ManageCitiesPageComponent {
             this.isDeletingCity$.set(false);
           },
           error: err => {
-            let errorResponse: ErrorResponseDto = err.error;
+            let errorResponse: ProblemDetailsDto = err.error;
             this.messageService.add({
               severity: "danger",
-              summary: "Could not load delete city!",
-              text: errorResponse.message,
+              summary: "Could not delete city!",
+              detail: errorResponse.detail,
             });
             this.isDeletingCity$.set(false);
           }

@@ -1,6 +1,5 @@
 import {Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
 import {FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators} from "@angular/forms";
-import {ErrorResponseDto, SongDto, SongMashupDto} from '../../../../../modules/lpshows-api';
 import {NgTemplateOutlet} from '@angular/common';
 import {SelectSongComponent} from '../select-song/select-song.component';
 import {SongsService} from '../../../../../services/songs.service';
@@ -15,6 +14,7 @@ import {TableModule} from 'primeng/table';
 import {ButtonGroup} from 'primeng/buttongroup';
 import {MessageService} from 'primeng/api';
 import {Dialog} from 'primeng/dialog';
+import { ProblemDetailsDto, SongDto, SongMashupDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-mashup-form',
@@ -74,11 +74,11 @@ export class MashupFormComponent implements OnInit {
         this.availableSongs$ = data;
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
+        let errorResponse: ProblemDetailsDto = err.error;
         this.messageService.add({
           severity: 'error',
           summary: 'Could not load the available songs',
-          text: errorResponse.message,
+          text: errorResponse.detail,
         });
       }
     })

@@ -12,7 +12,6 @@ import {
   ViewChild
 } from '@angular/core';
 import {MatomoTracker} from 'ngx-matomo-client';
-import {ErrorResponseDto} from '../../../modules/lpshows-api';
 import { load, MapKit, MarkerAnnotation } from '@apple/mapkit-loader';
 import {Map as AppleMap} from 'apple-mapkit/mapkit';
 import {RouterLink} from '@angular/router';
@@ -31,6 +30,7 @@ import {SetlistComponent} from '../setlists/setlist/setlist.component';
 import {Tag} from 'primeng/tag';
 import {Image} from 'primeng/image';
 import {ConcertDetailsViewModel} from './concert-details.view-model';
+import { ProblemDetailsDto } from '../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-concert-details',
@@ -58,7 +58,7 @@ export class ConcertDetailsComponent implements OnChanges, OnDestroy {
   protected readonly discordShare = inject(DiscordShareService);
 
   @Input() viewModel: ConcertDetailsViewModel | null = null;
-  @Input() resolverError: ErrorResponseDto | null = null;
+  @Input() resolverError: ProblemDetailsDto | null = null;
   @Input() isAuthenticated: boolean = false;
   @Input() canUpdateConcerts: boolean = false;
   @Input() canEditSetlists: boolean = false;

@@ -1,5 +1,4 @@
 import { Component, inject, signal } from '@angular/core';
-import {AlbumDto, ErrorResponseDto} from '../../../../../modules/lpshows-api';
 import {AlbumsService} from '../../../../../services/music/albums.service';
 import {RouterLink} from '@angular/router';
 import {Button} from 'primeng/button';
@@ -12,6 +11,7 @@ import {InputText} from 'primeng/inputtext';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {TableModule} from 'primeng/table';
 import {ConfirmationService, MessageService} from 'primeng/api';
+import { AlbumDto, ProblemDetailsDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-manage-albums-page',
@@ -87,11 +87,11 @@ export class ManageAlbumsPageComponent {
             this.isDeletingAlbum$.set(false);
           },
           error: err => {
-            let errorResponse: ErrorResponseDto = err.error;
+            let errorResponse: ProblemDetailsDto = err.error;
             this.messageService.add({
               severity: "danger",
               summary: "Could not load delete album!",
-              text: errorResponse.message,
+              detail: errorResponse.detail,
             });
             this.isDeletingAlbum$.set(false);
           }
@@ -109,11 +109,11 @@ export class ManageAlbumsPageComponent {
       },
       error: err => {
         this.isLoading$.set(false);
-        let errorResponse: ErrorResponseDto = err.error;
+        let errorResponse: ProblemDetailsDto = err.error;
         this.messageService.add({
           severity: "danger",
           summary: "Could not load albums!",
-          text: errorResponse.message,
+          detail: errorResponse.detail,
         });
       }
     })

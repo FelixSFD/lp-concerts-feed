@@ -1,10 +1,10 @@
 import {Component, Input} from '@angular/core';
 
-import {ConcertDto, ConcertStatusValueDto} from '../../../modules/lpshows-api';
 import {defaultShowType} from '../../../app.config';
 import {Tag} from 'primeng/tag';
 import {Tooltip} from 'primeng/tooltip';
 import {ConcertBadgesData} from '../concert-details/concert-details.view-model';
+import { ConcertDetailsDto, ConcertStatusValueDto } from "../../../modules/lpshows-api/v3";
 
 @Component({
   selector: 'app-concert-badges',
@@ -17,7 +17,7 @@ import {ConcertBadgesData} from '../concert-details/concert-details.view-model';
 })
 export class ConcertBadgesComponent {
   @Input("concert")
-  concert$: ConcertBadgesData | ConcertDto | null = null;
+  concert$: ConcertBadgesData | ConcertDetailsDto | null = null;
 
   protected readonly ConcertStatusValueDto = ConcertStatusValueDto;
   protected readonly defaultShowType = defaultShowType;

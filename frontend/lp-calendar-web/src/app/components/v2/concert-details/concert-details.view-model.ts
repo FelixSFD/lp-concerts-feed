@@ -1,12 +1,10 @@
 import {DateTime} from 'luxon';
 import {
   AdjacentConcertsResponseDto,
-  ConcertDto,
+  ConcertDetailsDto,
   ConcertStatusValueDto,
-  ConcertWithSetlistsDto,
   GetConcertBookmarkCountsResponseDto
-} from '../../../modules/lpshows-api';
-import {ConcertDetailsDto} from '../../../modules/lpshows-api/v3';
+} from '../../../modules/lpshows-api/v3';
 import {Setlist} from '../../../data/setlists/setlist';
 import {ConcertTitleGenerator} from '../../../data/concert-title-generator';
 import {environment} from '../../../../environments/environment';
@@ -24,8 +22,8 @@ export interface ConcertBookmarksViewModel {
 }
 
 export interface ConcertBadgesData {
-  concertStatus?: ConcertStatusValueDto;
-  showType?: string;
+  status?: ConcertStatusValueDto;
+  concertType?: string;
   mainStageTime?: DateTime;
   lpuEarlyEntryConfirmed?: boolean;
   lpuEarlyEntryTime?: DateTime;
@@ -81,98 +79,6 @@ export class ConcertDetailsViewModel {
   venuePinTitle?: string;
   scheduleImageUrl?: string;
 
-  public static fromLegacyDto(
-    dto: ConcertDto | ConcertWithSetlistsDto,
-    adjacent?: AdjacentConcertsResponseDto | null,
-    bookmarks?: GetConcertBookmarkCountsResponseDto | null,
-    bookmarksLoading: boolean = false,
-    setlists?: Setlist[],
-    setlistsCacheUpdatedAt?: DateTime | null
-  ): ConcertDetailsViewModel {
-    const vm = new ConcertDetailsViewModel();
-    vm.id = dto.id ?? '';
-    vm.title = ConcertTitleGenerator.getVenueTitleFor(dto);
-    vm.tourName = dto.tourName ?? undefined;
-
-    const locationParts: string[] = [];
-    if (dto.city) {
-      locationParts.push(dto.city);
-    }
-    if (dto.state && dto.state.length > 0) {
-      locationParts.push(dto.state);
-    }
-    const cityState = locationParts.join(', ');
-    vm.locationLabel = `${cityState ? cityState + ', ' : ''}${dto.country ?? ''}`;
-
-    const timeZoneId = dto.timeZoneId ?? undefined;
-    const startDt = ConcertDetailsViewModel.parseDateTime(dto.postedStartTime, timeZoneId);
-    const mainStageDt = ConcertDetailsViewModel.parseDateTime(dto.mainStageTime, timeZoneId);
-    const doorsDt = ConcertDetailsViewModel.parseDateTime(dto.doorsTime, timeZoneId);
-    const earlyEntryDt = ConcertDetailsViewModel.parseDateTime(dto.lpuEarlyEntryTime, timeZoneId);
-
-    vm.postedStartTime = startDt;
-    vm.isPast = dto.isPast ?? false;
-    vm.countdownTargetTime = mainStageDt ?? startDt ?? undefined;
-
-    vm.previousConcertId = adjacent?.previous ?? undefined;
-    vm.nextConcertId = adjacent?.next ?? undefined;
-    vm.wikiUrl = ConcertDetailsViewModel.buildWikiUrl(startDt);
-
-    vm.timeline = ConcertDetailsViewModel.buildTimeline(
-      vm.isPast,
-      startDt,
-      mainStageDt,
-      doorsDt,
-      earlyEntryDt
-    );
-
-    vm.expectedSetDuration = (dto.expectedSetDuration && dto.expectedSetDuration > 0) ? dto.expectedSetDuration : undefined;
-
-    vm.badges = {
-      concertStatus: dto.concertStatus,
-      showType: dto.showType,
-      mainStageTime: mainStageDt,
-      lpuEarlyEntryConfirmed: dto.lpuEarlyEntryConfirmed,
-      lpuEarlyEntryTime: earlyEntryDt
-    };
-
-    vm.bookmarks = ConcertDetailsViewModel.buildBookmarks(bookmarks, bookmarksLoading);
-
-    if (setlists) {
-      vm.setlists = setlists;
-    } else if ('cachedSetlists' in dto && dto.cachedSetlists) {
-      vm.setlists = dto.cachedSetlists.map(s => Setlist.fromDto(s));
-    } else {
-      vm.setlists = [];
-    }
-
-    if (setlistsCacheUpdatedAt !== undefined) {
-      vm.setlistsCacheUpdatedAt = setlistsCacheUpdatedAt;
-    } else if ('cachedSetlistsAt' in dto && dto.cachedSetlistsAt) {
-      vm.setlistsCacheUpdatedAt = DateTime.fromISO(dto.cachedSetlistsAt, {setZone: false});
-    }
-
-    const hasCoords = dto.venueLatitude !== undefined && dto.venueLongitude !== undefined &&
-                      dto.venueLatitude !== 0 && dto.venueLongitude !== 0;
-    if (hasCoords) {
-      vm.venueCoordinates = {
-        latitude: dto.venueLatitude!,
-        longitude: dto.venueLongitude!
-      };
-      if (dto.venue) {
-        vm.venuePinTitle = dto.city ? `${dto.venue}, ${dto.city}` : dto.venue;
-      } else {
-        vm.venuePinTitle = dto.city ?? undefined;
-      }
-    }
-
-    if (dto.scheduleImageFile) {
-      vm.scheduleImageUrl = `${environment.imageBaseUrl}/${dto.scheduleImageFile}`;
-    }
-
-    return vm;
-  }
-
   public static fromV3Dto(
     dto: ConcertDetailsDto,
     adjacent?: AdjacentConcertsResponseDto | null,
@@ -223,8 +129,8 @@ export class ConcertDetailsViewModel {
     vm.expectedSetDuration = (durationNum && durationNum > 0) ? durationNum : undefined;
 
     vm.badges = {
-      concertStatus: dto.status,
-      showType: dto.concertType?.name,
+      status: dto.status,
+      concertType: dto.concertType?.name,
       mainStageTime: mainStageDt,
       lpuEarlyEntryConfirmed: dto.lpuEarlyEntryConfirmed,
       lpuEarlyEntryTime: earlyEntryDt

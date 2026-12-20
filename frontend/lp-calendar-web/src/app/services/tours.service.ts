@@ -3,15 +3,14 @@ import { firstValueFrom, map, Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { addAuthentication } from '../auth/auth.config';
 import {
-  AddTourLegRequestDto, ConcertDetailsDto,
+  AddTourLegRequestDto, AdjacentConcertsResponseDto, ConcertDetailsDto,
   ConcertsApi,
-  CreateTourRequestDto, RawConcertDto,
+  CreateTourRequestDto,
   TourDto,
   TourLegDto,
   ToursApi
 } from '../modules/lpshows-api/v3';
 import { ConcertFilter } from '../data/concert-filter';
-import { AdjacentConcertsResponseDto, ConcertDto } from '../modules/lpshows-api';
 import { getRequestIdParameter } from '../helper/cache-parameter-helper';
 
 /**

@@ -1,6 +1,5 @@
 import {Component, EventEmitter, inject, Input, OnInit, Output, signal} from '@angular/core';
 import {FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
-import {AlbumDto, ErrorResponseDto, SongDto} from '../../../../../modules/lpshows-api';
 import {AlbumsService} from '../../../../../services/music/albums.service';
 import {AppleMusicService} from '../../../../../services/music/apple-music.service';
 import {AppleMusicSong} from '../../../../../data/music/apple/apple-music-song';
@@ -14,6 +13,7 @@ import {InputText} from 'primeng/inputtext';
 import {Select} from 'primeng/select';
 import {MessageService} from 'primeng/api';
 import {NgTemplateOutlet} from '@angular/common';
+import { AlbumDto, ProblemDetailsDto, SongDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-song-form',
@@ -71,11 +71,11 @@ export class SongFormComponent implements OnInit {
           this.availableAlbums$ = data;
         },
         error: err => {
-          let errorResponse: ErrorResponseDto = err.error;
+          let errorResponse: ProblemDetailsDto = err.error;
           this.messageService.add({
             severity: "danger",
             summary: "Could not load albums",
-            text: errorResponse.message,
+            text: errorResponse.detail,
           });
         }
       });

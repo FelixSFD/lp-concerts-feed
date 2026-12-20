@@ -1,4 +1,4 @@
-import {ConcertStatusValueDto} from '../modules/lpshows-api';
+import {ConcertStatusValueDto} from '../modules/lpshows-api/v3';
 
 export class ConcertStatus {
   value!: ConcertStatusValueDto;

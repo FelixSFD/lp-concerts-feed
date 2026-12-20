@@ -1,7 +1,7 @@
 @if (resolverError != null) {
   <div class="page-state">
     <i class="pi pi-exclamation-circle"></i>
-    <h2>{{ resolverError.message }}</h2>
+    <h2>{{ resolverError.detail }}</h2>
     <p>This show may have been removed, or the link isn't quite right.</p>
     <p-button label="Back to concerts" icon="pi pi-arrow-left" [routerLink]="['/concerts']" variant="outlined" />
   </div>

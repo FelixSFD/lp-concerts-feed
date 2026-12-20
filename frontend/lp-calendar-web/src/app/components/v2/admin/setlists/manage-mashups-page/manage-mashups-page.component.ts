@@ -1,6 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import {SongsService} from '../../../../../services/songs.service';
-import {ErrorResponseDto, SongMashupDto} from '../../../../../modules/lpshows-api';
 import {RouterLink} from '@angular/router';
 import {Button} from 'primeng/button';
 import {ButtonGroup} from 'primeng/buttongroup';
@@ -12,6 +11,7 @@ import {InputText} from 'primeng/inputtext';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {TableModule} from 'primeng/table';
 import {ConfirmationService, MessageService} from 'primeng/api';
+import { ProblemDetailsDto, SongMashupDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-manage-mashups-page',
@@ -86,11 +86,11 @@ export class ManageMashupsPageComponent implements OnInit {
             this.isDeletingMashup$.set(false);
           },
           error: err => {
-            let errorResponse: ErrorResponseDto = err.error;
+            let errorResponse: ProblemDetailsDto = err.error;
             this.messageService.add({
               severity: "danger",
               summary: "Could not delete mashup!",
-              text: errorResponse.message,
+              detail: errorResponse.detail,
             });
             this.isDeletingMashup$.set(false);
           }
@@ -108,11 +108,11 @@ export class ManageMashupsPageComponent implements OnInit {
       },
       error: err => {
         this.isLoading$.set(false);
-        let errorResponse: ErrorResponseDto = err.error;
+        let errorResponse: ProblemDetailsDto = err.error;
         this.messageService.add({
           severity: "danger",
           summary: "Could not load mashups!",
-          text: errorResponse.message,
+          detail: errorResponse.detail,
         });
       }
     })

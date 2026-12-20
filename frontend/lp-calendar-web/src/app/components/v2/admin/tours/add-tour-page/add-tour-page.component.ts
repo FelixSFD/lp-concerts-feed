@@ -2,8 +2,7 @@ import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ToursService } from '../../../../../services/tours.service';
-import { CreateTourRequestDto } from '../../../../../modules/lpshows-api/v3';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
+import { CreateTourRequestDto, ProblemDetailsDto } from '../../../../../modules/lpshows-api/v3';
 import { TourFormComponent, TourFormContent } from '../tour-form/tour-form.component';
 import { Button } from 'primeng/button';
 import { Card } from 'primeng/card';
@@ -40,14 +39,14 @@ export class AddTourPageComponent {
           severity: 'success',
           summary: 'Successfully created tour',
         });
-        this.router.navigate(['/', 'admin', 'tours', createdTour.id ?? formContent.id]);
+        this.router.navigate(['/', 'admin', 'tours', createdTour.id ?? formContent.id]).then();
       },
       error: (err) => {
-        const errorResponse: ErrorResponseDto = err.error;
+        const errorResponse: ProblemDetailsDto = err.error;
         this.messageService.add({
           severity: 'error',
           summary: 'Failed to create tour',
-          detail: errorResponse?.message ?? err?.message,
+          detail: errorResponse?.detail ?? err?.message,
         });
         this.isSaving$ = false;
       },

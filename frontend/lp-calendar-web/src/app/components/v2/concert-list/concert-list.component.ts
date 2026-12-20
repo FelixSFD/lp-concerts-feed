@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject, OnInit, signal } from '@angular/core';
-import { ConcertStatusValueDto } from '../../../modules/lpshows-api';
+import { ConcertStatusValueDto } from '../../../modules/lpshows-api/v3';
 import { AuthService } from '../../../auth/auth.service';
 import { ConcertFilter } from '../../../data/concert-filter';
 import { DateTime } from "luxon";
@@ -272,8 +272,8 @@ export class ConcertListComponent implements OnInit {
 
   public getBadgesData(concert: ConcertDetailsDto): ConcertBadgesData {
     return {
-      concertStatus: concert.status,
-      showType: concert.concertType?.name,
+      status: concert.status,
+      concertType: concert.concertType?.name,
       mainStageTime: concert.mainStageTime ? DateTime.fromISO(concert.mainStageTime, { setZone: false }) : undefined,
       lpuEarlyEntryConfirmed: concert.lpuEarlyEntryConfirmed,
       lpuEarlyEntryTime: concert.lpuEarlyEntryTime ? DateTime.fromISO(concert.lpuEarlyEntryTime, { setZone: false }) : undefined,

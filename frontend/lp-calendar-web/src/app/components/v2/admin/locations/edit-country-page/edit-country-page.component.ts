@@ -1,12 +1,10 @@
 import { Component, inject, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
 import { LocationsService } from '../../../../../services/locations.service';
 import { CountryFormComponent, CountryFormContent } from '../country-form/country-form.component';
 import {
-  CountryDto,
-  CreateStateRequestDto, StateDto,
+  CreateStateRequestDto, ProblemDetailsDto, StateDto,
   StateWithCountryDto,
   UpdateCountryRequestDto, UpdateStateRequestDto
 } from '../../../../../modules/lpshows-api/v3';
@@ -95,8 +93,8 @@ export class EditCountryPageComponent {
         this.isSaving$ = false;
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({severity: "error", summary: "Failed to save country", detail: errorResponse.message});
+        let errorResponse: ProblemDetailsDto = err.error;
+        this.messageService.add({severity: "error", summary: "Failed to save country", detail: errorResponse.detail});
         this.isSaving$ = false;
       }
     });
@@ -111,8 +109,8 @@ export class EditCountryPageComponent {
       },
       error: err => {
         this.isLoadingStates$ = false;
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({severity: "error", summary: "Failed to load states in country", detail: errorResponse.message});
+        let errorResponse: ProblemDetailsDto = err.error;
+        this.messageService.add({severity: "error", summary: "Failed to load states in country", detail: errorResponse.detail});
       }
     });
   }
@@ -149,8 +147,8 @@ export class EditCountryPageComponent {
         },
         error: err => {
           this.isAddingState$ = false;
-          let errorResponse: ErrorResponseDto = err.error;
-          this.messageService.add({severity: "error", summary: "Failed to create state", detail: errorResponse.message});
+          let errorResponse: ProblemDetailsDto = err.error;
+          this.messageService.add({severity: "error", summary: "Failed to create state", detail: errorResponse.detail});
         }
       })
   }
@@ -188,8 +186,8 @@ export class EditCountryPageComponent {
         },
         error: err => {
           this.isEditingState$ = false;
-          let errorResponse: ErrorResponseDto = err.error;
-          this.messageService.add({severity: "error", summary: "Failed to save state", detail: errorResponse.message});
+          let errorResponse: ProblemDetailsDto = err.error;
+          this.messageService.add({severity: "error", summary: "Failed to save state", detail: errorResponse.detail});
         }
       })
   }
@@ -229,11 +227,11 @@ export class EditCountryPageComponent {
             this.isDeletingState$ = false;
           },
           error: err => {
-            let errorResponse: ErrorResponseDto = err.error;
+            let errorResponse: ProblemDetailsDto = err.error;
             this.messageService.add({
               severity: "error",
-              summary: "Could not load delete state!",
-              text: errorResponse.message,
+              summary: "Could not delete state!",
+              detail: errorResponse.detail,
             });
             this.isDeletingState$ = false;
           }

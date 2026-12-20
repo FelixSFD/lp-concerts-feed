@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { LocationsService } from '../../../../../services/locations.service';
-import { CountryDto, ProblemDetailsDto, VenueDto, VenueWithCityDto } from '../../../../../modules/lpshows-api/v3';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
+import { ProblemDetailsDto, VenueDto } from '../../../../../modules/lpshows-api/v3';
 import { Button } from 'primeng/button';
 import { ButtonGroup } from 'primeng/buttongroup';
 import { Card } from 'primeng/card';
@@ -91,11 +90,11 @@ export class ManageVenuesPageComponent {
             this.isDeletingVenue$.set(false);
           },
           error: err => {
-            let errorResponse: ErrorResponseDto = err.error;
+            let errorResponse: ProblemDetailsDto = err.error;
             this.messageService.add({
               severity: "danger",
               summary: "Could not delete venue!",
-              text: errorResponse.message,
+              text: errorResponse.detail,
             });
             this.isDeletingVenue$.set(false);
           }

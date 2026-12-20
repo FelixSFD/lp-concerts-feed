@@ -2,7 +2,7 @@ import {ActivatedRouteSnapshot, CanActivateFn, RouterStateSnapshot, Routes} from
 import {inject} from '@angular/core';
 import {AuthService} from './auth/auth.service';
 import {map} from 'rxjs';
-import { concertResolver, legacyConcertResolver } from './resolvers/legacy-concert-resolver';
+import { concertResolver } from './resolvers/legacy-concert-resolver';
 import { publicUserResolver } from './resolvers/user-resolver';
 import {albumResolver} from './resolvers/album-resolver';
 import {songResolver} from './resolvers/song-resolver';
@@ -138,16 +138,6 @@ export const routes: Routes = [
         title: baseTitle + 'List',
       },
       {
-        path: 'add',
-        loadComponent: () =>
-          import("./components/v2/admin/add-concert-page/add-legacy-concert-page.component").then(m => m.AddLegacyConcertPageComponent),
-        title: baseTitle + 'Add concert',
-        canActivate: [addConcertsGuard],
-        data: {
-          breadcrumb: 'Add concert',
-        },
-      },
-      {
         path: 'import',
         loadComponent: () =>
           import("./components/v2/admin/setlists/linkinpedia-concert-importer-page/linkinpedia-concert-importer-page.component").then(m => m.LinkinpediaConcertImporterPageComponent),
@@ -184,16 +174,6 @@ export const routes: Routes = [
             canActivate: [authGuard, addConcertsGuard, manageSetlistsGuard],
             data: {
               breadcrumb: 'Import from Linkinpedia',
-            },
-          },
-          {
-            path: 'edit',
-            loadComponent: () =>
-              import("./components/v2/admin/edit-concert-page/edit-legacy-concert-page.component").then(m => m.EditLegacyConcertPageComponent),
-            title: baseTitle + 'Edit concert',
-            canActivate: [updateConcertsGuard],
-            data: {
-              breadcrumb: 'Edit',
             },
           },
         ],

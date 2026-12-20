@@ -2,10 +2,10 @@ import {Component, inject} from '@angular/core';
 import {SongsService} from '../../../../../services/songs.service';
 import {Router, RouterLink} from '@angular/router';
 import {SongFormComponent, SongFormContent} from '../song-form/song-form.component';
-import {CreateSongRequestDto, ErrorResponseDto} from '../../../../../modules/lpshows-api';
 import {Button} from 'primeng/button';
 import {Card} from 'primeng/card';
 import {MessageService} from 'primeng/api';
+import { CreateSongRequestDto, ProblemDetailsDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-add-song-page',
@@ -45,8 +45,8 @@ export class AddSongPageComponent {
         });
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({severity: "error", summary: "Could not create the song", text: errorResponse.message});
+        let errorResponse: ProblemDetailsDto = err.error;
+        this.messageService.add({severity: "error", summary: "Could not create the song", detail: errorResponse.detail});
         this.isAdding$ = false;
       }
     });

@@ -2,8 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { RouterLink } from '@angular/router';
 import { ToursService } from '../../../../../services/tours.service';
-import { TourDto } from '../../../../../modules/lpshows-api/v3';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
+import { ProblemDetailsDto, TourDto } from '../../../../../modules/lpshows-api/v3';
 import { Button } from 'primeng/button';
 import { ButtonGroup } from 'primeng/buttongroup';
 import { Card } from 'primeng/card';
@@ -92,11 +91,11 @@ export class ManageToursPageComponent {
             this.loadTours();
           },
           error: (err) => {
-            let errorResponse: ErrorResponseDto = err.error;
+            let errorResponse: ProblemDetailsDto = err.error;
             this.messageService.add({
               severity: 'error',
               summary: 'Failed to delete tour',
-              detail: errorResponse?.message ?? err?.message,
+              detail: errorResponse?.detail ?? err?.message,
             });
             this.isDeletingTour$.set(false);
           },

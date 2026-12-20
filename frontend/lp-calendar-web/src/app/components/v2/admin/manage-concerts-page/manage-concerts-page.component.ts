@@ -9,19 +9,15 @@ import {Card} from 'primeng/card';
 import {IconField} from 'primeng/iconfield';
 import {InputIcon} from 'primeng/inputicon';
 import {InputText} from 'primeng/inputtext';
-import { Table, TableFilterEvent, TableLazyLoadEvent, TableModule } from 'primeng/table';
-import { ConcertDto, ConcertStatusValueDto, ErrorResponseDto } from '../../../../modules/lpshows-api';
-import {ConcertTitleGenerator} from '../../../../data/concert-title-generator';
-import {LegacyConcertsService} from '../../../../services/legacy-concerts.service';
+import { Table, TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { DateTime } from 'luxon';
 import { ConcertFilter } from '../../../../data/concert-filter';
 import {
-  ConcertDetailsDto,
+  ConcertDetailsDto, ConcertStatusValueDto,
   LinkinpediaImportConcertStatusDto,
   LinkinpediaImportStatusDto, ProblemDetailsDto
 } from '../../../../modules/lpshows-api/v3';
 import { ToursService } from '../../../../services/tours.service';
-import { Divider } from 'primeng/divider';
 import { ConcertStatus } from '../../../../data/concert-status';
 import { ConfirmDialog } from 'primeng/confirmdialog';
 import { AuthService } from '../../../../auth/auth.service';
@@ -53,7 +49,6 @@ type ImportStatusOption = {
     InputText,
     RouterLink,
     TableModule,
-    Divider,
     ConfirmDialog,
     Panel,
     MeterGroup,
@@ -66,14 +61,12 @@ type ImportStatusOption = {
   styleUrl: './manage-concerts-page.component.css',
 })
 export class ManageConcertsPageComponent implements OnInit {
-  private readonly legacyConcertsService = inject(LegacyConcertsService);
   private readonly concertsService = inject(ConcertsService);
   private readonly toursService = inject(ToursService);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   protected readonly authService = inject(AuthService);
 
-  concertsOld$ = signal<ConcertDto[]>([]);
   concerts$ = signal<ConcertDetailsDto[]>([]);
   totalConcertCount$ = signal(0);
   isDeletingConcert$ = signal(false);
@@ -138,10 +131,6 @@ export class ManageConcertsPageComponent implements OnInit {
 
   ngOnInit() {
     this.reloadConcertImportStats().then();
-  }
-
-  getTitle(concert: ConcertDto): string {
-    return ConcertTitleGenerator.getTitleFor(concert);
   }
 
   protected async onRefreshImportStatusClicked() {
@@ -273,7 +262,10 @@ export class ManageConcertsPageComponent implements OnInit {
     });
   }
 
-  protected readonly ConcertStatusValueDto = ConcertStatusValueDto;
+  protected getImportStatusOption(status: LinkinpediaImportConcertStatusDto.ImportStatusEnum): ImportStatusOption {
+    return this.statusOptions().find(option => option.value === status) ?? this.importedNoSetlistOption;
+  }
+
   protected readonly ConcertStatus = ConcertStatus;
   protected readonly LinkinpediaImportConcertStatusDto = LinkinpediaImportConcertStatusDto;
   private readonly importedNoSetlistOption: ImportStatusOption = {
@@ -295,7 +287,5 @@ export class ManageConcertsPageComponent implements OnInit {
     },
   ]);
 
-  protected getImportStatusOption(status: LinkinpediaImportConcertStatusDto.ImportStatusEnum): ImportStatusOption {
-    return this.statusOptions().find(option => option.value === status) ?? this.importedNoSetlistOption;
-  }
+  protected readonly ConcertStatusValueDto = ConcertStatusValueDto;
 }
