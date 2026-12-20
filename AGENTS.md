@@ -22,7 +22,7 @@
 
 - avoid writing unit tests for the frontend for now. Instead, the frontend can be tested using the Safari MCP server
 - The backend should be well tested
-  - Repository classes should use DbIntegratedTests
+  - Repository classes should use `DbIntegrationTestsBase` for integration tests. The database is automatically created in a container and destroyed for each test, so that the tests can run in parallel without interfering with each other
   - Service classes should be tested with unit tests. The repositories must be mocked for that
 
 # Logging instructions

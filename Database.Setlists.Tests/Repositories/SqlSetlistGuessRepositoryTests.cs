@@ -6,30 +6,23 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using MySql.Data.MySqlClient;
-using Testcontainers.MySql;
 
 namespace Database.Setlists.Tests.Repositories;
 
-public class SqlSetlistGuessRepositoryTests : IAsyncLifetime
+public class SqlSetlistGuessRepositoryTests : SetlistsDbIntegrationTestsBase
 {
-    private readonly MySqlContainer _container = new MySqlBuilder("mysql:8.0").Build();
-    private string _connectionString = null!;
+    private string _connectionString => DbContext.Database.GetConnectionString()
+        ?? throw new InvalidOperationException("The test database connection string is not configured.");
     private ToursDbContext _tours = null!;
-    private SetlistsDbContext _setlists = null!;
+    private SetlistsDbContext _setlists => DbContext;
     private uint _songId;
     private uint _variantId;
     private uint _mashupId;
 
-    public async Task InitializeAsync()
+    /// <inheritdoc />
+    protected override async Task InitializeDatabaseAsync()
     {
-        await _container.StartAsync();
-        _connectionString = new MySqlConnectionStringBuilder(_container.GetConnectionString())
-        {
-            SslMode = MySqlSslMode.Disabled,
-            AllowPublicKeyRetrieval = true
-        }.ConnectionString;
         _tours = CreateTours();
-        _setlists = CreateSetlists();
         await _tours.Database.MigrateAsync();
         await _setlists.Database.MigrateAsync();
         await _tours.SeedConcertTypes();
@@ -53,11 +46,17 @@ public class SqlSetlistGuessRepositoryTests : IAsyncLifetime
         _setlists.ChangeTracker.Clear();
     }
 
-    public async Task DisposeAsync()
+    /// <inheritdoc />
+    public override async Task DisposeAsync()
     {
-        await _setlists.DisposeAsync();
-        await _tours.DisposeAsync();
-        await _container.DisposeAsync();
+        try
+        {
+            if (_tours is not null) await _tours.DisposeAsync();
+        }
+        finally
+        {
+            await base.DisposeAsync();
+        }
     }
 
     [Fact]
@@ -280,7 +279,7 @@ public class SqlSetlistGuessRepositoryTests : IAsyncLifetime
         var concurrent = await Task.WhenAll(
             new SqlSetlistGuessRepository(firstContext).ReplaceAsync("concert", "concurrent", Entries("concurrent"), default),
             new SqlSetlistGuessRepository(secondContext).ReplaceAsync("concert", "concurrent", Entries("concurrent"), default));
-        Assert.Single(concurrent.Where(result => result.Created));
+        Assert.Single(concurrent, result => result.Created);
         Assert.Equal(3, (await repository.GetAsync("concert", "concurrent", default))!.Entries.Count);
 
         var migrator = _setlists.GetService<IMigrator>();
