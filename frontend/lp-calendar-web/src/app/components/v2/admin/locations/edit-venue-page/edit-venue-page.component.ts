@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { LocationsService } from '../../../../../services/locations.service';
 import {
-  CountryDto,
+  CountryDto, ProblemDetailsDto,
   UpdateVenueRequestDto
 } from '../../../../../modules/lpshows-api/v3';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
 import { VenueFormComponent, VenueFormContent } from '../venue-form/venue-form.component';
 import { Button } from 'primeng/button';
 import { Card } from 'primeng/card';
@@ -28,6 +28,7 @@ import { TableModule } from 'primeng/table';
 export class EditVenuePageComponent {
   private activeRoute = inject(ActivatedRoute);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private locationsService = inject(LocationsService);
 
   private venueFormComponent = viewChild(VenueFormComponent);
@@ -44,12 +45,8 @@ export class EditVenuePageComponent {
         this.availableCountries$.set(countries);
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({
-          severity: "error",
-          summary: "Could not load countries!",
-          text: errorResponse.message,
-        });
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, "Could not load countries!");
       }
     });
 
@@ -87,8 +84,8 @@ export class EditVenuePageComponent {
         this.isSaving$ = false;
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({severity: "error", summary: "Failed to save venue", detail: errorResponse.message});
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, "Failed to save venue");
         this.isSaving$ = false;
       }
     });

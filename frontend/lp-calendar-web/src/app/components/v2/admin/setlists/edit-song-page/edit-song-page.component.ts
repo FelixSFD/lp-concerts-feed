@@ -1,11 +1,12 @@
 import {Component, inject, OnInit, viewChild} from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {SongsService} from '../../../../../services/songs.service';
-import {ErrorResponseDto, UpdateSongRequestDto} from '../../../../../modules/lpshows-api';
 import {SongFormComponent, SongFormContent} from '../song-form/song-form.component';
 import {MessageService} from 'primeng/api';
 import {Button} from 'primeng/button';
 import {Card} from 'primeng/card';
+import { ProblemDetailsDto, UpdateSongRequestDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-edit-song-page',
@@ -21,6 +22,7 @@ import {Card} from 'primeng/card';
 export class EditSongPageComponent implements OnInit {
   private activeRoute = inject(ActivatedRoute);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private songsService = inject(SongsService);
 
   private songFormComponent = viewChild(SongFormComponent);
@@ -63,8 +65,8 @@ export class EditSongPageComponent implements OnInit {
         this.isSaving$ = false;
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({severity: "error", summary: "Failed to save song", detail: errorResponse.message});
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, "Failed to save song");
         this.isSaving$ = false;
       }
     });

@@ -1,11 +1,7 @@
 import { Component, inject, OnInit, signal, viewChild, viewChildren } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import {FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
-import {
-  ErrorResponseDto,
-  SetlistDto,
-  UpdateSetlistHeaderRequestDto
-} from '../../../../../modules/lpshows-api';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {SetlistEntry} from '../../../../../data/setlists/setlist-entry';
 import {
@@ -27,7 +23,12 @@ import {InputGroupAddon} from 'primeng/inputgroupaddon';
 import {Inplace} from 'primeng/inplace';
 import {AutoFocus} from 'primeng/autofocus';
 import { SetlistsService } from '../../../../../services/setlists.service';
-import { ProblemDetailsDto, SetlistActDto } from '../../../../../modules/lpshows-api/v3';
+import {
+  ProblemDetailsDto,
+  SetlistActDto,
+  SetlistDto,
+  UpdateSetlistHeaderRequestDto
+} from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-edit-setlist-page',
@@ -60,6 +61,7 @@ export class EditSetlistPageComponent implements OnInit {
   private setlistService = inject(SetlistsService);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
 
   private addEntryFormComponent = viewChild(AddSetlistEntryFormComponent);
   private entryForms = viewChildren(AddSetlistEntryFormComponent);
@@ -142,15 +144,11 @@ export class EditSetlistPageComponent implements OnInit {
           (actsVersion !== this.actsRequestVersion && (!includeFormAndEntries || entriesVersion !== this.entriesRequestVersion))) {
         return;
       }
-      const errorResponse = err instanceof HttpErrorResponse ? err.error as ProblemDetailsDto : undefined;
+      const errorResponse = err instanceof HttpErrorResponse ? err as unknown as ProblemDetailsDto : undefined;
       if (actsVersion === this.actsRequestVersion) {
         this.actsLoadFailed.set(true);
       }
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Could not refresh setlist',
-        detail: errorResponse?.detail,
-      });
+      this.problemDetailsToastService.showError(errorResponse, 'Could not refresh setlist');
     } finally {
       if (this.currentSetlistId() === setlistId && actsVersion === this.actsRequestVersion) {
         this.isLoadingActs.set(false);
@@ -214,12 +212,8 @@ export class EditSetlistPageComponent implements OnInit {
       if (this.currentSetlistId() !== setlistId) {
         return;
       }
-      const errorResponse = err instanceof HttpErrorResponse ? err.error as ProblemDetailsDto : undefined;
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Could not update act',
-        detail: errorResponse?.detail,
-      });
+      const errorResponse = err instanceof HttpErrorResponse ? err as unknown as ProblemDetailsDto : undefined;
+      this.problemDetailsToastService.showError(errorResponse, 'Could not update act');
     } finally {
       this.isSavingAct.set(false);
     }
@@ -272,11 +266,7 @@ export class EditSetlistPageComponent implements OnInit {
       });
     } catch (err) {
       let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Could not update setlist',
-        detail: errorResponse.detail,
-      });
+      this.problemDetailsToastService.showError(errorResponse, 'Could not update setlist');
     } finally {
       this.isSaving.set(false);
     }
@@ -335,11 +325,7 @@ export class EditSetlistPageComponent implements OnInit {
         this.dismissAddEntryModal();
       } catch (err) {
         let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Could not add entry to setlist',
-          detail: errorResponse.detail,
-        });
+        this.problemDetailsToastService.showError(errorResponse, 'Could not add entry to setlist');
         this.dismissAddEntryModal();
       } finally {
         this.isAddingEntry.set(false);
@@ -374,11 +360,7 @@ export class EditSetlistPageComponent implements OnInit {
       this.isPendingReorder.set(false);
     } catch (err) {
       let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Could not reorder setlist',
-        detail: errorResponse.detail,
-      });
+      this.problemDetailsToastService.showError(errorResponse, 'Could not reorder setlist');
       this.isSaving.set(false);
     } finally {
       this.isPendingReorder.set(false);
@@ -426,15 +408,11 @@ export class EditSetlistPageComponent implements OnInit {
       this.entryDeleting.set(false);
       await this.reloadCurrentSetlist();
     } catch (err) {
-      let errorResponse: ErrorResponseDto = err as ErrorResponseDto;
+      let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
       console.warn("Failed to delete setlist entry:", err);
       this.entryDeleting.set(false);
 
-      this.messageService.add({
-        severity: 'danger',
-        summary: 'Could not delete setlist entry',
-        detail: errorResponse.message,
-      });
+      this.problemDetailsToastService.showError(errorResponse, 'Could not delete setlist entry');
     }
   }
 
@@ -478,12 +456,8 @@ export class EditSetlistPageComponent implements OnInit {
 
         await this.reloadCurrentSetlist();
       } catch (err) {
-        let errorResponse: ErrorResponseDto = err as ErrorResponseDto;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Could not update setlist entry',
-          detail: errorResponse.message,
-        });
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, 'Could not update setlist entry');
       } finally {
         this.entryToEdit.set(null);
         this.isEditingEntry.set(false);

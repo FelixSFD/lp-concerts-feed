@@ -1,4 +1,4 @@
-import {SetlistActDto} from '../../modules/lpshows-api';
+import {SetlistActDto} from '../../modules/lpshows-api/v3';
 import {SetlistEntry} from './setlist-entry';
 
 export class SetlistAct {

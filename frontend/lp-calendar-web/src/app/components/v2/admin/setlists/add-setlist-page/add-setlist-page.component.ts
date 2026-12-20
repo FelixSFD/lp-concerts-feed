@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators} from "@angular/forms";
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {DateTime} from 'luxon';
@@ -38,6 +39,7 @@ export class AddSetlistPageComponent implements OnInit {
   private concertsService = inject(ConcertsService);
   private setlistService = inject(SetlistsService);
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
 
   setlistForm = this.formBuilder.group({
     concertId: new FormControl('', [Validators.required]),
@@ -113,11 +115,7 @@ export class AddSetlistPageComponent implements OnInit {
       this.setlistForm.reset();
     } catch (err) {
       let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Could not create setlist',
-        detail: errorResponse.detail,
-      });
+      this.problemDetailsToastService.showError(errorResponse, 'Could not create setlist');
     } finally {
       this.isSaving.set(false);
     }
@@ -126,7 +124,7 @@ export class AddSetlistPageComponent implements OnInit {
   private navigateToSetlist(id: string | undefined) {
     this.router.navigate(['/admin/setlists/' + id]).catch(err => {
       return this.messageService.add({
-        severity: 'danger',
+        severity: 'error',
         summary: 'Could not navigate to created setlist',
         text: err,
       });

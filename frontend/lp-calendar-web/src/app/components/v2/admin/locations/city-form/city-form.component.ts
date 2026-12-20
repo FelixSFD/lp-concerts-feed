@@ -92,7 +92,7 @@ export class CityFormComponent {
 
     if (countryCode == undefined) {
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "Country is required",
       });
       return null;
@@ -100,7 +100,7 @@ export class CityFormComponent {
 
     if (name == undefined) {
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "Name is required",
       });
       return null;
@@ -108,7 +108,7 @@ export class CityFormComponent {
 
     if (nativeName == undefined) {
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "Native Name is required",
       });
       return null;

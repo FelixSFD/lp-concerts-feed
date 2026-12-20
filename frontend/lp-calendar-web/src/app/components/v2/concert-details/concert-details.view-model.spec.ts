@@ -61,7 +61,7 @@ describe('ConcertDetailsViewModel', () => {
       expect(vm.expectedSetDuration).toBe(120);
 
       // Badges
-      expect(vm.badges?.concertStatus).toBe(ConcertStatusValueDto.Planned);
+      expect(vm.badges?.status).toBe(ConcertStatusValueDto.Planned);
       expect(vm.badges?.showType).toBe('Arena Show');
       expect(vm.badges?.mainStageTime instanceof DateTime).toBeTrue();
       expect(vm.badges?.lpuEarlyEntryConfirmed).toBeTrue();
@@ -153,7 +153,7 @@ describe('ConcertDetailsViewModel', () => {
       expect(vm.expectedSetDuration).toBe(90);
       expect(vm.venueCoordinates).toEqual({ latitude: 50.334, longitude: 6.942 });
       expect(vm.venuePinTitle).toBe('Nürburgring, Nürburg');
-      expect(vm.badges?.showType).toBe('Festival');
+      expect(vm.badges?.concertType).toBe('Festival');
     });
   });
 });

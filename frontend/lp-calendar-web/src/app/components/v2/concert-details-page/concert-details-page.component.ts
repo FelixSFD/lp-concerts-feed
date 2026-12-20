@@ -1,16 +1,13 @@
 import { Component, effect, inject, OnInit, signal } from '@angular/core';
 import { ConcertDetailsComponent } from '../concert-details/concert-details.component';
 import { ConcertDetailsViewModel } from '../concert-details/concert-details.view-model';
-import {
-  AdjacentConcertsResponseDto,
-  ErrorResponseDto
-} from '../../../modules/lpshows-api';
 import { MenuItem, MessageService } from 'primeng/api';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
+  AdjacentConcertsResponseDto,
   ConcertBookmarkUpdateRequestDto,
   ConcertDetailsDto,
-  GetConcertBookmarkCountsResponseDto, SetlistDto
+  GetConcertBookmarkCountsResponseDto, ProblemDetailsDto, SetlistDto
 } from '../../../modules/lpshows-api/v3';
 import { AuthService } from '../../../auth/auth.service';
 import { Meta } from '@angular/platform-browser';
@@ -36,7 +33,7 @@ export class ConcertDetailsPageComponent implements OnInit {
   private readonly concertsService = inject(ConcertsService);
 
   detailsViewModel = signal<ConcertDetailsViewModel | null>(null);
-  resolverError = signal<ErrorResponseDto | null>(null);
+  resolverError = signal<ProblemDetailsDto | null>(null);
 
   isAuthenticated = signal<boolean>(false);
   canUpdateConcerts = signal<boolean>(false);
@@ -88,7 +85,7 @@ export class ConcertDetailsPageComponent implements OnInit {
 
       let concert = data['concert'] as ConcertDetailsDto | null;
       if (concert == null || !concert.id) {
-        this.resolverError.set(data['concert'] as ErrorResponseDto);
+        this.resolverError.set(data['concert'] as ProblemDetailsDto);
         this.detailsViewModel.set(null);
         return;
       }
@@ -208,7 +205,7 @@ export class ConcertDetailsPageComponent implements OnInit {
   onAddSetlistBtnClicked() {
     this.router.navigate(['/admin', 'setlists', 'add', this.concert()?.id]).then().catch((err) => {
       this.messageService.add({
-        severity: "danger",
+        severity: 'error',
         summary: "Could not navigate to setlist",
         text: err.message,
       });

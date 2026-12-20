@@ -1,11 +1,11 @@
 import { Component, inject } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {Button} from "primeng/button";
 import {Card} from "primeng/card";
 import { MessageService } from 'primeng/api';
 import { Router, RouterLink } from '@angular/router';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
 import { CountryFormComponent, CountryFormContent } from '../country-form/country-form.component';
-import { CreateCountryRequestDto } from '../../../../../modules/lpshows-api/v3';
+import { CreateCountryRequestDto, ProblemDetailsDto } from '../../../../../modules/lpshows-api/v3';
 import { LocationsService } from '../../../../../services/locations.service';
 
 @Component({
@@ -21,6 +21,7 @@ import { LocationsService } from '../../../../../services/locations.service';
 })
 export class AddCountryPageComponent {
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private locationsService = inject(LocationsService);
   private router = inject(Router);
 
@@ -44,8 +45,8 @@ export class AddCountryPageComponent {
         });
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({severity: "error", summary: "Could not create the country", text: errorResponse.message});
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, "Could not create the country");
         this.isAdding$ = false;
       }
     });

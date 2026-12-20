@@ -11,7 +11,7 @@ export const apiErrorInterceptor: HttpInterceptorFn = (request, next) => {
   return next(request).pipe(
     catchError((error: HttpErrorResponse) => {
       if (error instanceof HttpErrorResponse) {
-        const problem = error.error as ProblemDetailsDto;
+        const problem = error as unknown as ProblemDetailsDto;
 
         console.warn('API error:', {
           status: error.status,

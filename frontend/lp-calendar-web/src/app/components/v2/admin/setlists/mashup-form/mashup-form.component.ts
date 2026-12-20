@@ -1,6 +1,6 @@
 import {Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators} from "@angular/forms";
-import {ErrorResponseDto, SongDto, SongMashupDto} from '../../../../../modules/lpshows-api';
 import {NgTemplateOutlet} from '@angular/common';
 import {SelectSongComponent} from '../select-song/select-song.component';
 import {SongsService} from '../../../../../services/songs.service';
@@ -15,6 +15,7 @@ import {TableModule} from 'primeng/table';
 import {ButtonGroup} from 'primeng/buttongroup';
 import {MessageService} from 'primeng/api';
 import {Dialog} from 'primeng/dialog';
+import { ProblemDetailsDto, SongDto, SongMashupDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-mashup-form',
@@ -39,6 +40,7 @@ import {Dialog} from 'primeng/dialog';
 })
 export class MashupFormComponent implements OnInit {
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private formBuilder = inject(FormBuilder);
   private songsService = inject(SongsService);
 
@@ -74,12 +76,8 @@ export class MashupFormComponent implements OnInit {
         this.availableSongs$ = data;
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Could not load the available songs',
-          text: errorResponse.message,
-        });
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, 'Could not load the available songs');
       }
     })
   }

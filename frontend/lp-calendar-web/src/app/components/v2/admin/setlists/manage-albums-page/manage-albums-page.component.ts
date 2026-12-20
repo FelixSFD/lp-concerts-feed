@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import {AlbumDto, ErrorResponseDto} from '../../../../../modules/lpshows-api';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import {AlbumsService} from '../../../../../services/music/albums.service';
 import {RouterLink} from '@angular/router';
 import {Button} from 'primeng/button';
@@ -11,7 +11,8 @@ import {InputIcon} from 'primeng/inputicon';
 import {InputText} from 'primeng/inputtext';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {TableModule} from 'primeng/table';
-import {ConfirmationService, MessageService} from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
+import { AlbumDto, ProblemDetailsDto } from '../../../../../modules/lpshows-api/v3';
 
 @Component({
   selector: 'app-manage-albums-page',
@@ -32,7 +33,7 @@ import {ConfirmationService, MessageService} from 'primeng/api';
   styleUrl: './manage-albums-page.component.css',
 })
 export class ManageAlbumsPageComponent {
-  private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private confirmationService = inject(ConfirmationService);
   private albumsService = inject(AlbumsService);
 
@@ -87,12 +88,8 @@ export class ManageAlbumsPageComponent {
             this.isDeletingAlbum$.set(false);
           },
           error: err => {
-            let errorResponse: ErrorResponseDto = err.error;
-            this.messageService.add({
-              severity: "danger",
-              summary: "Could not load delete album!",
-              text: errorResponse.message,
-            });
+            let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+            this.problemDetailsToastService.showError(errorResponse, "Could not load delete album!");
             this.isDeletingAlbum$.set(false);
           }
         });
@@ -109,12 +106,8 @@ export class ManageAlbumsPageComponent {
       },
       error: err => {
         this.isLoading$.set(false);
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({
-          severity: "danger",
-          summary: "Could not load albums!",
-          text: errorResponse.message,
-        });
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, "Could not load albums!");
       }
     })
   }

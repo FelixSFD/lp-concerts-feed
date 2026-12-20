@@ -1,16 +1,17 @@
 import { Injectable } from '@angular/core';
-import {
-  AlbumDto,
-  AlbumsService as AlbumsApiClient, CreateAlbumRequestDto, UpdateAlbumRequestDto,
-} from '../../modules/lpshows-api';
 import {Observable} from 'rxjs';
 import {Guid} from 'guid-typescript';
+import { AlbumDto, AlbumsApi, CreateAlbumRequestDto, UpdateAlbumRequestDto } from '../../modules/lpshows-api/v3';
+import { environment } from '../../../environments/environment';
+import { addAuthentication } from '../../auth/auth.config';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AlbumsService {
-  constructor(private albumsApiClient: AlbumsApiClient) {
+  constructor(private albumsApiClient: AlbumsApi) {
+    albumsApiClient.configuration.basePath = environment.apiBaseUrl;
+    addAuthentication(albumsApiClient);
   }
 
   /**
@@ -37,9 +38,9 @@ export class AlbumsService {
    */
   public getAlbum(id: number, cached: boolean): Observable<AlbumDto> {
     if (cached) {
-      return this.albumsApiClient.getAlbum(id);
+      return this.albumsApiClient.getAlbumById(id);
     } else {
-      return this.albumsApiClient.getAlbum(id, Guid.create().toString(), "body", false);
+      return this.albumsApiClient.getAlbumById(id, Guid.create().toString(), "body", false);
     }
   }
 

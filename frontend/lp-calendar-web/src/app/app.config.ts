@@ -13,7 +13,7 @@ import {provideAnimations} from '@angular/platform-browser/animations';
 import {provideMatomo, withPageUrlProvider, withRouter} from 'ngx-matomo-client';
 import {environment} from '../environments/environment';
 import {NgcCookieConsentConfig, provideNgcCookieConsent} from 'ngx-cookieconsent';
-import {BASE_PATH} from './modules/lpshows-api';
+import {BASE_PATH} from './modules/lpshows-api/v3';
 import {authTokenInterceptor} from './auth/auth-token.interceptor';
 import {providePrimeNG} from 'primeng/config';
 import lpshowsPreset from '../lpshows-preset';

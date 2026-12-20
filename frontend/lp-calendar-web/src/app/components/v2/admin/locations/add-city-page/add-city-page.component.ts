@@ -1,9 +1,9 @@
 import { Component, inject, OnInit } from '@angular/core';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { MessageService } from 'primeng/api';
 import { LocationsService } from '../../../../../services/locations.service';
 import { Router, RouterLink } from '@angular/router';
-import { CountryDto, CreateCityRequestDto } from '../../../../../modules/lpshows-api/v3';
-import { ErrorResponseDto } from '../../../../../modules/lpshows-api';
+import { CountryDto, CreateCityRequestDto, ProblemDetailsDto } from '../../../../../modules/lpshows-api/v3';
 import { CityFormComponent, CityFormContent } from '../city-form/city-form.component';
 import { Button } from 'primeng/button';
 import { Card } from 'primeng/card';
@@ -21,6 +21,7 @@ import { Card } from 'primeng/card';
 })
 export class AddCityPageComponent implements OnInit {
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private locationsService = inject(LocationsService);
   private router = inject(Router);
 
@@ -57,8 +58,8 @@ export class AddCityPageComponent implements OnInit {
         });
       },
       error: err => {
-        let errorResponse: ErrorResponseDto = err.error;
-        this.messageService.add({severity: "error", summary: "Could not create the city", text: errorResponse.message});
+        let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, "Could not create the city");
         this.isAdding$ = false;
       }
     });
