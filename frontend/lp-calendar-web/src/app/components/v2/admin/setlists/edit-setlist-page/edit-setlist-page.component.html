@@ -99,6 +99,31 @@
     </p-card>
 
     <p-card class="mt-3">
+      <ng-template #title>Setlist Game Controls</ng-template>
+      <small>Relevant settings for "Guess The Set"</small>
+
+      <div class="flex gap-2 mt-2">
+        @if (isMainSetlist()) {
+          <button pButton type="button" severity="danger" variant="outlined" [disabled]="isMainSetlist() == null">
+            <i class="pi pi-eraser" aria-hidden="true"></i> Remove as main setlist
+          </button>
+        } @else {
+          <button pButton type="button" severity="warn" variant="outlined" [disabled]="isMainSetlist() == null">
+            <i class="pi pi-file-arrow-up" aria-hidden="true"></i> Set as main setlist
+          </button>
+        }
+
+        <button pButton type="button" severity="success" variant="outlined" [disabled]="!isMainSetlist()">
+          <i class="pi pi-megaphone" aria-hidden="true"></i> Evaluate game result
+        </button>
+
+        <button pButton type="button" severity="info" variant="outlined" [disabled]="!isMainSetlist()">
+          <i class="pi pi-refresh" aria-hidden="true"></i> Recalculate game result
+        </button>
+      </div>
+    </p-card>
+
+    <p-card class="mt-3">
       <ng-template #title>Acts</ng-template>
 
       <p-table [value]="setlistActs()" dataKey="actNumber">

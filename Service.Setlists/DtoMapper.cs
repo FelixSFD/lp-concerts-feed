@@ -206,6 +206,7 @@ public static class DtoMapper
             Id = setlistDo.Id,
             ConcertId = setlistDo.ConcertId,
             ConcertTitle = setlistDo.ConcertTitle,
+            IsMainSetlist = setlistDo.IsMainSetlist,
             SetName = setlistDo.SetName,
             LinkinpediaUrl = setlistDo.LinkinpediaUrl,
             Entries = entries.Select(ToDto).ToList(),
@@ -225,6 +226,7 @@ public static class DtoMapper
             Id = setlistDo.Id,
             ConcertId = setlistDo.ConcertId,
             ConcertTitle = setlistDo.ConcertTitle,
+            IsMainSetlist = setlistDo.IsMainSetlist,
             SetName = setlistDo.SetName,
             LinkinpediaUrl = setlistDo.LinkinpediaUrl
         };

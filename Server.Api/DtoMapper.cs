@@ -1041,6 +1041,7 @@ internal static class DtoMapper
             Id = bo.Id,
             ConcertId = bo.ConcertId,
             ConcertTitle = bo.ConcertTitle,
+            IsMainSetlist = bo.IsMainSetlist,
             SetName = bo.SetName,
             LinkinpediaUrl = bo.LinkinpediaUrl,
         };
@@ -1229,6 +1230,7 @@ internal static class DtoMapper
             Id = (uint)(dto.Id ?? 0),
             ConcertId = dto.ConcertId ?? string.Empty,
             ConcertTitle = dto.ConcertTitle ?? string.Empty,
+            IsMainSetlist = dto.IsMainSetlist ?? false,
             SetName = dto.SetName,
             LinkinpediaUrl = dto.LinkinpediaUrl,
             Acts = dto.Acts?.Select(ToBo).ToList() ?? [],
@@ -1243,6 +1245,7 @@ internal static class DtoMapper
             Id = bo.Id,
             ConcertId = bo.ConcertId,
             ConcertTitle = bo.ConcertTitle,
+            IsMainSetlist = bo.IsMainSetlist,
             SetName = bo.SetName,
             LinkinpediaUrl = bo.LinkinpediaUrl,
             Acts = bo.Acts.Select(ToDto).ToList(),

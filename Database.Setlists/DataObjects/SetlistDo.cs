@@ -65,6 +65,7 @@ public class SetlistDo : BaseDo, ILinkinpediaLinkable
     /// Whether this setlist is the main setlist (not rehearsals etc.) for the concert.
     /// This is used to determine the results of the setlist guessing game.
     /// </summary>
+    [Column("IsMainSetlist")]
     public bool IsMainSetlist { get; set; }
     
     /// <inheritdoc/>

@@ -6792,6 +6792,9 @@ components:
           type: string
           description: Title of the concert
           example: Hamburg 22.09.2024
+        isMainSetlist:
+          type: boolean
+          description: true if this setlist is the main setlist of the concert. If there are multiple setlists for a concert, only one can be the main setlist. This is the setlist used for the setlist guessing game.
         setName:
           type: string
           description: Name of the set
@@ -6818,6 +6821,10 @@ components:
           type: string
           description: Title of the concert
           example: Hamburg 22.09.2024
+          deprecated: true
+        isMainSetlist:
+          type: boolean
+          description: true if this setlist is the main setlist of the concert. If there are multiple setlists for a concert, only one can be the main setlist. This is the setlist used for the setlist guessing game.
         setName:
           type: string
           description: Name of the set
