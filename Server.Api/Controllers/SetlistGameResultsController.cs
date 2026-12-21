@@ -6,6 +6,9 @@ using Quartz;
 using Server.Api.Auth;
 using Service.Setlists;
 using Service.Setlists.Data;
+using Service.Users;
+using Service.Users.DataStructure;
+using Service.Users.Exceptions;
 
 namespace Server.Api.Controllers;
 
@@ -13,7 +16,7 @@ namespace Server.Api.Controllers;
 [ApiController]
 [Route("v3/concerts/{concertId}/setlist-guesses")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class SetlistGameResultsController(SetlistGameResultService service, ISchedulerFactory schedulerFactory) : ControllerBase
+public class SetlistGameResultsController(SetlistGameResultService service, UserService userService, ISchedulerFactory schedulerFactory, ILogger<SetlistGameResultsController> logger) : ControllerBase
 {
     /// <summary>Returns the authenticated user's saved result, if one exists.</summary>
     [Authorize]
@@ -46,16 +49,31 @@ public class SetlistGameResultsController(SetlistGameResultService service, ISch
     /// <returns>An AcceptedResult indicating that the calculation has been triggered.</returns>
     [HttpPost("results")]
     [AuthorizeRoles]
-    public async Task<AcceptedResult> TriggerCalculationForConcertAsync(string concertId, CancellationToken cancellationToken)
+    public async Task<IActionResult> TriggerCalculationForConcertAsync(string concertId, CancellationToken cancellationToken)
     {
+        var userId = HttpContext.GetUserId();
+        if (userId is null)
+            return Unauthorized();
+        
         // Trigger the SetlistGameResultCalculationJob for the specified concert
         var scheduler = await schedulerFactory.GetScheduler(cancellationToken);
 
         var jobKey = new JobKey(
-            "CalculateSetlistGameResults",
+            SetlistGameResultCalculationJob.JobName,
             "LPshows");
         
-        var data = new CalculateSetlistGameResultJobParams(concertId, HttpContext.GetUserId() ?? "unknown", "TODO");
+        UserBo? user;
+        try
+        {
+            user = await userService.GetUserById(userId, cancellationToken);
+        }
+        catch (UserNotFoundException exception)
+        {
+            Log.UserHasNoValidProfile(logger, userId, exception);
+            return Unauthorized(exception.Message);
+        }
+
+        var data = new CalculateSetlistGameResultJobParams(concertId, userId, user.Username);
 
         await scheduler.TriggerJob(jobKey, data, cancellationToken);
         

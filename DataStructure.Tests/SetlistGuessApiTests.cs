@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Common.Contracts.Generated.Models;
 using Database.Setlists.DataObjects;
 using Database.Setlists.Repositories;
+using Database.Users.Repositories;
 using LPCalendar.DataStructure.Setlists;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -17,6 +18,7 @@ using NSubstitute;
 using Server.Api.Auth;
 using Server.Api.Controllers;
 using Service.Setlists;
+using Service.Users;
 using Xunit;
 
 namespace DataStructure.Tests;
@@ -57,7 +59,8 @@ public class SetlistGuessApiTests
 
         var results = Substitute.For<ISetlistGameResultRepository>();
         var schedulerFactory = Substitute.For<Quartz.ISchedulerFactory>();
-        var controller = new SetlistGameResultsController(new SetlistGameResultService(results, null!), schedulerFactory)
+        var userService = new UserService(Substitute.For<IUserRepository>(), Substitute.For<IAlbumRepository>(), Substitute.For<IUserDirectory>(), NullLogger<UserService>.Instance);
+        var controller = new SetlistGameResultsController(new SetlistGameResultService(results, null!), userService, schedulerFactory, NullLogger<SetlistGameResultsController>.Instance)
         {
             ControllerContext = new ControllerContext
             {

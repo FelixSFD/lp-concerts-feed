@@ -9,13 +9,15 @@ using Service.Setlists.SetlistGuessing.Scoring;
 namespace Service.Setlists;
 
 [QuartzJob(
-    Name = "CalculateSetlistGameResults",
+    Name = SetlistGameResultCalculationJob.JobName,
     Group = "LPshows",
     Description = "Calculates the results of the setlist guessing game for a concert and saves them to the database.")]
 [PersistJobDataAfterExecution]
 [DisallowConcurrentExecution]
 public class SetlistGameResultCalculationJob(SetlistGuessService guessService, SetlistGameResultService gameResultService, ILogger<SetlistGameResultCalculationJob> logger) : IJob<CalculateSetlistGameResultJobParams>
 {
+    public const string JobName = "CalculateSetlistGameResults";
+    
     public async ValueTask Execute(IJobExecutionContext context, CalculateSetlistGameResultJobParams input,
         CancellationToken cancellationToken = new())
     {
