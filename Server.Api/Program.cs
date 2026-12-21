@@ -78,6 +78,16 @@ builder.Services.AddOpenTelemetry()
                     // exclude OPTIONS
                     if (httpContext.Request.Method == "OPTIONS")
                         return false;
+                    
+                    // Exclude some static files (like Quartz dashboard assets) from tracing
+                    if (httpContext.Request.Path.StartsWithSegments("/assets") ||
+                        httpContext.Request.Path.StartsWithSegments("_content") ||
+                        httpContext.Request.Path.StartsWithSegments("/_content") ||
+                        httpContext.Request.Path.StartsWithSegments("/_blazor") ||
+                        httpContext.Request.Path.StartsWithSegments("_framework") ||
+                        httpContext.Request.Path.StartsWithSegments("/swagger") ||
+                        httpContext.Request.Path.StartsWithSegments("/swagger-ui"))
+                        return false;
 
                     // Exclude health check and metrics endpoints from tracing
                     return !httpContext.Request.Path.StartsWithSegments("/health") 
@@ -86,6 +96,7 @@ builder.Services.AddOpenTelemetry()
             })
             .AddEntityFrameworkCoreInstrumentation()
             .AddSource(ActivitySourceProvider.ActivitySourceName)
+            .AddSource(QuartzInstrumentation.ActivitySourceName)
             .AddOtlpExporter();
     })
     .WithLogging(logging =>
