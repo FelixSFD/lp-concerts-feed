@@ -9,7 +9,7 @@ using Service.Setlists.SetlistGuessing.Scoring;
 namespace Service.Setlists;
 
 [QuartzJob(
-    Name = SetlistGameResultCalculationJob.JobName,
+    Name = JobName,
     Group = "LPshows",
     Description = "Calculates the results of the setlist guessing game for a concert and saves them to the database.")]
 [PersistJobDataAfterExecution]
@@ -41,10 +41,14 @@ public class SetlistGameResultCalculationJob(SetlistGuessService guessService, S
         // save the results
         await gameResultService.SaveMultipleAsync(concertId, finalResults, cancellationToken);
         
+        var numberOfResults = finalResults.Count;
         var bestGuess = finalResults.OrderByDescending(r => r.result.TotalPoints).FirstOrDefault();
         var highscore = bestGuess.result?.TotalPoints ?? 0;
         var winnerUserId = bestGuess.guess?.UserId;
-        Log.CalculateSetlistGameResultJobCompleted(logger, concertId, finalResults.Count, highscore, winnerUserId);
+        Log.CalculateSetlistGameResultJobCompleted(logger, concertId, numberOfResults, highscore, winnerUserId);
+        
+        context.Result = numberOfResults == 0 ? JobRunReport.Skipped("No guesses found for this concert.") 
+            : JobRunReport.Succeeded($"Calculated and saved {numberOfResults} results. Highscore: {highscore}, Winner: {winnerUserId}");
     }
     
     private (SetlistGuessBo guess, FinalScoreResult result) ProcessGuessAsync(SetlistGuessBo guess, SetlistBo evaluationSetlist, CancellationToken cancellationToken)

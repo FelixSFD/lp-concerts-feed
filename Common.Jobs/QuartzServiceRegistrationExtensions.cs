@@ -36,6 +36,11 @@ public static class QuartzServiceRegistrationExtensions
             q.AddDeclaredJobs();
         });
         
+        services.AddQuartzExecutionHistory(options =>
+        {
+            options.RecordInput = true;
+        });
+        
         services.AddQuartzHostedService(options =>
         {
             options.WaitForJobsToComplete = true;
