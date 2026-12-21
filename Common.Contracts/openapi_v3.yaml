@@ -106,6 +106,29 @@ paths:
           description: Authentication required
         '404':
           description: Concert or guess not found
+  /v3/concerts/{concertId}/setlist-guesses/results:
+    parameters:
+      - name: concertId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags:
+        - SetlistGuesses
+      operationId: TriggerCalculationForConcertAsync
+      summary: Trigger the calculation of setlist game results for a specific concert
+      security:
+        - Bearer: []
+      responses: 
+        '202':
+          description: Calculation triggered
+        '401':
+          description: Authentication required
+        '403':
+          description: Admin role required
+        '404':
+          description: Concert not found
   /v3/concerts/{concertId}/setlist-guesses/results/users/me:
     parameters:
       - name: concertId
