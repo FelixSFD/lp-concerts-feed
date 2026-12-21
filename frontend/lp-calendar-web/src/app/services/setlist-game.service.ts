@@ -39,4 +39,12 @@ export class SetlistGameService {
     const response = await firstValueFrom(this.guessApi.getEvaluationSetlist(concertId));
     return response.setlistId === setlistId;
   }
+
+  /**
+   * Triggers the job that calculates the game results for the given concert.
+   * @param concertId The ID of the concert for which to trigger the game result evaluation.
+   */
+  async TriggerGameResultEvaluationForConcert(concertId: string){
+    await firstValueFrom(this.guessApi.triggerCalculationForConcertAsync(concertId));
+  }
 }

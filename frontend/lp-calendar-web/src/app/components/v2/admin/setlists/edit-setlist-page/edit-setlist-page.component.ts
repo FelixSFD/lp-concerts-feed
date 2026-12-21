@@ -383,12 +383,10 @@ export class EditSetlistPageComponent implements OnInit {
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Remove main setlist',
       acceptButtonProps: {
-        label: 'Remove main setlist',
         severity: 'danger'
       },
       rejectLabel: 'Cancel',
       rejectButtonProps: {
-        label: 'Cancel',
         severity: 'secondary',
         outlined: true
       },
@@ -427,18 +425,16 @@ export class EditSetlistPageComponent implements OnInit {
     }
 
     this.confirmationService.confirm({
-      message: 'Do you want to set this setlist as the main setlist for the concert?\nThis will have an effect on the setlist game results.',
+      message: 'Do you want to set this setlist as the main setlist for the concert?\n<br />This will have an effect on the setlist game results.',
       header: 'Set as main setlist',
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Set main setlist',
       acceptButtonProps: {
-        label: 'Set main setlist',
         severity: 'success'
       },
       acceptIcon: 'pi pi-check',
       rejectLabel: 'Cancel',
       rejectButtonProps: {
-        label: 'Cancel',
         severity: 'secondary',
         outlined: true
       },
@@ -456,6 +452,52 @@ export class EditSetlistPageComponent implements OnInit {
         } catch (err) {
           let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
           this.problemDetailsToastService.showError(errorResponse, 'Could not set main setlist');
+        }
+      }
+    });
+  }
+
+
+  onTriggerGameResultEvaluationClicked() {
+    const concertId = this.setlistForm.controls.concertId.getRawValue();
+
+    if (!concertId) {
+      console.debug("Concert ID is not set, cannot trigger game result evaluation");
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Failed to trigger game result evaluation!',
+        detail: 'Concert ID is not set.'
+      });
+      return;
+    }
+
+    this.confirmationService.confirm({
+      message: 'Do you want to trigger the game result evaluation for this concert?\n<br />' +
+        'Only do this if you are sure that this is the complete version of the setlist and we don\'t expect any major changes.',
+      header: 'Trigger game result evaluation',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Finish game',
+      acceptButtonProps: {
+        severity: 'warn'
+      },
+      acceptIcon: 'pi pi-check',
+      rejectLabel: 'Cancel',
+      rejectButtonProps: {
+        severity: 'secondary',
+        outlined: true
+      },
+      accept: async () => {
+        try {
+          this.isMainSetlist.set(null);
+          await this.setlistGameService.TriggerGameResultEvaluationForConcert(concertId);
+
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Successfully triggered game result evaluation!',
+          });
+        } catch (err) {
+          let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+          this.problemDetailsToastService.showError(errorResponse, 'Could not trigger game result evaluation');
         }
       }
     });

@@ -113,7 +113,7 @@
           </button>
         }
 
-        <button pButton type="button" severity="success" variant="outlined" [disabled]="!isMainSetlist()">
+        <button pButton type="button" severity="success" variant="outlined" [disabled]="!isMainSetlist()" (click)="onTriggerGameResultEvaluationClicked()">
           <i class="pi pi-megaphone" aria-hidden="true"></i> Evaluate game result
         </button>
 
