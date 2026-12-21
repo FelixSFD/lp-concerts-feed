@@ -8,7 +8,11 @@ using Service.Setlists.SetlistGuessing.Scoring;
 
 namespace Service.Setlists;
 
-[QuartzJob(Name = "CalculateSetlistGameResults", Group = "LPshows")]
+[QuartzJob(
+    Name = "CalculateSetlistGameResults",
+    Group = "LPshows",
+    Description = "Calculates the results of the setlist guessing game for a concert and saves them to the database.")]
+[PersistJobDataAfterExecution]
 [DisallowConcurrentExecution]
 public class SetlistGameResultCalculationJob(SetlistGuessService guessService, SetlistGameResultService gameResultService, ILogger<SetlistGameResultCalculationJob> logger) : IJob<CalculateSetlistGameResultJobParams>
 {

@@ -4,6 +4,7 @@ using Amazon.SQS;
 using Database.Setlists.Repositories;
 using Database.Tours.Repositories;
 using Microsoft.Extensions.DependencyInjection;
+using Quartz;
 using Service.Setlists.Importer;
 using Service.Setlists.SetlistGuessing.Scoring;
 using Service.Setlists.SetlistGuessing.Scoring.Rules;
@@ -49,6 +50,11 @@ public static class ServiceCollectionExtensions
             services.AddScoped<SetlistGameResultService>();
             services.AddScoped<ScoreCalculator>();
             services.RegisterRules();
+
+            services.AddQuartz(q =>
+            {
+                q.AddDeclaredJobs();
+            });
         }
 
         private void RegisterRules()
