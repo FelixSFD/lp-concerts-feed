@@ -263,6 +263,7 @@ public class ConcertService(
             CustomTitle = filter.CustomTitle,
             Before = filter.Before?.ToDateTime(timeFilter),
             After = filter.After?.ToDateTime(timeFilter),
+            StatusIn = filter.StatusIn?.Select(DoMapper.ToDo).ToList(),
         };
         var paginatedResult = await concertRepository
             .GetConcertsAsync(cancellationToken, concertFilter, orderBy: filter.OrderBy.Select(SortDescriptor.FromString), paginationParams);
@@ -296,6 +297,7 @@ public class ConcertService(
             CustomTitle = filter.CustomTitle,
             Before = filter.Before?.ToDateTime(timeFilter),
             After = filter.After?.ToDateTime(timeFilter),
+            StatusIn = filter.StatusIn?.Select(DoMapper.ToDo).ToList(),
         };
         var result = concertRepository
             .GetConcerts(cancellationToken, concertFilter, orderBy: filter.OrderBy.Select(SortDescriptor.FromString), paginationParams);
@@ -464,6 +466,27 @@ public class ConcertService(
             .GetUpcomingBookmarkedConcertsForAsync(userId, status.ToDo(), cancellationToken)
             .Take(limit)
             .Select(DoMapper.ToBoWithDetails);
+    }
+    
+    public async Task UpdateConcertStatusAsync(IEnumerable<ConcertDetailsBo> concerts, ConcertDto.ConcertStatusValue status, CancellationToken cancellationToken = default)
+    {
+        logger.LogDebug("Updating status for multiple concerts to {status}", status);
+        using var activity = ActivitySource.StartActivity();
+        activity?.SetTag("newStatus", status);
+        
+        var concertDos = concertRepository.GetByIds(concerts.Select(c => c.Id));
+        var newStatus = status.ToDo();
+        await foreach (var concertDo in concertDos.WithCancellation(cancellationToken))
+        {
+            concertDo.Status = newStatus;
+            concertRepository.Update(concertDo);
+        }
+        
+        await concertRepository.SaveChangesAsync(cancellationToken);
+        
+        logger.LogDebug("Successfully saved multiple concerts.");
+        
+        SendSilentSyncNotification();
     }
     
     /// <summary>

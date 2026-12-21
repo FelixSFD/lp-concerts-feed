@@ -88,4 +88,39 @@ public static partial class Log
     [LoggerMessage(EventId = 90013, Level = LogLevel.Error,
         Message = "Failed to send or record concert reminder for concert '{concertId}'.")]
     public static partial void ConcertReminderFailed(ILogger logger, string concertId, Exception exception);
+
+    [LoggerMessage(EventId = 90014, Level = LogLevel.Debug,
+        Message = "Searching for planned or running concerts between {startDate} and {endDate} at reference time {referenceDateTime}.")]
+    public static partial void ConcertStatusUpdaterSearching(
+        ILogger logger,
+        DateOnly startDate,
+        DateOnly endDate,
+        DateTimeOffset referenceDateTime);
+
+    [LoggerMessage(EventId = 90015, Level = LogLevel.Debug,
+        Message = "Skipping concert '{concertId}' because its status is '{status}'.")]
+    public static partial void ConcertStatusUpdaterSkipped(ILogger logger, string concertId, string status);
+
+    [LoggerMessage(EventId = 90016, Level = LogLevel.Debug,
+        Message = "Concert '{concertId}' remains '{status}'; computed start: {computedStartTime}, computed end including buffer: {computedEndTime}, reference time: {referenceDateTime}.")]
+    public static partial void ConcertStatusUpdaterUnchanged(
+        ILogger logger,
+        string concertId,
+        string status,
+        DateTimeOffset computedStartTime,
+        DateTimeOffset computedEndTime,
+        DateTimeOffset referenceDateTime);
+
+    [LoggerMessage(EventId = 90017, Level = LogLevel.Information,
+        Message = "Updated concert '{concertId}' status from '{previousStatus}' to '{newStatus}' at reference time {referenceDateTime}.")]
+    public static partial void ConcertStatusUpdaterStatusChanged(
+        ILogger logger,
+        string concertId,
+        string previousStatus,
+        string newStatus,
+        DateTimeOffset referenceDateTime);
+
+    [LoggerMessage(EventId = 90018, Level = LogLevel.Information,
+        Message = "Concert status updater processed {processedCount} concerts and changed the status of {updatedCount}.")]
+    public static partial void ConcertStatusUpdaterCompleted(ILogger logger, int processedCount, int updatedCount);
 }

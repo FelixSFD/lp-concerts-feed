@@ -81,10 +81,9 @@ builder.Services.AddOpenTelemetry()
                     
                     // Exclude some static files (like Quartz dashboard assets) from tracing
                     if (httpContext.Request.Path.StartsWithSegments("/assets") ||
-                        httpContext.Request.Path.StartsWithSegments("_content") ||
                         httpContext.Request.Path.StartsWithSegments("/_content") ||
                         httpContext.Request.Path.StartsWithSegments("/_blazor") ||
-                        httpContext.Request.Path.StartsWithSegments("_framework") ||
+                        httpContext.Request.Path.StartsWithSegments("/_framework") ||
                         httpContext.Request.Path.StartsWithSegments("/swagger") ||
                         httpContext.Request.Path.StartsWithSegments("/swagger-ui"))
                         return false;

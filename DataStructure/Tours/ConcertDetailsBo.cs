@@ -75,6 +75,12 @@ public class ConcertDetailsBo
     public uint ExpectedSetDurationMinutes { get; set; }
     
     /// <summary>
+    /// Expected duration of the set as a TimeSpan
+    /// </summary>
+    /// <seealso cref="ExpectedSetDurationMinutes"/>
+    public TimeSpan ExpectedSetDuration => TimeSpan.FromMinutes(ExpectedSetDurationMinutes);
+    
+    /// <summary>
     /// Name of the file in the S3 bucket that contains the official schedule for this concert
     /// </summary>
     public string? ScheduleImageFile { get; set; }
@@ -98,6 +104,11 @@ public class ConcertDetailsBo
     /// Either the <see cref="MainStageTime"/> or if it is null, the <see cref="PostedStartTime"/> instead.
     /// </summary>
     public DateTimeOffset ComputedStartTime => MainStageTime ?? PostedStartTime;
+    
+    /// <summary>
+    /// The expected end time of the concert, calculated from the <see cref="ComputedStartTime"/> and the <see cref="ExpectedSetDuration"/>.
+    /// </summary>
+    public DateTimeOffset ExpectedEndTime => ComputedStartTime + ExpectedSetDuration;
     
     /// <summary>
     /// Time when this concert was created
