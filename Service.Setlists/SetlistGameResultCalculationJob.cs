@@ -1,0 +1,53 @@
+using Common.Utils.Diagnostics;
+using LPCalendar.DataStructure.Setlists;
+using Microsoft.Extensions.Logging;
+using Quartz;
+using Service.Setlists.Data;
+using Service.Setlists.Exceptions;
+using Service.Setlists.SetlistGuessing.Scoring;
+
+namespace Service.Setlists;
+
+[QuartzJob(Name = "CalculateSetlistGameResults", Group = "LPshows")]
+[DisallowConcurrentExecution]
+public class SetlistGameResultCalculationJob(SetlistGuessService guessService, SetlistGameResultService gameResultService, ILogger<SetlistGameResultCalculationJob> logger) : IJob<CalculateSetlistGameResultJobParams>
+{
+    public async ValueTask Execute(IJobExecutionContext context, CalculateSetlistGameResultJobParams input,
+        CancellationToken cancellationToken = new())
+    {
+        var concertId = input.ConcertId;
+        var triggeredByUserId = input.TriggeredByUserId;
+        var triggeredByUsername = input.TriggeredByUsername;
+        Log.CalculateSetlistGameResultJobStarted(logger, concertId, triggeredByUserId, triggeredByUsername);
+
+        // Load the setlist
+        var evaluationSetlistId = await guessService.GetEvaluationSetlistAsync(concertId, cancellationToken)
+            ?? throw new EvaluationSetlistNotFoundException(concertId);
+        var evaluationSetlist = await guessService.GetSetlistForScoringAsync(evaluationSetlistId, cancellationToken)
+            ?? throw new SetlistNotFoundException(evaluationSetlistId);
+        
+        // calculate the results for all users
+        var finalResults = await guessService
+            .GetByConcertIdAsync(concertId, cancellationToken)
+            .Select(guess => ProcessGuessAsync(guess, evaluationSetlist, cancellationToken))
+            .ToListAsync(cancellationToken);
+        
+        // save the results
+        await gameResultService.SaveMultipleAsync(concertId, finalResults, cancellationToken);
+        
+        var bestGuess = finalResults.OrderByDescending(r => r.result.TotalPoints).FirstOrDefault();
+        var highscore = bestGuess.result?.TotalPoints ?? 0;
+        var winnerUserId = bestGuess.guess?.UserId;
+        Log.CalculateSetlistGameResultJobCompleted(logger, concertId, finalResults.Count, highscore, winnerUserId);
+    }
+    
+    private (SetlistGuessBo guess, FinalScoreResult result) ProcessGuessAsync(SetlistGuessBo guess, SetlistBo evaluationSetlist, CancellationToken cancellationToken)
+    {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.AddTag("concertId", guess.ConcertId);
+        activity?.AddTag("userId", guess.UserId);
+        activity?.AddTag("evaluationSetlistId", evaluationSetlist.Id);
+        
+        return (guess, guessService.CalculateScore(guess, evaluationSetlist));
+    }
+}

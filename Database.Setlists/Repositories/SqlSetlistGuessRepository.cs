@@ -21,6 +21,10 @@ public class SqlSetlistGuessRepository(SetlistsDbContext db) : ISetlistGuessRepo
     }
 
     /// <inheritdoc />
+    public IAsyncEnumerable<SetlistGuessDo> GetByConcertIdAsync(string concertId) =>
+        GuessWithCatalog().Where(g => g.ConcertId == concertId).AsAsyncEnumerable();
+
+    /// <inheritdoc />
     public async Task<bool> CatalogItemsExistAsync(IReadOnlyCollection<SetlistGuessEntryDo> entries, CancellationToken cancellationToken)
     {
         using var activity = ActivitySourceProvider.Default.StartActivity();

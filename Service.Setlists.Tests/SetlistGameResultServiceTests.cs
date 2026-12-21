@@ -135,6 +135,104 @@ public class SetlistGameResultServiceTests
             Arg.Is<IReadOnlyList<SetlistGuessEntryDo>>(p => p.Count == 0), default);
     }
 
+    [Fact]
+    public async Task Save_ReplacesEachUsersResultWithItsOriginalPrediction()
+    {
+        var results = Substitute.For<ISetlistGameResultRepository>();
+        var service = CreateService(results, Substitute.For<ISetlistGuessRepository>(),
+            Substitute.For<ISetlistRepository>());
+        var first = new SetlistGuessBo
+        {
+            ConcertId = "concert", UserId = "first",
+            Entries =
+            [
+                new(SetlistGuessEntryType.Song, 1, "Song", "Album"),
+                new(SetlistGuessEntryType.Empty, null, null, null),
+                new(SetlistGuessEntryType.Variant, 2, "Variant", null),
+                new(SetlistGuessEntryType.Mashup, 3, "Mashup", null)
+            ]
+        };
+        var second = new SetlistGuessBo { ConcertId = "concert", UserId = "second" };
+        var firstScore = new FinalScoreResult(
+            [new(first, 3, "setlist", true)],
+            [new(first.Entries[0], null, [new(first.Entries[0], -1, "entry", false)], -1),
+             new(first.Entries[1], null, [], 0),
+             new(first.Entries[2], null, [], 0),
+             new(first.Entries[3], null, [], 0)], 2);
+        var secondScore = new FinalScoreResult([], [], 7);
+        using var cancellation = new CancellationTokenSource();
+
+        await service.SaveMultipleAsync("concert", [(first, firstScore), (second, secondScore)], cancellation.Token);
+
+        await results.Received(1).ReplaceAsync(Arg.Is<SetlistGameResultDo>(r =>
+                r.ConcertId == "concert" && r.UserId == "first" && r.TotalScore == 2 &&
+                r.Details.Count == 2 &&
+                r.Details.Any(d => d.EntryPosition == -1 && d.RuleId == "setlist" && d.Score == 3) &&
+                r.Details.Any(d => d.EntryPosition == 0 && d.RuleId == "entry" && d.Score == -1)),
+            Arg.Is<IReadOnlyList<SetlistGuessEntryDo>>(p =>
+                p.Count == 4 && p.All(e => e.ConcertId == "concert" && e.UserId == "first") &&
+                p[0].Position == 0 && p[0].SongId == 1 &&
+                p[1].Position == 1 && p[1].SongId == null && p[1].SongVariantId == null && p[1].SongMashupId == null &&
+                p[2].Position == 2 && p[2].SongVariantId == 2 &&
+                p[3].Position == 3 && p[3].SongMashupId == 3), cancellation.Token);
+        await results.Received(1).ReplaceAsync(Arg.Is<SetlistGameResultDo>(r =>
+                r.ConcertId == "concert" && r.UserId == "second" && r.TotalScore == 7),
+            Arg.Is<IReadOnlyList<SetlistGuessEntryDo>>(p => p.Count == 0), cancellation.Token);
+    }
+
+    [Fact]
+    public async Task Save_RejectsWrongConcertBeforeSavingAnyResults()
+    {
+        var results = Substitute.For<ISetlistGameResultRepository>();
+        var service = CreateService(results, Substitute.For<ISetlistGuessRepository>(),
+            Substitute.For<ISetlistRepository>());
+        var score = new FinalScoreResult([], [], 0);
+        var first = new SetlistGuessBo { ConcertId = "concert", UserId = "first" };
+        var other = new SetlistGuessBo { ConcertId = "other", UserId = "second" };
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            service.SaveMultipleAsync("concert", [(first, score), (other, score)], default));
+        await results.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default!, default);
+    }
+
+    [Fact]
+    public async Task Save_StopsOnFailureAfterEarlierSaves()
+    {
+        var results = Substitute.For<ISetlistGameResultRepository>();
+        var service = CreateService(results, Substitute.For<ISetlistGuessRepository>(),
+            Substitute.For<ISetlistRepository>());
+        var score = new FinalScoreResult([], [], 0);
+        var first = new SetlistGuessBo { ConcertId = "concert", UserId = "first" };
+        var second = new SetlistGuessBo { ConcertId = "concert", UserId = "second" };
+        var third = new SetlistGuessBo { ConcertId = "concert", UserId = "third" };
+        results.ReplaceAsync(Arg.Is<SetlistGameResultDo>(r => r.UserId == "second"),
+                Arg.Any<IReadOnlyList<SetlistGuessEntryDo>>(), default)
+            .Returns(Task.FromException(new SetlistGuessConflictException("Guess changed.")));
+
+        await Assert.ThrowsAsync<SetlistGuessConflictException>(() =>
+            service.SaveMultipleAsync("concert", [(first, score), (second, score), (third, score)], default));
+
+        await results.Received(1).ReplaceAsync(Arg.Is<SetlistGameResultDo>(r => r.UserId == "first"),
+            Arg.Any<IReadOnlyList<SetlistGuessEntryDo>>(), default);
+        await results.DidNotReceive().ReplaceAsync(Arg.Is<SetlistGameResultDo>(r => r.UserId == "third"),
+            Arg.Any<IReadOnlyList<SetlistGuessEntryDo>>(), default);
+    }
+
+    [Fact]
+    public async Task Save_HandlesEmptyListAndCancellation()
+    {
+        var results = Substitute.For<ISetlistGameResultRepository>();
+        var service = CreateService(results, Substitute.For<ISetlistGuessRepository>(),
+            Substitute.For<ISetlistRepository>());
+        using var cancellation = new CancellationTokenSource();
+        await service.SaveMultipleAsync("concert", [], cancellation.Token);
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            service.SaveMultipleAsync("concert", [], cancellation.Token));
+        await results.DidNotReceiveWithAnyArgs().ReplaceAsync(default!, default!, default);
+    }
+
     private static SetlistGameResultService CreateService(ISetlistGameResultRepository results,
         ISetlistGuessRepository guesses, ISetlistRepository setlists) => new(results,
         new SetlistGuessService(guesses, setlists, new ScoreCalculator([], [], NullLogger<ScoreCalculator>.Instance),

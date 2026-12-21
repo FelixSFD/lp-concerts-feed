@@ -129,6 +129,43 @@ public class SqlSetlistGuessRepositoryTests : SetlistsDbIntegrationTestsBase
     }
 
     [Fact]
+    public async Task GetByConcertId_StreamsOnlyConcertGuessesWithCatalogDetails()
+    {
+        var repository = new SqlSetlistGuessRepository(_setlists);
+        Assert.Empty(await repository.GetByConcertIdAsync("concert").ToListAsync());
+        Assert.Empty(await repository.GetByConcertIdAsync("missing").ToListAsync());
+        await repository.ReplaceAsync("concert", "user", Entries("user"), default);
+        await repository.ReplaceAsync("concert", "other-user", Entries("other-user"), default);
+        var otherEntries = Entries("third-user");
+        foreach (var entry in otherEntries)
+            entry.ConcertId = "other";
+        await repository.ReplaceAsync("other", "third-user", otherEntries, default);
+        _setlists.ChangeTracker.Clear();
+
+        var guesses = await repository.GetByConcertIdAsync("concert").ToListAsync();
+
+        Assert.Equal(2, guesses.Count);
+        Assert.Equal(new[] { "other-user", "user" }, guesses.Select(g => g.UserId).OrderBy(id => id));
+        Assert.All(guesses, guess =>
+        {
+            Assert.Equal("concert", guess.ConcertId);
+            Assert.Equal(new uint[] { 0, 1, 2 }, guess.Entries.Select(e => e.Position).OrderBy(position => position));
+            AssertCatalogDetails(guess);
+        });
+    }
+
+    [Fact]
+    public async Task GetByConcertId_PropagatesEnumerationCancellation()
+    {
+        var repository = new SqlSetlistGuessRepository(_setlists);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        await using var enumerator = repository.GetByConcertIdAsync("concert").GetAsyncEnumerator(cancellation.Token);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await enumerator.MoveNextAsync());
+    }
+
+    [Fact]
     public async Task Designation_OnlyBelongsToConcert_AndBlocksDeletion()
     {
         var a = new SetlistDo { ConcertId = "concert", ConcertTitle = "Main", ConcertType = "Show", ConcertDate = DateTime.UtcNow };

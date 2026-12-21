@@ -8,6 +8,10 @@ public interface ISetlistGuessRepository
     /// <summary>Returns the owner's guess, if the concert and guess exist.</summary>
     Task<SetlistGuessDo?> GetAsync(string concertId, string userId, CancellationToken cancellationToken);
 
+    /// <summary>Streams all guesses for a concert, or an empty stream if none exist.</summary>
+    /// <remarks>The database context must remain alive while the stream is enumerated.</remarks>
+    IAsyncEnumerable<SetlistGuessDo> GetByConcertIdAsync(string concertId);
+
     /// <summary>Returns whether all referenced catalog entries exist.</summary>
     Task<bool> CatalogItemsExistAsync(IReadOnlyCollection<SetlistGuessEntryDo> entries, CancellationToken cancellationToken);
 

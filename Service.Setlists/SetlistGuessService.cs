@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Common.Utils.Diagnostics;
 using Database.Setlists.DataObjects;
 using Database.Setlists.Repositories;
@@ -23,6 +24,17 @@ public class SetlistGuessService(
         var guess = await repository.GetAsync(concertId, userId, cancellationToken);
         Log.SetlistGuessRead(logger, concertId, guess is not null);
         return guess is null ? null : DtoMapper.ToDto(guess);
+    }
+
+    /// <summary>Streams every user's guess for a concert, or an empty stream if none exist.</summary>
+    /// <remarks>The service and its database context must remain alive while the stream is enumerated.</remarks>
+    public async IAsyncEnumerable<SetlistGuessBo> GetByConcertIdAsync(string concertId,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("concertId", concertId);
+        await foreach (var guess in repository.GetByConcertIdAsync(concertId).WithCancellation(cancellationToken))
+            yield return DtoMapper.ToDto(guess);
     }
 
     /// <summary>Returns a user's score against the concert's designated evaluation setlist.</summary>

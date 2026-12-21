@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Common.Utils.Diagnostics;
 using Database.Setlists.DataObjects;
 using Database.Setlists.Repositories;
@@ -54,6 +55,65 @@ public class SetlistGuessServiceTests
 
         AssertSavedGuess((await service.GetAsync("concert", "user", CancellationToken.None))!);
         Assert.Null(await service.GetAsync("concert", "other", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task GetByConcertId_MapsEachGuessWithoutBuffering()
+    {
+        var first = SavedGuess();
+        var second = SavedGuess();
+        second.UserId = "other-user";
+        second.Entries.Add(new SetlistGuessEntryDo
+        {
+            ConcertId = "concert", UserId = "other-user", Position = 3, SongId = 1, SongVariantId = 2
+        });
+        _repository.GetByConcertIdAsync("concert").Returns(StreamGuesses(first, second));
+        var stream = CreateService().GetByConcertIdAsync("concert");
+
+        _repository.DidNotReceive().GetByConcertIdAsync(Arg.Any<string>());
+        await using var enumerator = stream.GetAsyncEnumerator();
+        Assert.True(await enumerator.MoveNextAsync());
+        AssertSavedGuess(enumerator.Current);
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await enumerator.MoveNextAsync());
+        _repository.Received(1).GetByConcertIdAsync("concert");
+    }
+
+    [Fact]
+    public async Task GetByConcertId_MapsMultipleUsersAndEmptyStream()
+    {
+        var first = SavedGuess();
+        var second = SavedGuess();
+        second.UserId = "other-user";
+        _repository.GetByConcertIdAsync("concert").Returns(StreamGuesses(first, second));
+        _repository.GetByConcertIdAsync("missing").Returns(StreamGuesses());
+        var service = CreateService();
+
+        var guesses = new List<SetlistGuessBo>();
+        await foreach (var guess in service.GetByConcertIdAsync("concert"))
+            guesses.Add(guess);
+
+        Assert.Equal(2, guesses.Count);
+        AssertSavedGuess(guesses[0]);
+        Assert.Equal("other-user", guesses[1].UserId);
+        Assert.Equal(guesses[0].Entries, guesses[1].Entries);
+        await foreach (var _ in service.GetByConcertIdAsync("missing"))
+            Assert.Fail("An unknown concert should not return guesses.");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetByConcertId_PropagatesCancellation(bool useMethodToken)
+    {
+        _repository.GetByConcertIdAsync("concert").Returns(StreamGuesses(SavedGuess()));
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var stream = CreateService().GetByConcertIdAsync("concert",
+            useMethodToken ? cancellation.Token : CancellationToken.None);
+        await using var enumerator = stream.GetAsyncEnumerator(
+            useMethodToken ? CancellationToken.None : cancellation.Token);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await enumerator.MoveNextAsync());
     }
 
     [Fact]
@@ -302,6 +362,20 @@ public class SetlistGuessServiceTests
 
     private static ScoreCalculator CreateScoreCalculator() =>
         new([], [], NullLogger<ScoreCalculator>.Instance);
+
+    private static async IAsyncEnumerable<SetlistGuessDo> StreamGuesses(
+        SetlistGuessDo[] guesses, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        foreach (var guess in guesses)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await Task.Yield();
+            yield return guess;
+        }
+    }
+
+    private static IAsyncEnumerable<SetlistGuessDo> StreamGuesses(params SetlistGuessDo[] guesses) =>
+        StreamGuesses(guesses, CancellationToken.None);
 
     private static SetlistGuessDo SavedGuess() => new()
     {

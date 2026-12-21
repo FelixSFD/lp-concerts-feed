@@ -101,4 +101,9 @@ public static class DataConstants
     /// Maximum length of the ID of a setlist game result
     /// </summary>
     public const int SetlistGameResultIdLength = 63;
+    
+    /// <summary>
+    /// Maximum length of the ID of a setlist game result job
+    /// </summary>
+    public const int SetlistGameResultJobIdLength = 63;
 }

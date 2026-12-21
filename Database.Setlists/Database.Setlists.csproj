@@ -14,6 +14,7 @@
       </PackageReference>
       <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.14" />
       <PackageReference Include="MySql.EntityFrameworkCore" Version="10.0.12" />
+      <PackageReference Include="Quartz" Version="4.7.3" />
     </ItemGroup>
 
     <ItemGroup>

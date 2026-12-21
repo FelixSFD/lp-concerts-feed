@@ -27,4 +27,12 @@ internal static partial class Log
 
     [LoggerMessage(EventId = 12007, Level = LogLevel.Debug, Message = "Scored setlist guess for concert {concertId}; Guessed entries: {guessCount}; Actual entries: {actualCount}; Total points: {totalPoints}")]
     public static partial void SetlistGuessScored(ILogger logger, string concertId, int guessCount, int actualCount, int totalPoints);
+    
+    [LoggerMessage(EventId = 90014, Level = LogLevel.Information,
+        Message = "Started calculation of setlist game result for concert '{concertId}' triggered by user '{triggeredByUsername}' (ID: {triggeredByUserId}).")]
+    public static partial void CalculateSetlistGameResultJobStarted(ILogger logger, string concertId, string triggeredByUserId, string triggeredByUsername);
+    
+    [LoggerMessage(EventId = 90015, Level = LogLevel.Information,
+        Message = "Completed calculation of setlist game result for concert '{concertId}'. Number of results: {resultCount}; Highscore: {highscore} points; Winner user ID: {winnerUserId}.")]
+    public static partial void CalculateSetlistGameResultJobCompleted(ILogger logger, string concertId, int resultCount, int highscore, string? winnerUserId = null);
 }
