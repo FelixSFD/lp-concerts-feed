@@ -365,6 +365,124 @@ export class EditSetlistPageComponent implements OnInit {
   }
 
 
+  onRemoveMainSetlistClicked() {
+    const concertId = this.setlistForm.controls.concertId.getRawValue();
+    if (!concertId) {
+      console.debug("Concert ID is not set, cannot remove main setlist");
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Failed to remove main setlist!',
+        detail: 'Concert ID is not set.'
+      });
+      return;
+    }
+
+    this.confirmationService.confirm({
+      message: 'Do you want to remove this setlist as the main setlist for the concert?',
+      header: 'Remove main setlist',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Remove main setlist',
+      acceptButtonProps: {
+        label: 'Remove main setlist',
+        severity: 'danger'
+      },
+      rejectLabel: 'Cancel',
+      rejectButtonProps: {
+        label: 'Cancel',
+        severity: 'secondary',
+        outlined: true
+      },
+      accept: async () => {
+        try {
+          this.isMainSetlist.set(null);
+          await this.setlistGameService.UnsetMainSetlist(concertId);
+
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Successfully removed main setlist',
+          });
+
+          this.reloadMainSetlistStatus().then();
+        } catch (err) {
+          let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+          this.problemDetailsToastService.showError(errorResponse, 'Could not remove main setlist');
+        }
+      }
+    });
+  }
+
+
+  onSetMainSetlistClicked() {
+    const concertId = this.setlistForm.controls.concertId.getRawValue();
+    const setlistId = this.currentSetlistId();
+
+    if (!concertId) {
+      console.debug("Concert ID is not set, cannot set main setlist");
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Failed to set main setlist!',
+        detail: 'Concert ID is not set.'
+      });
+      return;
+    }
+
+    this.confirmationService.confirm({
+      message: 'Do you want to set this setlist as the main setlist for the concert?\nThis will have an effect on the setlist game results.',
+      header: 'Set as main setlist',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Set main setlist',
+      acceptButtonProps: {
+        label: 'Set main setlist',
+        severity: 'success'
+      },
+      acceptIcon: 'pi pi-check',
+      rejectLabel: 'Cancel',
+      rejectButtonProps: {
+        label: 'Cancel',
+        severity: 'secondary',
+        outlined: true
+      },
+      accept: async () => {
+        try {
+          this.isMainSetlist.set(null);
+          await this.setlistGameService.SetMainSetlistForConcert(setlistId, concertId);
+
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Successfully set main setlist',
+          });
+
+          this.reloadMainSetlistStatus().then();
+        } catch (err) {
+          let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
+          this.problemDetailsToastService.showError(errorResponse, 'Could not set main setlist');
+        }
+      }
+    });
+  }
+
+
+  private async reloadMainSetlistStatus() {
+    const concertId = this.setlistForm.controls.concertId.getRawValue();
+    if (!concertId) {
+      console.debug("Concert ID is not set, cannot check main setlist status");
+      this.isMainSetlist.set(null);
+      return;
+    }
+
+    await this.setlistGameService.IsMainSetlistForConcert(this.currentSetlistId(), concertId)
+      .then(isMain => {
+        if (this.setlistForm.controls.concertId.getRawValue() === concertId) {
+          this.isMainSetlist.set(isMain);
+        }
+      })
+      .catch(err => {
+        console.debug("Failed to check main setlist status:", err);
+        this.isMainSetlist.set(null);
+      });
+  }
+
+
   async onSaveOrderClicked() {
     console.debug("Save new order...");
     this.isSaving.set(true);

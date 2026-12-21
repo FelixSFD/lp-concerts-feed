@@ -104,11 +104,11 @@
 
       <div class="flex gap-2 mt-2">
         @if (isMainSetlist()) {
-          <button pButton type="button" severity="danger" variant="outlined" [disabled]="isMainSetlist() == null">
+          <button pButton type="button" severity="danger" variant="outlined" [disabled]="isMainSetlist() == null" (click)="onRemoveMainSetlistClicked()">
             <i class="pi pi-eraser" aria-hidden="true"></i> Remove as main setlist
           </button>
         } @else {
-          <button pButton type="button" severity="warn" variant="outlined" [disabled]="isMainSetlist() == null">
+          <button pButton type="button" severity="warn" variant="outlined" [disabled]="isMainSetlist() == null" (click)="onSetMainSetlistClicked()">
             <i class="pi pi-file-arrow-up" aria-hidden="true"></i> Set as main setlist
           </button>
         }
