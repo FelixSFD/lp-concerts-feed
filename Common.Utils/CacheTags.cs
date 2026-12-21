@@ -1,5 +1,8 @@
-namespace Server.Api.Cache;
+namespace Common.Utils;
 
+/// <summary>
+/// Contains constants for cache tags used in the application.
+/// </summary>
 public static class CacheTags
 {
     /// <summary>
