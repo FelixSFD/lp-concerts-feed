@@ -5,6 +5,7 @@ using Database.Tours.DataObjects;
 using Database.Tours.Repositories;
 using LPCalendar.DataStructure;
 using LPCalendar.DataStructure.Tours;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Service.PushNotifications;
@@ -19,6 +20,7 @@ public class ConcertServiceTest
     private readonly IConcertTypeRepository _concertTypeRepository;
     private readonly IUserConcertBookmarkRepository _userConcertBookmarkRepository;
     private readonly IPushNotificationQueue _notificationQueue;
+    private readonly IOutputCacheStore _outputCacheStore = Substitute.For<IOutputCacheStore>();
     private readonly ConcertService _service;
 
     public ConcertServiceTest()
@@ -28,7 +30,7 @@ public class ConcertServiceTest
         _concertTypeRepository = Substitute.For<IConcertTypeRepository>();
         _userConcertBookmarkRepository = Substitute.For<IUserConcertBookmarkRepository>();
         _notificationQueue = Substitute.For<IPushNotificationQueue>();
-        _service = new ConcertService(_concertRepository, _concertTypeRepository, _userConcertBookmarkRepository, _notificationQueue, logger);
+        _service = new ConcertService(_concertRepository, _concertTypeRepository, _userConcertBookmarkRepository, _notificationQueue, _outputCacheStore, logger);
     }
 
     [Theory]

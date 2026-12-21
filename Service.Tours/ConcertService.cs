@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Common.Database;
 using Common.Database.Repositories;
+using Common.Utils;
 using Common.Utils.Diagnostics;
 using Common.Utils.Pagination;
 using Database.Tours.DataObjects;
@@ -8,6 +9,7 @@ using Database.Tours.Filters;
 using Database.Tours.Repositories;
 using LPCalendar.DataStructure;
 using LPCalendar.DataStructure.Tours;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.Logging;
 using Service.PushNotifications;
 using Service.PushNotifications.Notifications;
@@ -27,6 +29,7 @@ public class ConcertService(
     IConcertTypeRepository concertTypeRepository,
     IUserConcertBookmarkRepository userConcertBookmarkRepository,
     IPushNotificationQueue pushNotificationQueue,
+    IOutputCacheStore outputCacheStore,
     ILogger<ConcertService> logger)
 {
     private static readonly ActivitySource ActivitySource = ActivitySourceProvider.Default;
@@ -487,6 +490,13 @@ public class ConcertService(
         logger.LogDebug("Successfully saved multiple concerts.");
         
         SendSilentSyncNotification();
+        await ClearConcertsCacheAsync(cancellationToken);
+    }
+
+    private async Task ClearConcertsCacheAsync(CancellationToken cancellationToken = default)
+    {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        await outputCacheStore.EvictByTagAsync(CacheTags.ConcertsAll, cancellationToken);
     }
     
     /// <summary>
