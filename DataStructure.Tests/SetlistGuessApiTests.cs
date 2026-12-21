@@ -56,7 +56,8 @@ public class SetlistGuessApiTests
         Assert.True(type.GetCustomAttribute<ResponseCacheAttribute>()!.NoStore);
 
         var results = Substitute.For<ISetlistGameResultRepository>();
-        var controller = new SetlistGameResultsController(new SetlistGameResultService(results, null!))
+        var schedulerFactory = Substitute.For<Quartz.ISchedulerFactory>();
+        var controller = new SetlistGameResultsController(new SetlistGameResultService(results, null!), schedulerFactory)
         {
             ControllerContext = new ControllerContext
             {
