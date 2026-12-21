@@ -194,12 +194,15 @@ export class ConcertFormComponent implements OnInit {
       return null;
     }
 
+    console.debug("Timezone from venue: ", timezone);
+
     // Convert to the selected timezone
     const localDateTime = DateTime.fromJSDate(postedStartTime); // Interpret as local datetime
-    const zonedDateTime = localDateTime.setZone(timezone!, {keepLocalTime: true});
+    const zonedDateTime = DateTime.fromJSDate(postedStartTime, {zone: timezone});
 
     console.log('Original datetime-local value:', postedStartTime);
-    console.log('Converted datetime in selected timezone:', zonedDateTime.toString());
+    console.log('Converted datetime in selected timezone:', zonedDateTime.toISO());
+    console.debug("Timezone of zonedDateTime:", zonedDateTime.zone.name);
 
     // Normal Doors Time
     let doorsDateTime: DateTime | null = null;
@@ -248,29 +251,29 @@ export class ConcertFormComponent implements OnInit {
 
   public fillFormWith(concert: ConcertDetailsDto) {
     console.debug("Filling form with concert: ", concert);
-    let postedStartDateTimeVenueLocal = concert.postedStartTime == undefined ? null : DateTime.fromISO(concert.postedStartTime, {zone: concert.venue.timeZoneId});
-    let postedStartDateTimeClientLocal = postedStartDateTimeVenueLocal?.setZone(DateTime.local().zone, {keepLocalTime: false})
+    let postedStartDateTime = concert.postedStartTime == undefined ? null : DateTime.fromISO(concert.postedStartTime);
+    let postedStartDateTimeVenueLocal = postedStartDateTime?.setZone(concert.venue.timeZoneId!, {keepLocalTime: true});
     let postedStartDateTimeJs = postedStartDateTimeVenueLocal == null ? null : new Date(postedStartDateTimeVenueLocal!.year, postedStartDateTimeVenueLocal!.month - 1, postedStartDateTimeVenueLocal?.day, postedStartDateTimeVenueLocal?.hour, postedStartDateTimeVenueLocal?.minute, postedStartDateTimeVenueLocal?.second);
     console.debug("Posted start time raw string: ", concert.postedStartTime);
     console.debug("Posted start time JS Date: ", postedStartDateTimeJs);
-    console.debug("Posted start time: ", postedStartDateTimeVenueLocal?.toISO(), postedStartDateTimeClientLocal?.toISO());
+    console.debug("Posted start time: ", postedStartDateTimeVenueLocal?.toISO(), postedStartDateTimeVenueLocal?.toISO());
     console.debug("Venue time zone: ", concert.venue.timeZoneId);
 
     let lpuEarlyEntryDateTimeUtc = concert.lpuEarlyEntryTime == undefined ? null : DateTime.fromISO(concert.lpuEarlyEntryTime);
-    let lpuEarlyEntryDateTime = lpuEarlyEntryDateTimeUtc?.setZone(concert.venue.timeZoneId!, {keepLocalTime: false})
+    let lpuEarlyEntryDateTime = lpuEarlyEntryDateTimeUtc?.setZone(concert.venue.timeZoneId!, {keepLocalTime: true})
     let lpuEarlyEntryDateTimeIsoStr = lpuEarlyEntryDateTime?.toISOTime();
     console.log("LPU EE: " + lpuEarlyEntryDateTimeIsoStr);
 
     console.debug("Doors time string: ", concert.doorsTime);
     let doorsDateTime = concert.doorsTime == undefined ? null : DateTime.fromISO(concert.doorsTime);
     console.debug("doorsDateTime:", doorsDateTime?.toString());
-    let doorsDateTimeVenue = doorsDateTime?.setZone(concert.venue.timeZoneId!, {keepLocalTime: false})
+    let doorsDateTimeVenue = doorsDateTime?.setZone(concert.venue.timeZoneId!, {keepLocalTime: true})
     console.debug("doorsDateTimeVenue:", doorsDateTimeVenue?.toString());
     let doorsDateTimeIsoStr = doorsDateTimeVenue?.toISOTime();
     console.log("Doors at: " + doorsDateTimeIsoStr);
 
     let lpStageDateTimeUtc = concert.mainStageTime == undefined ? null : DateTime.fromISO(concert.mainStageTime);
-    let lpStageDateTime = lpStageDateTimeUtc?.setZone(concert.venue.timeZoneId!, {keepLocalTime: false})
+    let lpStageDateTime = lpStageDateTimeUtc?.setZone(concert.venue.timeZoneId!, {keepLocalTime: true})
     let lpStageDateTimeIsoStr = lpStageDateTime?.toISOTime();
     console.log("LP on stage at: " + lpStageDateTimeIsoStr);
 
