@@ -387,13 +387,13 @@ public static class DtoMapper
         // note that we don't need to check the score here. We only want the number of songs
         var correctSongPositionsCount = dataObject
             .Details
-            .Count(detail => detail.RuleId == ExactPositionRule.RuleId);
+            .Count(detail => detail is { RuleId: ExactPositionRule.RuleId, WasSuccessful: true });
         
         var correctSongsAnyPositionCount = dataObject
             .Details
-            .Count(detail => detail.RuleId == CorrectSongAtAnyPositionRule.RuleId);
+            .Count(detail => detail is { RuleId: CorrectSongAtAnyPositionRule.RuleId, WasSuccessful: true });
         
-        return new ConcertLeaderboardEntry(dataObject.UserId, dataObject.TotalScore, correctSongPositionsCount, correctSongsAnyPositionCount);
+        return new ConcertLeaderboardEntry(dataObject.UserId, dataObject.TotalScore, correctSongsAnyPositionCount, correctSongPositionsCount);
     }
 
     #endregion
