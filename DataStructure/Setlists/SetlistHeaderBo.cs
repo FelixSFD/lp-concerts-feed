@@ -24,6 +24,13 @@ public class SetlistHeaderBo
     /// </summary>
     [JsonPropertyName("concertTitle")]
     public required string ConcertTitle { get; set; }
+
+    /// <summary>
+    /// Whether this setlist is the main setlist (not rehearsals etc.) for the concert.
+    /// The main setlist is used to determine the results of the setlist guessing game.
+    /// </summary>
+    [JsonPropertyName("isMainSetlist")]
+    public bool IsMainSetlist { get; set; }
     
     /// <summary>
     /// Name of the set.

@@ -99,6 +99,18 @@
     </p-card>
 
     <p-card class="mt-3">
+      <ng-template #title>Setlist Game Controls</ng-template>
+      <small>Relevant settings for "Guess The Set"</small>
+
+      <div class="flex gap-2 mt-2">
+        <app-setlist-game-controls
+          [concert-id]="setlistForm.controls.concertId.getRawValue()"
+          [setlist-id]="currentSetlistId()"
+        />
+      </div>
+    </p-card>
+
+    <p-card class="mt-3">
       <ng-template #title>Acts</ng-template>
 
       <p-table [value]="setlistActs()" dataKey="actNumber">

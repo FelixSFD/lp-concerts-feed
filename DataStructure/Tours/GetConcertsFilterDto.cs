@@ -48,6 +48,11 @@ public class GetConcertsFilterDto : BaseFilterQuery
     /// Filter for concerts after a date
     /// </summary>
     public DateOnly? After { get; set; }
+    
+    /// <summary>
+    /// Filter for concerts with any of the specified statuses. If null, no filter is applied.
+    /// </summary>
+    public ConcertDto.ConcertStatusValue[]? StatusIn { get; set; } = null;
 
     public override string[] OrderBy { get; set; } = ["date"];
 }

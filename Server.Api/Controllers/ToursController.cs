@@ -1,4 +1,5 @@
 using Common.Contracts.Generated.Models;
+using Common.Utils;
 using Common.Utils.Cache;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;

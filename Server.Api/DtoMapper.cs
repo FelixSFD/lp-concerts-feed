@@ -5,6 +5,7 @@ using LPCalendar.DataStructure.Setlists.Import;
 using LPCalendar.DataStructure.Setlists.Parameters;
 using LPCalendar.DataStructure.Tours;
 using LPCalendar.DataStructure.Tours.Locations;
+using Service.Setlists.SetlistGuessing.Scoring;
 using Service.Tours.DataStructure;
 using Service.Tours.DataStructure.Stats;
 using Service.Users.DataStructure;
@@ -13,6 +14,69 @@ namespace Server.Api;
 
 internal static class DtoMapper
 {
+    /// <summary>Maps a setlist guess to its API response.</summary>
+    public static SetlistGuessResponseDto ToDto(this SetlistGuessBo guess) => new()
+    {
+        ConcertId = guess.ConcertId,
+        CreatedAt = guess.CreatedAt,
+        UpdatedAt = guess.UpdatedAt,
+        Entries = guess.Entries.Select(ToDto).ToList()
+    };
+
+    private static SetlistGuessResponseItemDto ToDto(this SetlistGuessEntryBo entry) => new()
+    {
+        Type = entry.Type.ToDto(),
+        Id = entry.Id,
+        Title = entry.Title,
+        AlbumTitle = entry.AlbumTitle
+    };
+
+    /// <summary>Maps a score to its ordered live-result comparison and rule breakdowns.</summary>
+    public static SetlistGuessLiveResultDto ToDto(this FinalScoreResult score) => new()
+    {
+        SetlistResults = score.SetlistResults.Select(ToDto).ToList(),
+        EntryResults = score.EntryResults.Select(entry => new SetlistGuessEntryResultDto
+        {
+            // The generated properties are non-nullable even though the contract allows null.
+            PredictionEntry = entry.PredictionEntry?.ToDto()!,
+            ActualEntry = entry.ActualEntry?.ToDto()!,
+            RuleResults = entry.RuleResults.Select(ToDto).ToList(),
+            TotalPoints = entry.TotalPoints
+        }).ToList(),
+        TotalPoints = score.TotalPoints
+    };
+
+    private static SetlistGuessRuleResultDto ToDto<TScoredItem>(RuleResult<TScoredItem> result) => new()
+    {
+        RuleId = result.RuleId,
+        Points = result.Points,
+        IsSuccessful = result.IsSuccessful
+    };
+
+    /// <summary>Maps a guess item to its business object.</summary>
+    public static SetlistGuessSelectionBo ToBo(this SetlistGuessItemDto item) =>
+        new(item.Type.ToBo(), item.Id is { } id ? checked((uint)id) : null);
+
+    /// <summary>Maps a generated guess type to its business enum.</summary>
+    public static SetlistGuessEntryType ToBo(this SetlistGuessItemTypeDto type) => type switch
+    {
+        SetlistGuessItemTypeDto.Song => SetlistGuessEntryType.Song,
+        SetlistGuessItemTypeDto.Variant => SetlistGuessEntryType.Variant,
+        SetlistGuessItemTypeDto.Mashup => SetlistGuessEntryType.Mashup,
+        SetlistGuessItemTypeDto.Empty => SetlistGuessEntryType.Empty,
+        _ => throw new ArgumentException("Unknown guess entry type.", nameof(type))
+    };
+
+    /// <summary>Maps a business guess type to its generated enum.</summary>
+    public static SetlistGuessItemTypeDto ToDto(this SetlistGuessEntryType type) => type switch
+    {
+        SetlistGuessEntryType.Song => SetlistGuessItemTypeDto.Song,
+        SetlistGuessEntryType.Variant => SetlistGuessItemTypeDto.Variant,
+        SetlistGuessEntryType.Mashup => SetlistGuessItemTypeDto.Mashup,
+        SetlistGuessEntryType.Empty => SetlistGuessItemTypeDto.Empty,
+        _ => throw new InvalidOperationException("Unknown guess entry type.")
+    };
+
     #region ConcertType
     
     /// <summary>
@@ -977,6 +1041,7 @@ internal static class DtoMapper
             Id = bo.Id,
             ConcertId = bo.ConcertId,
             ConcertTitle = bo.ConcertTitle,
+            IsMainSetlist = bo.IsMainSetlist,
             SetName = bo.SetName,
             LinkinpediaUrl = bo.LinkinpediaUrl,
         };
@@ -1165,6 +1230,7 @@ internal static class DtoMapper
             Id = (uint)(dto.Id ?? 0),
             ConcertId = dto.ConcertId ?? string.Empty,
             ConcertTitle = dto.ConcertTitle ?? string.Empty,
+            IsMainSetlist = dto.IsMainSetlist ?? false,
             SetName = dto.SetName,
             LinkinpediaUrl = dto.LinkinpediaUrl,
             Acts = dto.Acts?.Select(ToBo).ToList() ?? [],
@@ -1179,6 +1245,7 @@ internal static class DtoMapper
             Id = bo.Id,
             ConcertId = bo.ConcertId,
             ConcertTitle = bo.ConcertTitle,
+            IsMainSetlist = bo.IsMainSetlist,
             SetName = bo.SetName,
             LinkinpediaUrl = bo.LinkinpediaUrl,
             Acts = bo.Acts.Select(ToDto).ToList(),
@@ -1711,6 +1778,21 @@ internal static class DtoMapper
         ConcertsWithSetlists = bo.ConcertsWithSetlists,
         ConcertsWithoutSetlists = bo.ConcertsWithoutSetlists,
     };
+
+    #endregion
+
+    #region Setlist Game
+
+    public static SetlistGuessConcertLeaderboardEntryDto ToDto(this ConcertLeaderboardEntry entry, UserBo user)
+    {
+        return new SetlistGuessConcertLeaderboardEntryDto
+        {
+            CorrectSongs = entry.CorrectSongsCount,
+            ExactPositions = entry.CorrectPositionsCount,
+            TotalPoints = entry.TotalPoints,
+            User = user.ToPublicDto()
+        };
+    }
 
     #endregion
 }

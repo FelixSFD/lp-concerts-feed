@@ -33,10 +33,14 @@ public abstract class DbIntegrationTestsBase<TTestedDbContext> : IAsyncLifetime 
         optBuilder.UseMySQL(connectionString.ConnectionString);
         DbContext = CreateDbContext(optBuilder.Options);
 
-        await DbContext.Database.EnsureCreatedAsync();
+        await InitializeDatabaseAsync();
     }
 
-    public async Task DisposeAsync()
+    /// <summary>Initializes the database after creating the test context.</summary>
+    protected virtual Task InitializeDatabaseAsync() => DbContext.Database.EnsureCreatedAsync();
+
+    /// <inheritdoc />
+    public virtual async Task DisposeAsync()
     {
         if (DbContext != null) 
             await DbContext.DisposeAsync();

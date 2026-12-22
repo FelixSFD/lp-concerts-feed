@@ -60,6 +60,13 @@ public class SetlistDo : BaseDo, ILinkinpediaLinkable
     [MaxLength(63)]
     [Column("SetName")]
     public string? SetName { get; set; }
+
+    /// <summary>
+    /// Whether this setlist is the main setlist (not rehearsals etc.) for the concert.
+    /// This is used to determine the results of the setlist guessing game.
+    /// </summary>
+    [Column("IsMainSetlist")]
+    public bool IsMainSetlist { get; set; }
     
     /// <inheritdoc/>
     [MaxLength(DataConstants.LinkinpediaUrlLength)]

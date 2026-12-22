@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, viewChild, viewChildren } from '@angular/core';
+import { Component, effect, inject, OnInit, signal, viewChild, viewChildren } from '@angular/core';
 import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import {FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators} from '@angular/forms';
@@ -29,6 +29,10 @@ import {
   SetlistDto,
   UpdateSetlistHeaderRequestDto
 } from '../../../../../modules/lpshows-api/v3';
+import { SetlistGameService } from '../../../../../services/setlist-game.service';
+import {
+  SetlistGameControlsComponent
+} from '../setlist-game-controls/setlist-game-controls.component';
 
 @Component({
   selector: 'app-edit-setlist-page',
@@ -50,7 +54,8 @@ import {
     InputGroup,
     InputGroupAddon,
     Inplace,
-    AutoFocus
+    AutoFocus,
+    SetlistGameControlsComponent
   ],
   templateUrl: './edit-setlist-page.component.html',
   styleUrl: './edit-setlist-page.component.css',
@@ -59,6 +64,7 @@ export class EditSetlistPageComponent implements OnInit {
   private formBuilder = inject(FormBuilder);
   private activeRoute = inject(ActivatedRoute);
   private setlistService = inject(SetlistsService);
+  private setlistGameService = inject(SetlistGameService);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
@@ -101,6 +107,18 @@ export class EditSetlistPageComponent implements OnInit {
   actTitleDraft = signal('');
   isSavingAct = signal(false);
   editedActMissing = signal(false);
+
+  // setlist game status signals
+  protected isMainSetlist = signal<boolean | null>(null);
+
+  private concertIdFieldEnabledEffect = effect(() => {
+    if (this.isMainSetlist()) {
+      this.setlistForm.controls.concertId.disable();
+    } else {
+      this.setlistForm.controls.concertId.enable();
+    }
+  });
+
   ngOnInit() {
     this.activeRoute.params.subscribe(params => {
       const setlistId = Number(params['setlistId']);
@@ -120,11 +138,16 @@ export class EditSetlistPageComponent implements OnInit {
     const entriesVersion = includeFormAndEntries ? ++this.entriesRequestVersion : this.entriesRequestVersion;
     this.isLoadingActs.set(true);
     this.actsLoadFailed.set(false);
+    this.isMainSetlist.set(null);
+
     try {
       const setlistResult = await this.setlistService.getCompleteSetlist(setlistId, false);
       if (this.currentSetlistId() !== setlistId) {
         return;
       }
+
+      this.isMainSetlist.set(setlistResult.isMainSetlist ?? false);
+
       if (actsVersion === this.actsRequestVersion) {
         const acts = [...(setlistResult.acts ?? [])];
         const editingAct = this.setlistActs().find(act => act.actNumber === this.editingActNumber());
@@ -344,8 +367,6 @@ export class EditSetlistPageComponent implements OnInit {
     console.debug("RowReordered: ", event);
     this.isPendingReorder.set(true);
   }
-
-
   async onSaveOrderClicked() {
     console.debug("Save new order...");
     this.isSaving.set(true);

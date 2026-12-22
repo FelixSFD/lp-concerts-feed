@@ -1,5 +1,5 @@
-<div class="table-wrapper position-relative" [class.expanded]="isExpanded$()" id="setlist-container-{{ setlist?.id }}">
-  <div class="collapsible-table">
+<div class="table-wrapper position-relative" [class.expanded]="isExpanded$() || !isCollapsible" id="setlist-container-{{ setlist?.id }}">
+  <div [class.collapsible-table]="isCollapsible">
     <div class="tracklist">
       @for (entry of setlist?.entries ?? []; track entry.id; let i = $index) {
         @if (isActStart(setlist?.entries ?? [], i)) {
@@ -64,18 +64,18 @@
       }
     </div>
 
-    @if (setlist) {
+    @if (setlist && showAlbumChart) {
       <app-setlist-album-chart [setlist]="setlist" />
     }
   </div>
 
   <!-- Fade overlay (only visible when collapsed) -->
-  @if (!isExpanded$()) {
+  @if (!isExpanded$() && isCollapsible) {
     <div class="fade-overlay"></div>
   }
 </div>
 
-<div class="text-center mt-2">
+<div class="text-center mt-2" [class.hidden]="!isCollapsible">
   <p-button
     size="small"
     variant="outlined"
@@ -85,4 +85,6 @@
   />
 </div>
 
-<small>Data provided by <a href="https://lplive.net/about.php/" target="_blank" class="link">LPlive</a>.</small>
+@if (showAttribution) {
+  <small>Data provided by <a href="https://lplive.net/about.php/" target="_blank" class="link">LPlive</a>.</small>
+}

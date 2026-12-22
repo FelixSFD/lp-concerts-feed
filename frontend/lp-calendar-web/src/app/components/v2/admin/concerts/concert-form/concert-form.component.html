@@ -202,6 +202,59 @@
         </div>
       </div>
     </p-card>
+
+    @if (currentConcert()) {
+      <p-card class="mt-3">
+        <ng-template #subtitle>
+          Setlists
+        </ng-template>
+
+        <div class="grid mt-2">
+          <div class="col-12">
+            @if (mainSetlist() != null) {
+              <p-panel [toggleable]="true" [collapsed]="true" class="w-full">
+                <ng-template #header>
+                  <div class="flex w-full align-items-center justify-content-between gap-2">
+                    <div class="flex gap-2 align-items-center">
+                      <span class="font-bold">Main setlist</span>
+                      <span class="text-sm text-gray-500">({{ mainSetlist()?.entries.length }} songs)</span>
+
+                      <button pButton (click)="onEditSetlistClicked(mainSetlist()?.id!)" type="button" aria-label="Edit setlist" size="small" variant="outlined">
+                        Edit
+                      </button>
+                    </div>
+                    <div class="text-xs text-gray-500">
+                      Open for details and game controls
+                    </div>
+                  </div>
+                </ng-template>
+                <ng-template #headericons>
+                  <i class="pi pi-chevron-down transition-transform duration-200 in-aria-expanded:rotate-180"></i>
+                </ng-template>
+                <div>
+                  <app-setlist-game-controls
+                    [concert-id]="currentConcert()?.id!"
+                    [setlist-id]="mainSetlist()?.id!"
+                  />
+                </div>
+
+                <p-divider />
+
+                <div class="flex flex-col text-sm">
+                  <app-setlist [setlist]="mainSetlist()!"
+                               [is-collapsible]="false"
+                               [show-attribution]="false"
+                               [show-album-chart]="false"
+                  />
+                </div>
+              </p-panel>
+            } @else {
+              <p>No main setlist was set for this concert yet.</p>
+            }
+          </div>
+        </div>
+      </p-card>
+    }
   </ng-template>
 
   @if (standalone$) {

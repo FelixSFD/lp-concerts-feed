@@ -1,0 +1,88 @@
+using Common.Utils.Diagnostics;
+using Database.Setlists.DataObjects;
+using Database.Setlists.Repositories;
+using LPCalendar.DataStructure.Setlists;
+using Service.Setlists.Exceptions;
+using Service.Setlists.SetlistGuessing.Scoring;
+
+namespace Service.Setlists;
+
+/// <summary>Reads saved results and explicitly recalculates them when requested.</summary>
+public class SetlistGameResultService(ISetlistGameResultRepository results, SetlistGuessService guesses)
+{
+    /// <summary>Returns the stored result without recalculating it, or null if none exists.</summary>
+    public async Task<FinalScoreResult?> GetSavedScoreAsync(string concertId, string userId, CancellationToken cancellationToken)
+    {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.AddTag("concertId", concertId);
+        activity?.AddTag("userId", userId);
+        
+        var result = await results.GetAsync(concertId, userId, cancellationToken);
+        if (result is null)
+            return null;
+        
+        var guess = await guesses.GetAsync(concertId, userId, cancellationToken)
+                    ?? throw new SetlistGuessNotFoundException(concertId);
+        
+        var setlistId = await guesses.GetEvaluationSetlistAsync(concertId, cancellationToken)
+                        ?? throw new EvaluationSetlistNotFoundException(concertId);
+        
+        var setlist = await guesses.GetSetlistForScoringAsync(setlistId, cancellationToken)
+                      ?? throw new SetlistNotFoundException(setlistId);
+        
+        return SetlistGameResultMapper.ToScore(result, guess, setlist);
+    }
+    
+    public IAsyncEnumerable<ConcertLeaderboardEntry> GetLeaderboardForConcertAsync(string concertId, CancellationToken cancellationToken)
+    {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.AddTag("concertId", concertId);
+
+        return results.GetConcertResultsAsync(concertId, cancellationToken)
+            .Select(DtoMapper.ToLeaderboardEntry);
+    }
+
+    /// <summary>Calculates and atomically saves a new result for a single user's guess.</summary>
+    public async Task<FinalScoreResult> RecalculateAsync(string concertId, string userId,
+        CancellationToken cancellationToken)
+    {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.AddTag("concertId", concertId);
+        activity?.AddTag("userId", userId);
+
+        var (score, guess) = await guesses.GetScoreWithGuessAsync(concertId, userId, cancellationToken);
+        await SaveScoreAsync(concertId, guess, score, cancellationToken);
+        return score;
+    }
+
+    /// <summary>Saves each guess's score, replacing any existing result for that user.</summary>
+    /// <remarks>Each result is saved atomically; earlier saves remain if a later save fails.</remarks>
+    public async Task SaveMultipleAsync(string concertId, IReadOnlyList<(SetlistGuessBo Guess, FinalScoreResult Score)> scores,
+        CancellationToken cancellationToken)
+    {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.AddTag("concertId", concertId);
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (scores.Any(item => item.Guess.ConcertId != concertId))
+            throw new ArgumentException("All guesses must belong to the specified concert.", nameof(scores));
+
+        foreach (var (guess, score) in scores)
+            await SaveScoreAsync(concertId, guess, score, cancellationToken);
+    }
+
+    private async Task SaveScoreAsync(string concertId, SetlistGuessBo guess, FinalScoreResult score,
+        CancellationToken cancellationToken)
+    {
+        var prediction = guess.Entries.Select((entry, position) => new SetlistGuessEntryDo
+        {
+            ConcertId = concertId, UserId = guess.UserId, Position = (uint)position,
+            SongId = entry.Type == SetlistGuessEntryType.Song ? entry.Id : null,
+            SongVariantId = entry.Type == SetlistGuessEntryType.Variant ? entry.Id : null,
+            SongMashupId = entry.Type == SetlistGuessEntryType.Mashup ? entry.Id : null
+        }).ToArray();
+        
+        await results.ReplaceAsync(SetlistGameResultMapper.ToDataObject(score, concertId, guess.UserId), prediction,
+            cancellationToken);
+    }
+}

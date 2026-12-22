@@ -7,6 +7,263 @@ servers:
   - url: /
   - url: http://localhost:5133
 paths:
+  /v3/concerts/{concertId}/setlist-guesses/me:
+    parameters:
+      - name: concertId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [SetlistGuesses]
+      operationId: GetMySetlistGuess
+      summary: Read the authenticated user's guess
+      security:
+        - Bearer: []
+      responses:
+        '200':
+          description: The owner's ordered guess
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessResponse'
+        '401':
+          description: Authentication required
+        '404':
+          description: Concert or guess not found
+    put:
+      tags: [SetlistGuesses]
+      operationId: PutMySetlistGuess
+      summary: Create or replace the authenticated user's guess
+      description: Only accepted while the concert status is Planned and the guess has no saved result. Array order is significant; repeated type and ID pairs are not allowed.
+      security:
+        - Bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetlistGuessRequest'
+      responses:
+        '200':
+          description: Guess replaced
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessResponse'
+        '201':
+          description: Guess created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessResponse'
+        '400':
+          description: Invalid or nonexistent catalog entries
+        '401':
+          description: Authentication required
+        '404':
+          description: Concert not found
+        '409':
+          description: Guessing is closed, the guess has a saved result, or a catalog reference changed concurrently
+    delete:
+      tags: [SetlistGuesses]
+      operationId: DeleteMySetlistGuess
+      summary: Withdraw the authenticated user's guess
+      description: Only accepted while the concert status is Planned and the guess has no saved result.
+      security:
+        - Bearer: []
+      responses:
+        '204':
+          description: Guess deleted
+        '401':
+          description: Authentication required
+        '404':
+          description: Concert or guess not found
+        '409':
+          description: Guessing is closed or the guess has a saved result
+  /v3/concerts/{concertId}/setlist-guesses/me/live-result:
+    parameters:
+      - name: concertId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [ SetlistGuesses ]
+      operationId: GetMySetlistGuessLiveResult
+      deprecated: true
+      summary: Read the live result of the authenticated user's guess which can act as a preview for the points that will be awarded once the concert is completed.
+      security:
+        - Bearer: [ ]
+      responses:
+        '200':
+          description: The owner's live score and ordered setlist comparison
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessLiveResult'
+        '401':
+          description: Authentication required
+        '404':
+          description: Concert or guess not found
+  /v3/concerts/{concertId}/setlist-guesses/results:
+    parameters:
+      - name: concertId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags:
+        - SetlistGuesses
+      operationId: GetLeaderboardForConcert
+      summary: Read the leaderboard of the setlist game for a specific concert
+      responses: 
+        '200':
+          description: All participating users and their scores ordered by score
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessConcertLeaderboard'
+        '404':
+          description: Concert not found
+    post:
+      tags:
+        - SetlistGuesses
+      operationId: TriggerCalculationForConcertAsync
+      summary: Trigger the calculation of setlist game results for a specific concert
+      security:
+        - Bearer: []
+      responses: 
+        '202':
+          description: Calculation triggered
+        '401':
+          description: Authentication required
+        '403':
+          description: Admin role required
+        '404':
+          description: Concert not found
+  /v3/concerts/{concertId}/setlist-guesses/results/users/me:
+    parameters:
+      - name: concertId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [SetlistGuesses]
+      operationId: GetMySetlistGuessResult
+      summary: Read the authenticated user's saved result without recalculation
+      description: Points and rule outcomes remain saved until explicitly recalculated. Comparisons show the current evaluation setlist, which may have changed since scoring.
+      security:
+        - Bearer: []
+      responses:
+        '200':
+          description: The saved score and ordered comparisons with the current evaluation setlist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessLiveResult'
+        '401':
+          description: Authentication required
+        '404':
+          description: No saved result, guess, or current evaluation setlist exists
+  /v3/concerts/{concertId}/setlist-guesses/results/users/{userId}/recalculate:
+    parameters:
+      - name: concertId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [SetlistGuesses]
+      operationId: RecalculateSetlistGuessResult
+      summary: Recalculate and replace one user's saved result
+      description: Requires the Admin role. An existing saved result is replaced only by this explicit operation. A saved result prevents changes to the guess.
+      security:
+        - Bearer: []
+      responses:
+        '200':
+          description: The newly saved score and ordered comparisons
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessLiveResult'
+        '401':
+          description: Authentication required
+        '403':
+          description: Admin role required
+        '404':
+          description: Concert, guess, or evaluation setlist not found
+        '409':
+          description: The guess changed while its result was being calculated; retry the request
+  /v3/concerts/{concertId}/evaluation-setlist:
+    parameters:
+      - name: concertId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [SetlistGuesses]
+      operationId: GetEvaluationSetlist
+      summary: Get the designated evaluation setlist
+      responses:
+        '200':
+          description: Designated setlist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationSetlistResponse'
+        '404':
+          description: Concert or designation not found
+    put:
+      tags: [SetlistGuesses]
+      operationId: PutEvaluationSetlist
+      summary: Designate or replace the evaluation setlist
+      description: Requires the ManageSetlists role. The setlist must belong to this concert.
+      security:
+        - Bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvaluationSetlistRequest'
+      responses:
+        '204':
+          description: Designation saved
+        '400':
+          description: Invalid setlist ID
+        '401':
+          description: Authentication required
+        '403':
+          description: Insufficient permissions
+        '404':
+          description: Concert or matching setlist not found
+        '409':
+          description: Setlist changed concurrently
+    delete:
+      tags: [SetlistGuesses]
+      operationId: DeleteEvaluationSetlist
+      summary: Clear the evaluation setlist designation
+      description: Requires the ManageSetlists role.
+      security:
+        - Bearer: []
+      responses:
+        '204':
+          description: Designation cleared
+        '401':
+          description: Authentication required
+        '403':
+          description: Insufficient permissions
+        '404':
+          description: Concert or designation not found
   /v3/notifications/push/endpoint:
     put:
       tags: [PushNotifications]
@@ -4697,6 +4954,184 @@ components:
         type: string
   
   schemas:
+    SetlistGuessItemType:
+      type: string
+      enum: [song, variant, mashup, empty]
+    SetlistGuessItem:
+      type: object
+      required: [type]
+      properties:
+        type:
+          $ref: '#/components/schemas/SetlistGuessItemType'
+        id:
+          type: integer
+          format: int64
+          nullable: true
+          minimum: 1
+          maximum: 4294967295
+          description: Null or omitted for an empty position; required catalog item ID otherwise.
+    SetlistGuessRequest:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/SetlistGuessItem'
+    SetlistGuessResponseItem:
+      type: object
+      required: [type, id, title]
+      properties:
+        type:
+          $ref: '#/components/schemas/SetlistGuessItemType'
+        id:
+          type: integer
+          format: int64
+          nullable: true
+          minimum: 1
+          maximum: 4294967295
+          description: Null for an empty position; otherwise the catalog item ID.
+        title:
+          type: string
+          nullable: true
+          description: Null for an empty position; otherwise the song or mashup title, including the variant name where applicable.
+        albumTitle:
+          type: string
+          nullable: true
+          description: Album of the song or variant's base song, if available. Mashups have no single album.
+    SetlistGuessResponse:
+      type: object
+      required: [concertId, createdAt, entries]
+      properties:
+        concertId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/SetlistGuessResponseItem'
+    
+    SetlistGuessConcertLeaderboardEntry:
+      type: object
+      description: A user's score for a concert, including the number of correct songs and exact positions.
+      required: [user, correctSongs, exactPositions, totalPoints]
+      properties:
+        user:
+          $ref: "#/components/schemas/PublicUser"
+        totalPoints:
+          type: integer
+          format: int32
+          description: Sum of the points the user achieved for this concert
+        correctSongs:
+          type: integer
+          format: int32
+          description: Number of songs the user guessed correctly
+        exactPositions:
+          type: integer
+          format: int32
+          description: Number of songs the user guessed in the exact position
+    
+    SetlistGuessConcertLeaderboard:
+      type: object
+      description: Leaderboard for a concert, ordered by total points descending
+      required: [concertId, users]
+      properties:
+        concertId:
+          type: string
+          description: ID of the concert for which the leaderboard is generated
+        users:
+          type: array
+          description: List of users and their scores for the concert, ordered by total points descending
+          items:
+            $ref: '#/components/schemas/SetlistGuessConcertLeaderboardEntry'
+    
+    SetlistGuessLiveResult:
+      type: object
+      description: A preview of the score against the current evaluation setlist.
+      required: [setlistResults, entryResults, totalPoints]
+      properties:
+        setlistResults:
+          type: array
+          description: Results of rules applied to the entire guess.
+          items:
+            $ref: '#/components/schemas/SetlistGuessRuleResult'
+        entryResults:
+          type: array
+          description: Ordered position-by-position comparison, including positions present in only one setlist.
+          items:
+            $ref: '#/components/schemas/SetlistGuessEntryResult'
+        totalPoints:
+          type: integer
+          format: int32
+          description: Sum of the setlist-level and entry-level points.
+    SetlistGuessRuleResult:
+      type: object
+      description: Points awarded by one scoring rule.
+      required: [ruleId, points, isSuccessful]
+      properties:
+        ruleId:
+          type: string
+          description: Identifier of the scoring rule.
+        points:
+          type: integer
+          format: int32
+        isSuccessful:
+          type: boolean
+    SetlistGuessEntryResult:
+      type: object
+      description: Comparison and scoring breakdown for one position.
+      required: [predictionEntry, actualEntry, ruleResults, totalPoints]
+      properties:
+        predictionEntry:
+          type: object
+          nullable: true
+          description: Guessed entry, or null when only the actual setlist has an entry at this position.
+          oneOf:
+            - $ref: '#/components/schemas/SetlistGuessResponseItem'
+            - type: object
+              nullable: true
+              enum: [null]
+        actualEntry:
+          type: object
+          nullable: true
+          description: Actual entry, or null when only the guess has an entry at this position.
+          oneOf:
+            - $ref: '#/components/schemas/SetlistEntry'
+            - type: object
+              nullable: true
+              enum: [null]
+        ruleResults:
+          type: array
+          description: Entry-level rule results; empty when there is no guessed entry.
+          items:
+            $ref: '#/components/schemas/SetlistGuessRuleResult'
+        totalPoints:
+          type: integer
+          format: int32
+          description: Sum of the entry-level rule points.
+    EvaluationSetlistRequest:
+      type: object
+      required: [setlistId]
+      properties:
+        setlistId:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 4294967295
+    EvaluationSetlistResponse:
+      type: object
+      required: [setlistId]
+      properties:
+        setlistId:
+          type: integer
+          format: int64
     RegisterPushEndpointRequest:
       type: object
       required: [deviceToken]
@@ -6406,6 +6841,9 @@ components:
           type: string
           description: Title of the concert
           example: Hamburg 22.09.2024
+        isMainSetlist:
+          type: boolean
+          description: true if this setlist is the main setlist of the concert. If there are multiple setlists for a concert, only one can be the main setlist. This is the setlist used for the setlist guessing game.
         setName:
           type: string
           description: Name of the set
@@ -6432,6 +6870,10 @@ components:
           type: string
           description: Title of the concert
           example: Hamburg 22.09.2024
+          deprecated: true
+        isMainSetlist:
+          type: boolean
+          description: true if this setlist is the main setlist of the concert. If there are multiple setlists for a concert, only one can be the main setlist. This is the setlist used for the setlist guessing game.
         setName:
           type: string
           description: Name of the set
@@ -7105,7 +7547,6 @@ components:
               Fn::Sub: '${BaseProductName}-cognito-authorizer-user-pool'
 
 tags:
-  - name: concerts
   - name: Concerts
   - name: ConcertTypes
   - name: Countries
@@ -7117,3 +7558,5 @@ tags:
   - name: Songs
   - name: Mashups
   - name: Timezones
+  - name: SetlistGuesses
+    description: Endpoints to manage anything related to the "Guess The Set" game

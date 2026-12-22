@@ -45,6 +45,15 @@ export class SetlistComponent implements OnInit {
   @Input({ required: false })
   setlist: Setlist | undefined;
 
+  @Input({ alias: "is-collapsible", required: false })
+  isCollapsible = true;
+
+  @Input({ alias: "show-attribution", required: false })
+  showAttribution = true;
+
+  @Input({ alias: "show-album-chart", required: false })
+  showAlbumChart = true;
+
   // map that stores the artwork for an Apple Music Song ID
   songArtworks$ = signal<Map<string, Artwork>>(new Map<string, Artwork>());
 

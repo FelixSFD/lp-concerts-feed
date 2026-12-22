@@ -2,6 +2,8 @@ using Database.Setlists.DataObjects;
 using Database.Tours.DataObjects;
 using LPCalendar.DataStructure;
 using LPCalendar.DataStructure.Setlists;
+using Service.Setlists.SetlistGuessing.Scoring;
+using Service.Setlists.SetlistGuessing.Scoring.Rules;
 
 namespace Service.Setlists;
 
@@ -10,6 +12,32 @@ namespace Service.Setlists;
 /// </summary>
 public static class DtoMapper
 {
+    /// <summary>Maps a saved guess and its ordered entries to a business object.</summary>
+    public static SetlistGuessBo ToDto(SetlistGuessDo guess) => new()
+    {
+        ConcertId = guess.ConcertId,
+        UserId = guess.UserId,
+        CreatedAt = guess.CreatedAt,
+        UpdatedAt = guess.UpdatedAt,
+        Entries = guess.Entries.OrderBy(entry => entry.Position).Select(ToDto).ToList()
+    };
+
+    /// <summary>Maps one saved catalog reference to a business object.</summary>
+    public static SetlistGuessEntryBo ToDto(SetlistGuessEntryDo entry) =>
+        (entry.SongId, entry.SongVariantId, entry.SongMashupId) switch
+        {
+            (uint songId, null, null) when entry.Song is { } song =>
+                new SetlistGuessEntryBo(SetlistGuessEntryType.Song, songId, song.Title, song.Album?.Title),
+            (null, uint variantId, null) when entry.SongVariant is { Song: { } song } variant =>
+                new SetlistGuessEntryBo(SetlistGuessEntryType.Variant, variantId,
+                    string.IsNullOrEmpty(variant.VariantName) ? song.Title : GetEntryTitleForSongVariant(song, variant)!,
+                    song.Album?.Title),
+            (null, null, uint mashupId) when entry.SongMashup is { } mashup =>
+                new SetlistGuessEntryBo(SetlistGuessEntryType.Mashup, mashupId, mashup.Title, null),
+            (null, null, null) => new SetlistGuessEntryBo(SetlistGuessEntryType.Empty, null, null, null),
+            _ => throw new InvalidOperationException("A guess entry must be empty or reference exactly one loaded catalog item.")
+        };
+
     /// <summary>
     /// Maps a <see cref="AlbumDo"/> to <see cref="AlbumBo"/>
     /// </summary>
@@ -180,6 +208,7 @@ public static class DtoMapper
             Id = setlistDo.Id,
             ConcertId = setlistDo.ConcertId,
             ConcertTitle = setlistDo.ConcertTitle,
+            IsMainSetlist = setlistDo.IsMainSetlist,
             SetName = setlistDo.SetName,
             LinkinpediaUrl = setlistDo.LinkinpediaUrl,
             Entries = entries.Select(ToDto).ToList(),
@@ -199,6 +228,7 @@ public static class DtoMapper
             Id = setlistDo.Id,
             ConcertId = setlistDo.ConcertId,
             ConcertTitle = setlistDo.ConcertTitle,
+            IsMainSetlist = setlistDo.IsMainSetlist,
             SetName = setlistDo.SetName,
             LinkinpediaUrl = setlistDo.LinkinpediaUrl
         };
@@ -349,4 +379,22 @@ public static class DtoMapper
             DeletedAt = concert.DeletedAt
         };
     }
+
+    #region Setlist Game
+
+    public static ConcertLeaderboardEntry ToLeaderboardEntry(this SetlistGameResultDo dataObject)
+    {
+        // note that we don't need to check the score here. We only want the number of songs
+        var correctSongPositionsCount = dataObject
+            .Details
+            .Count(detail => detail is { RuleId: ExactPositionRule.RuleId, WasSuccessful: true });
+        
+        var correctSongsAnyPositionCount = dataObject
+            .Details
+            .Count(detail => detail is { RuleId: CorrectSongAtAnyPositionRule.RuleId, WasSuccessful: true });
+        
+        return new ConcertLeaderboardEntry(dataObject.UserId, dataObject.TotalScore, correctSongsAnyPositionCount, correctSongPositionsCount);
+    }
+
+    #endregion
 }

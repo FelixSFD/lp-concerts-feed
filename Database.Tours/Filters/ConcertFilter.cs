@@ -53,9 +53,20 @@ public class ConcertFilter : IQueryFilter<ConcertDo>
     /// Filter for concert after a specific date. If null, no filter is applied
     /// </summary>
     public DateTimeOffset? After { get; set; }
+
+    /// <summary>
+    /// Filter for concerts with any of the specified statuses. If null, no filter is applied.
+    /// </summary>
+    public List<ConcertDo.ConcertStatus>? StatusIn { get; set; } = null;
     
     public IQueryable<ConcertDo> ApplyTo(IQueryable<ConcertDo> query)
     {
+        // filter for status
+        if (StatusIn is not null && StatusIn.Count > 0)
+        {
+            query = query.Where(c => StatusIn.Contains(c.Status));
+        }
+        
         // filter for tour
         if (!string.IsNullOrEmpty(TourId))
         {

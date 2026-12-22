@@ -1,14 +1,14 @@
-import { Component, EventEmitter, inject, Input, OnInit, Output, signal, ViewChild } from '@angular/core';
+import { Component, effect, EventEmitter, inject, Input, OnInit, Output, signal, ViewChild } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   ConcertDetailsDto,
   ConcertStatusValueDto,
-  ImportConcertPreviewDto,
+  ImportConcertPreviewDto, ProblemDetailsDto, SetlistDto,
   TourDto,
   VenueDto
 } from '../../../../../modules/lpshows-api/v3';
-import { Button } from 'primeng/button';
+import { Button, ButtonDirective } from 'primeng/button';
 import { Card } from 'primeng/card';
 import { Divider } from 'primeng/divider';
 import { FloatLabel } from 'primeng/floatlabel';
@@ -35,7 +35,21 @@ import { filter, firstValueFrom, tap } from 'rxjs';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { FileProgressEvent, FileUpload, FileUploadHandlerEvent } from 'primeng/fileupload';
 import { environment } from '../../../../../../environments/environment';
-import { HttpClient, HttpEvent, HttpEventType, HttpHeaders, HttpRequest, HttpResponse } from '@angular/common/http';
+import {
+  HttpClient,
+  HttpErrorResponse,
+  HttpEvent,
+  HttpEventType,
+  HttpHeaders,
+  HttpRequest,
+  HttpResponse
+} from '@angular/common/http';
+import { SetlistGameService } from '../../../../../services/setlist-game.service';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
+import { SetlistComponent } from '../../../setlists/setlist/setlist.component';
+import { Setlist } from '../../../../../data/setlists/setlist';
+import { Panel } from 'primeng/panel';
+import { SetlistGameControlsComponent } from '../../setlists/setlist-game-controls/setlist-game-controls.component';
 
 @Component({
   selector: 'app-concert-form',
@@ -59,15 +73,21 @@ import { HttpClient, HttpEvent, HttpEventType, HttpHeaders, HttpRequest, HttpRes
     ImportConcertDialogContentComponent,
     ToggleSwitch,
     FileUpload,
+    SetlistComponent,
+    Panel,
+    ButtonDirective,
+    SetlistGameControlsComponent,
   ],
   templateUrl: './concert-form.component.html',
   styleUrl: './concert-form.component.css',
 })
 export class ConcertFormComponent implements OnInit {
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private formBuilder = inject(FormBuilder);
   private concertsService = inject(ConcertsService);
   private http = inject(HttpClient);
+  private setlistGameService = inject(SetlistGameService);
 
   @Input("is-saving")
   isSaving$: boolean = false;
@@ -98,6 +118,31 @@ export class ConcertFormComponent implements OnInit {
   scheduleIsUploading = signal(false);
 
   protected currentConcert = signal<ConcertDetailsDto | null>(null);
+
+  /**
+   * ID of the main setlist for this concert or null, if the main setlist is not set for this concert yet.
+   */
+  protected mainSetlist = signal<Setlist | null>(null);
+
+  private updateMainSetlistEffect = effect(() => {
+    const concert = this.currentConcert();
+    if (concert) {
+      this.setlistGameService.GetMainSetlistForConcert(concert.id).then(setlist => {
+        this.mainSetlist.set(setlist);
+      })
+      .catch(err => {
+        console.debug("Failed to load main setlist for concert", concert.id, err);
+        const problem: ProblemDetailsDto | undefined = err instanceof HttpErrorResponse ? err as unknown as ProblemDetailsDto : undefined;
+        if (problem?.status !== 404) {
+          this.problemDetailsToastService.showError(problem, 'Could not load main setlist for concert!');
+        } else {
+          console.debug("No main setlist for concert", concert.id);
+        }
+      });
+    } else {
+      this.mainSetlist.set(null);
+    }
+  });
 
   concertForm = this.formBuilder.group({
     concertStatus: new FormControl<ConcertStatusValueDto>(ConcertStatusValueDto.Planned, [Validators.required]),
@@ -194,12 +239,15 @@ export class ConcertFormComponent implements OnInit {
       return null;
     }
 
+    console.debug("Timezone from venue: ", timezone);
+
     // Convert to the selected timezone
     const localDateTime = DateTime.fromJSDate(postedStartTime); // Interpret as local datetime
-    const zonedDateTime = localDateTime.setZone(timezone!, {keepLocalTime: true});
+    const zonedDateTime = DateTime.fromJSDate(postedStartTime, {zone: timezone});
 
     console.log('Original datetime-local value:', postedStartTime);
-    console.log('Converted datetime in selected timezone:', zonedDateTime.toString());
+    console.log('Converted datetime in selected timezone:', zonedDateTime.toISO());
+    console.debug("Timezone of zonedDateTime:", zonedDateTime.zone.name);
 
     // Normal Doors Time
     let doorsDateTime: DateTime | null = null;
@@ -248,29 +296,29 @@ export class ConcertFormComponent implements OnInit {
 
   public fillFormWith(concert: ConcertDetailsDto) {
     console.debug("Filling form with concert: ", concert);
-    let postedStartDateTimeVenueLocal = concert.postedStartTime == undefined ? null : DateTime.fromISO(concert.postedStartTime, {zone: concert.venue.timeZoneId});
-    let postedStartDateTimeClientLocal = postedStartDateTimeVenueLocal?.setZone(DateTime.local().zone, {keepLocalTime: false})
+    let postedStartDateTime = concert.postedStartTime == undefined ? null : DateTime.fromISO(concert.postedStartTime);
+    let postedStartDateTimeVenueLocal = postedStartDateTime?.setZone(concert.venue.timeZoneId!, {keepLocalTime: true});
     let postedStartDateTimeJs = postedStartDateTimeVenueLocal == null ? null : new Date(postedStartDateTimeVenueLocal!.year, postedStartDateTimeVenueLocal!.month - 1, postedStartDateTimeVenueLocal?.day, postedStartDateTimeVenueLocal?.hour, postedStartDateTimeVenueLocal?.minute, postedStartDateTimeVenueLocal?.second);
     console.debug("Posted start time raw string: ", concert.postedStartTime);
     console.debug("Posted start time JS Date: ", postedStartDateTimeJs);
-    console.debug("Posted start time: ", postedStartDateTimeVenueLocal?.toISO(), postedStartDateTimeClientLocal?.toISO());
+    console.debug("Posted start time: ", postedStartDateTimeVenueLocal?.toISO(), postedStartDateTimeVenueLocal?.toISO());
     console.debug("Venue time zone: ", concert.venue.timeZoneId);
 
     let lpuEarlyEntryDateTimeUtc = concert.lpuEarlyEntryTime == undefined ? null : DateTime.fromISO(concert.lpuEarlyEntryTime);
-    let lpuEarlyEntryDateTime = lpuEarlyEntryDateTimeUtc?.setZone(concert.venue.timeZoneId!, {keepLocalTime: false})
+    let lpuEarlyEntryDateTime = lpuEarlyEntryDateTimeUtc?.setZone(concert.venue.timeZoneId!, {keepLocalTime: true})
     let lpuEarlyEntryDateTimeIsoStr = lpuEarlyEntryDateTime?.toISOTime();
     console.log("LPU EE: " + lpuEarlyEntryDateTimeIsoStr);
 
     console.debug("Doors time string: ", concert.doorsTime);
     let doorsDateTime = concert.doorsTime == undefined ? null : DateTime.fromISO(concert.doorsTime);
     console.debug("doorsDateTime:", doorsDateTime?.toString());
-    let doorsDateTimeVenue = doorsDateTime?.setZone(concert.venue.timeZoneId!, {keepLocalTime: false})
+    let doorsDateTimeVenue = doorsDateTime?.setZone(concert.venue.timeZoneId!, {keepLocalTime: true})
     console.debug("doorsDateTimeVenue:", doorsDateTimeVenue?.toString());
     let doorsDateTimeIsoStr = doorsDateTimeVenue?.toISOTime();
     console.log("Doors at: " + doorsDateTimeIsoStr);
 
     let lpStageDateTimeUtc = concert.mainStageTime == undefined ? null : DateTime.fromISO(concert.mainStageTime);
-    let lpStageDateTime = lpStageDateTimeUtc?.setZone(concert.venue.timeZoneId!, {keepLocalTime: false})
+    let lpStageDateTime = lpStageDateTimeUtc?.setZone(concert.venue.timeZoneId!, {keepLocalTime: true})
     let lpStageDateTimeIsoStr = lpStageDateTime?.toISOTime();
     console.log("LP on stage at: " + lpStageDateTimeIsoStr);
 
@@ -553,8 +601,14 @@ export class ConcertFormComponent implements OnInit {
     console.debug("Upload Progress event:", event);
   }
 
+
+  onEditSetlistClicked(setlistId: number) {
+    window.open(`/admin/setlists/${setlistId}`, '_blank');
+  }
+
   protected readonly timezones = timezones;
   protected readonly environment = environment;
+  protected readonly signal = signal;
 }
 
 export class ConcertFormContent {

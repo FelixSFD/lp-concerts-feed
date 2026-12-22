@@ -1,5 +1,6 @@
 using System.Configuration;
 using System.Diagnostics;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Amazon;
 using Amazon.CognitoIdentityProvider;
@@ -77,6 +78,15 @@ builder.Services.AddOpenTelemetry()
                     // exclude OPTIONS
                     if (httpContext.Request.Method == "OPTIONS")
                         return false;
+                    
+                    // Exclude some static files (like Quartz dashboard assets) from tracing
+                    if (httpContext.Request.Path.StartsWithSegments("/assets") ||
+                        httpContext.Request.Path.StartsWithSegments("/_content") ||
+                        httpContext.Request.Path.StartsWithSegments("/_blazor") ||
+                        httpContext.Request.Path.StartsWithSegments("/_framework") ||
+                        httpContext.Request.Path.StartsWithSegments("/swagger") ||
+                        httpContext.Request.Path.StartsWithSegments("/swagger-ui"))
+                        return false;
 
                     // Exclude health check and metrics endpoints from tracing
                     return !httpContext.Request.Path.StartsWithSegments("/health") 
@@ -85,6 +95,7 @@ builder.Services.AddOpenTelemetry()
             })
             .AddEntityFrameworkCoreInstrumentation()
             .AddSource(ActivitySourceProvider.ActivitySourceName)
+            .AddSource(QuartzInstrumentation.ActivitySourceName)
             .AddOtlpExporter();
     })
     .WithLogging(logging =>
@@ -426,6 +437,7 @@ builder.Services.AddControllers(options =>
     })
     .AddJsonOptions(options =>
     {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<SetlistGuessItemTypeDto>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<RegisterPushEndpointRequestDto.ConcertRemindersStatusEnum>(allowIntegerValues: false));
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<RegisterPushEndpointRequestDto.MainStageTimeUpdatesStatusEnum>(allowIntegerValues: false));
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
@@ -465,6 +477,9 @@ using (var scope = app.Services.CreateScope())
     
     // Make sure some ConcertTypes exist
     await toursDb.SeedConcertTypes();
+    
+    var setlistsDb = scope.ServiceProvider.GetRequiredService<SetlistsDbContext>();
+    await setlistsDb.Database.MigrateAsync();
     
     var usersDb = scope.ServiceProvider.GetRequiredService<UsersDbContext>();
     await usersDb.Database.MigrateAsync();
