@@ -8,7 +8,7 @@ import {
   TourDto,
   VenueDto
 } from '../../../../../modules/lpshows-api/v3';
-import { Button } from 'primeng/button';
+import { Button, ButtonDirective } from 'primeng/button';
 import { Card } from 'primeng/card';
 import { Divider } from 'primeng/divider';
 import { FloatLabel } from 'primeng/floatlabel';
@@ -74,6 +74,7 @@ import { Panel } from 'primeng/panel';
     FileUpload,
     SetlistComponent,
     Panel,
+    ButtonDirective,
   ],
   templateUrl: './concert-form.component.html',
   styleUrl: './concert-form.component.css',
@@ -596,6 +597,11 @@ export class ConcertFormComponent implements OnInit {
 
   onUploadProgress(event: FileProgressEvent) {
     console.debug("Upload Progress event:", event);
+  }
+
+
+  onEditSetlistClicked(setlistId: number) {
+    window.open(`/admin/setlists/${setlistId}`, '_blank');
   }
 
   protected readonly timezones = timezones;

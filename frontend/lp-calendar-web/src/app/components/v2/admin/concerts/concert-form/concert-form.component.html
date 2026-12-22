@@ -211,7 +211,17 @@
       <div class="grid mt-2">
         <div class="col-12">
           @if (mainSetlist() != null) {
-            <p-panel header="Main setlist" [toggleable]="true" [collapsed]="true" class="w-full">
+            <p-panel [toggleable]="true" [collapsed]="true" class="w-full">
+              <ng-template #header>
+                <div class="flex gap-2 align-items-center">
+                  <span class="font-bold">Main setlist</span>
+                  <span class="text-sm text-gray-500">({{ mainSetlist()?.entries.length }} songs)</span>
+
+                  <button pButton (click)="onEditSetlistClicked(mainSetlist()?.id!)" type="button" aria-label="Edit setlist" size="small" variant="outlined">
+                    Edit
+                  </button>
+                </div>
+              </ng-template>
               <ng-template #headericons>
                 <i class="pi pi-chevron-down transition-transform duration-200 in-aria-expanded:rotate-180"></i>
               </ng-template>
