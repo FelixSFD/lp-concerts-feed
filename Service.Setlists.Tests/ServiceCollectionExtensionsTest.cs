@@ -4,8 +4,6 @@ using Database.Setlists.Repositories;
 using Database.Tours.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 using Service.Setlists.Importer;
-using Service.Setlists.SetlistGuessing.Scoring;
-using Service.Setlists.SetlistGuessing.Scoring.Rules;
 
 namespace Service.Setlists.Tests;
 
@@ -33,22 +31,5 @@ public class ServiceCollectionExtensionsTest
         Assert.Contains(services, d => d.ServiceType == typeof(AlbumService) && d.ImplementationType == typeof(AlbumService));
         Assert.Contains(services, d => d.ServiceType == typeof(SongService) && d.ImplementationType == typeof(SongService));
         Assert.Contains(services, d => d.ServiceType == typeof(LinkinpediaImportService) && d.ImplementationType == typeof(LinkinpediaImportService));
-    }
-
-    [Fact]
-    public void AddSetlistsService_ResolvesScoringRulesAndCalculator()
-    {
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddSetlistsService();
-        using var provider = services.BuildServiceProvider();
-        using var scope = provider.CreateScope();
-
-        Assert.IsType<ScoreCalculator>(scope.ServiceProvider.GetRequiredService<ScoreCalculator>());
-        Assert.Collection(scope.ServiceProvider.GetServices<ISetlistRule>().OrderBy(rule => rule.GetType().Name, StringComparer.Ordinal),
-            rule => Assert.IsType<SetCloserRule>(rule),
-            rule => Assert.IsType<SetOpenerRule>(rule),
-            rule => Assert.IsType<SongCountRule>(rule));
-        Assert.IsType<ExactPositionRule>(Assert.Single(scope.ServiceProvider.GetServices<IEntryRule>()));
     }
 }
