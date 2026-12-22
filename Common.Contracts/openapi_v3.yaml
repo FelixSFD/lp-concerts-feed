@@ -143,6 +143,36 @@ paths:
           description: Admin role required
         '404':
           description: Concert not found
+  /v3/concerts/{concertId}/setlist-guesses/results/users/{userId}:
+    parameters:
+      - name: concertId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [ SetlistGuesses ]
+      operationId: GetGameResultForUser
+      summary: Read the user's saved result without recalculation
+      description: Points and rule outcomes remain saved until explicitly recalculated. Comparisons show the current evaluation setlist, which may have changed since scoring.
+      security:
+        - Bearer: [ ]
+      responses:
+        '200':
+          description: The saved score and ordered comparisons with the current evaluation setlist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessLiveResult'
+        '401':
+          description: Authentication required
+        '404':
+          description: No saved result, guess, or current evaluation setlist exists
   /v3/concerts/{concertId}/setlist-guesses/results/users/me:
     parameters:
       - name: concertId

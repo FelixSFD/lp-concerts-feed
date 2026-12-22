@@ -26,7 +26,7 @@ public class SetlistGameResultsController(SetlistGameResultService service, User
     [Authorize]
     [HttpGet("users/me")]
     [OutputCache(PolicyName = CachePolicyNames.SetlistGameResultForConcertDynamic, Duration = CacheExpiration.Maximum, Tags = [CacheTags.SetlistGameResultsAll])]
-    public async Task<ActionResult<SetlistGuessLiveResultDto>> GetMyResult(string concertId,
+    public async Task<ActionResult<SetlistGuessLiveResultDto>> GetMyResultAsync(string concertId,
         CancellationToken cancellationToken)
     {
         var userId = HttpContext.GetUserId();
@@ -34,11 +34,21 @@ public class SetlistGameResultsController(SetlistGameResultService service, User
         var result = await service.GetSavedScoreAsync(concertId, userId, cancellationToken);
         return result is null ? NotFound() : Ok(result.ToDto());
     }
+    
+    /// <summary>Returns the user's saved result, if one exists.</summary>
+    [HttpGet("users/{userId}")]
+    [OutputCache(PolicyName = CachePolicyNames.SetlistGameResultForConcertDynamic, Duration = CacheExpiration.Maximum, Tags = [CacheTags.SetlistGameResultsAll])]
+    public async Task<ActionResult<SetlistGuessLiveResultDto>> GetGameResultForUserAsync(string concertId, string userId,
+        CancellationToken cancellationToken)
+    {
+        var result = await service.GetSavedScoreAsync(concertId, userId, cancellationToken);
+        return result is null ? NotFound() : Ok(result.ToDto());
+    }
 
     /// <summary>Explicitly recalculates and replaces one user's saved result.</summary>
     [AuthorizeRoles]
     [HttpPost("users/{userId}/recalculate")]
-    public async Task<ActionResult<SetlistGuessLiveResultDto>> RecalculateResult(string concertId, string userId,
+    public async Task<ActionResult<SetlistGuessLiveResultDto>> RecalculateResultAsync(string concertId, string userId,
         CancellationToken cancellationToken)
     {
         var result = await service.RecalculateAsync(concertId, userId, cancellationToken);
@@ -53,7 +63,7 @@ public class SetlistGameResultsController(SetlistGameResultService service, User
     /// <returns></returns>
     [HttpGet]
     [OutputCache(PolicyName = CachePolicyNames.SetlistGameResultForConcertDynamic, Duration = CacheExpiration.Maximum, Tags = [CacheTags.SetlistGameResultsAll])]
-    public async Task<ActionResult<SetlistGuessConcertLeaderboardDto>> GetLeaderboardForConcert(string concertId, CancellationToken cancellationToken)
+    public async Task<ActionResult<SetlistGuessConcertLeaderboardDto>> GetLeaderboardForConcertAsync(string concertId, CancellationToken cancellationToken)
     {
         var leaderboardEntries = await service.GetLeaderboardForConcertAsync(concertId, cancellationToken)
             .OrderByDescending(entry => entry.TotalPoints)
