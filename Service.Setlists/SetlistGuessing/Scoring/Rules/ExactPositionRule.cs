@@ -6,8 +6,10 @@ namespace Service.Setlists.SetlistGuessing.Scoring.Rules;
 [SetlistGuesserScoringRule]
 public sealed class ExactPositionRule : EntryScoringRuleBase
 {
+    public const string RuleId = "exact-position";
+    
     /// <inheritdoc />
-    public override string Id => "exact-position";
+    public override string Id => RuleId;
 
     /// <inheritdoc />
     protected override int PointsOnSuccess => 5;

@@ -4,7 +4,9 @@ namespace Service.Setlists.SetlistGuessing.Scoring.Rules;
 [SetlistGuesserScoringRule]
 public sealed class SongCountRule : SetlistScoringRuleBase
 {
-    public override string Id => "song-count";
+    public const string RuleId = "song-count";
+    
+    public override string Id => RuleId;
     
     protected override int PointsOnSuccess => 2;
 

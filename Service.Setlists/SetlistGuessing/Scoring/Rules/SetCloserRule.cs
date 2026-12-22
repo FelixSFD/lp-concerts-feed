@@ -6,7 +6,9 @@ namespace Service.Setlists.SetlistGuessing.Scoring.Rules;
 [SetlistGuesserScoringRule]
 public sealed class SetCloserRule : SetlistScoringRuleBase
 {
-    public override string Id => "set-closer";
+    public const string RuleId = "set-closer";
+    
+    public override string Id => RuleId;
     
     protected override int PointsOnSuccess => 4;
 
