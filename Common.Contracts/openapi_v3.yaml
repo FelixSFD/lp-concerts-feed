@@ -113,6 +113,20 @@ paths:
         required: true
         schema:
           type: string
+    get:
+      tags:
+        - SetlistGuesses
+      operationId: GetLeaderboardForConcert
+      summary: Read the leaderboard of the setlist game for a specific concert
+      responses: 
+        '200':
+          description: All participating users and their scores ordered by score
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessConcertLeaderboard'
+        '404':
+          description: Concert not found
     post:
       tags:
         - SetlistGuesses
@@ -5003,6 +5017,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SetlistGuessResponseItem'
+    
+    SetlistGuessConcertLeaderboardEntry:
+      type: object
+      description: A user's score for a concert, including the number of correct songs and exact positions.
+      required: [user, correctSongs, exactPositions, totalPoints]
+      properties:
+        user:
+          $ref: "#/components/schemas/PublicUser"
+        totalPoints:
+          type: integer
+          format: int32
+          description: Sum of the points the user achieved for this concert
+        correctSongs:
+          type: integer
+          format: int32
+          description: Number of songs the user guessed correctly
+        exactPositions:
+          type: integer
+          format: int32
+          description: Number of songs the user guessed in the exact position
+    
+    SetlistGuessConcertLeaderboard:
+      type: object
+      description: Leaderboard for a concert, ordered by total points descending
+      required: [concertId, users]
+      properties:
+        concertId:
+          type: string
+          description: ID of the concert for which the leaderboard is generated
+        users:
+          type: array
+          description: List of users and their scores for the concert, ordered by total points descending
+          items:
+            $ref: '#/components/schemas/SetlistGuessConcertLeaderboardEntry'
+    
     SetlistGuessLiveResult:
       type: object
       description: A preview of the score against the current evaluation setlist.

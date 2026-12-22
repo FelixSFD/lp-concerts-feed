@@ -20,6 +20,17 @@ public class SqlSetlistGameResultRepository(SetlistsDbContext db) : ISetlistGame
             .SingleOrDefaultAsync(r => r.ConcertId == concertId && r.UserId == userId && r.DeletedAt == null,
                 cancellationToken);
     }
+    
+    /// <inheritdoc />
+    public IAsyncEnumerable<SetlistGameResultDo> GetConcertResultsAsync(string concertId, CancellationToken cancellationToken)
+    {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.AddTag("concertId", concertId);
+        
+        return db.SetlistGameResults.AsNoTracking().AsSingleQuery()
+            .Where(r => r.ConcertId == concertId && r.DeletedAt == null)
+            .AsAsyncEnumerable();
+    }
 
     /// <inheritdoc />
     public async Task ReplaceAsync(SetlistGameResultDo result, IReadOnlyList<SetlistGuessEntryDo> prediction,

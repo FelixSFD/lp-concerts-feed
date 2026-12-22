@@ -32,6 +32,15 @@ public class SetlistGameResultService(ISetlistGameResultRepository results, Setl
         
         return SetlistGameResultMapper.ToScore(result, guess, setlist);
     }
+    
+    public IAsyncEnumerable<ConcertLeaderboardEntry> GetLeaderboardForConcertAsync(string concertId, CancellationToken cancellationToken)
+    {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.AddTag("concertId", concertId);
+
+        return results.GetConcertResultsAsync(concertId, cancellationToken)
+            .Select(DtoMapper.ToLeaderboardEntry);
+    }
 
     /// <summary>Calculates and atomically saves a new result for a single user's guess.</summary>
     public async Task<FinalScoreResult> RecalculateAsync(string concertId, string userId,

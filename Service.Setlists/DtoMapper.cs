@@ -2,6 +2,8 @@ using Database.Setlists.DataObjects;
 using Database.Tours.DataObjects;
 using LPCalendar.DataStructure;
 using LPCalendar.DataStructure.Setlists;
+using Service.Setlists.SetlistGuessing.Scoring;
+using Service.Setlists.SetlistGuessing.Scoring.Rules;
 
 namespace Service.Setlists;
 
@@ -377,4 +379,22 @@ public static class DtoMapper
             DeletedAt = concert.DeletedAt
         };
     }
+
+    #region Setlist Game
+
+    public static ConcertLeaderboardEntry ToLeaderboardEntry(this SetlistGameResultDo dataObject)
+    {
+        // note that we don't need to check the score here. We only want the number of songs
+        var correctSongPositionsCount = dataObject
+            .Details
+            .Count(detail => detail.RuleId == ExactPositionRule.RuleId);
+        
+        var correctSongsAnyPositionCount = dataObject
+            .Details
+            .Count(detail => detail.RuleId == CorrectSongAtAnyPositionRule.RuleId);
+        
+        return new ConcertLeaderboardEntry(dataObject.UserId, dataObject.TotalScore, correctSongPositionsCount, correctSongsAnyPositionCount);
+    }
+
+    #endregion
 }

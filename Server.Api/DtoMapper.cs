@@ -1780,4 +1780,19 @@ internal static class DtoMapper
     };
 
     #endregion
+
+    #region Setlist Game
+
+    public static SetlistGuessConcertLeaderboardEntryDto ToDto(this ConcertLeaderboardEntry entry, UserBo user)
+    {
+        return new SetlistGuessConcertLeaderboardEntryDto
+        {
+            CorrectSongs = entry.CorrectSongsCount,
+            ExactPositions = entry.CorrectPositionsCount,
+            TotalPoints = entry.TotalPoints,
+            User = user.ToPublicDto()
+        };
+    }
+
+    #endregion
 }
