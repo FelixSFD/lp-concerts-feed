@@ -106,7 +106,7 @@ public class ConcertStatusUpdaterJob(
         var computedStartTime = concert.ComputedStartTime;
         var computedEndTime = concert.ExpectedEndTime + TimeSpan.FromMinutes(15); // Add a 15-minute buffer to the expected end time
         var previousStatus = concert.Status;
-        if (computedStartTime <= referenceDateTime)
+        if (computedStartTime <= referenceDateTime && previousStatus == ConcertDto.ConcertStatusValue.Planned)
         {
             // The concert has started, update its status to "running"
             concert.Status = ConcertDto.ConcertStatusValue.Running;
