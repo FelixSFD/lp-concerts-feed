@@ -30,6 +30,9 @@ import {
   UpdateSetlistHeaderRequestDto
 } from '../../../../../modules/lpshows-api/v3';
 import { SetlistGameService } from '../../../../../services/setlist-game.service';
+import {
+  SetlistGameControlsComponent
+} from '../setlist-game-controls/setlist-game-controls.component';
 
 @Component({
   selector: 'app-edit-setlist-page',
@@ -51,7 +54,8 @@ import { SetlistGameService } from '../../../../../services/setlist-game.service
     InputGroup,
     InputGroupAddon,
     Inplace,
-    AutoFocus
+    AutoFocus,
+    SetlistGameControlsComponent
   ],
   templateUrl: './edit-setlist-page.component.html',
   styleUrl: './edit-setlist-page.component.css',
@@ -363,168 +367,6 @@ export class EditSetlistPageComponent implements OnInit {
     console.debug("RowReordered: ", event);
     this.isPendingReorder.set(true);
   }
-
-
-  onRemoveMainSetlistClicked() {
-    const concertId = this.setlistForm.controls.concertId.getRawValue();
-    if (!concertId) {
-      console.debug("Concert ID is not set, cannot remove main setlist");
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Failed to remove main setlist!',
-        detail: 'Concert ID is not set.'
-      });
-      return;
-    }
-
-    this.confirmationService.confirm({
-      message: 'Do you want to remove this setlist as the main setlist for the concert?',
-      header: 'Remove main setlist',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Remove main setlist',
-      acceptButtonProps: {
-        severity: 'danger'
-      },
-      rejectLabel: 'Cancel',
-      rejectButtonProps: {
-        severity: 'secondary',
-        outlined: true
-      },
-      accept: async () => {
-        try {
-          this.isMainSetlist.set(null);
-          await this.setlistGameService.UnsetMainSetlist(concertId);
-
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Successfully removed main setlist',
-          });
-
-          this.reloadMainSetlistStatus().then();
-        } catch (err) {
-          let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-          this.problemDetailsToastService.showError(errorResponse, 'Could not remove main setlist');
-        }
-      }
-    });
-  }
-
-
-  onSetMainSetlistClicked() {
-    const concertId = this.setlistForm.controls.concertId.getRawValue();
-    const setlistId = this.currentSetlistId();
-
-    if (!concertId) {
-      console.debug("Concert ID is not set, cannot set main setlist");
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Failed to set main setlist!',
-        detail: 'Concert ID is not set.'
-      });
-      return;
-    }
-
-    this.confirmationService.confirm({
-      message: 'Do you want to set this setlist as the main setlist for the concert?\n<br />This will have an effect on the setlist game results.',
-      header: 'Set as main setlist',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Set main setlist',
-      acceptButtonProps: {
-        severity: 'success'
-      },
-      acceptIcon: 'pi pi-check',
-      rejectLabel: 'Cancel',
-      rejectButtonProps: {
-        severity: 'secondary',
-        outlined: true
-      },
-      accept: async () => {
-        try {
-          this.isMainSetlist.set(null);
-          await this.setlistGameService.SetMainSetlistForConcert(setlistId, concertId);
-
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Successfully set main setlist',
-          });
-
-          this.reloadMainSetlistStatus().then();
-        } catch (err) {
-          let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-          this.problemDetailsToastService.showError(errorResponse, 'Could not set main setlist');
-        }
-      }
-    });
-  }
-
-
-  onTriggerGameResultEvaluationClicked() {
-    const concertId = this.setlistForm.controls.concertId.getRawValue();
-
-    if (!concertId) {
-      console.debug("Concert ID is not set, cannot trigger game result evaluation");
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Failed to trigger game result evaluation!',
-        detail: 'Concert ID is not set.'
-      });
-      return;
-    }
-
-    this.confirmationService.confirm({
-      message: 'Do you want to trigger the game result evaluation for this concert?\n<br />' +
-        'Only do this if you are sure that this is the complete version of the setlist and we don\'t expect any major changes.',
-      header: 'Trigger game result evaluation',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Finish game',
-      acceptButtonProps: {
-        severity: 'warn'
-      },
-      acceptIcon: 'pi pi-check',
-      rejectLabel: 'Cancel',
-      rejectButtonProps: {
-        severity: 'secondary',
-        outlined: true
-      },
-      accept: async () => {
-        try {
-          this.isMainSetlist.set(null);
-          await this.setlistGameService.TriggerGameResultEvaluationForConcert(concertId);
-
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Successfully triggered game result evaluation!',
-          });
-        } catch (err) {
-          let errorResponse: ProblemDetailsDto = err as ProblemDetailsDto;
-          this.problemDetailsToastService.showError(errorResponse, 'Could not trigger game result evaluation');
-        }
-      }
-    });
-  }
-
-
-  private async reloadMainSetlistStatus() {
-    const concertId = this.setlistForm.controls.concertId.getRawValue();
-    if (!concertId) {
-      console.debug("Concert ID is not set, cannot check main setlist status");
-      this.isMainSetlist.set(null);
-      return;
-    }
-
-    await this.setlistGameService.IsMainSetlistForConcert(this.currentSetlistId(), concertId)
-      .then(isMain => {
-        if (this.setlistForm.controls.concertId.getRawValue() === concertId) {
-          this.isMainSetlist.set(isMain);
-        }
-      })
-      .catch(err => {
-        console.debug("Failed to check main setlist status:", err);
-        this.isMainSetlist.set(null);
-      });
-  }
-
-
   async onSaveOrderClicked() {
     console.debug("Save new order...");
     this.isSaving.set(true);
