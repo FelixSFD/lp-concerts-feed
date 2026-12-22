@@ -1,6 +1,7 @@
 using Database.Setlists.DataObjects;
 using Database.Setlists.Repositories;
 using LPCalendar.DataStructure.Setlists;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Service.Setlists.Exceptions;
@@ -234,9 +235,15 @@ public class SetlistGameResultServiceTests
     }
 
     private static SetlistGameResultService CreateService(ISetlistGameResultRepository results,
-        ISetlistGuessRepository guesses, ISetlistRepository setlists) => new(results,
-        new SetlistGuessService(guesses, setlists, new ScoreCalculator([], [], NullLogger<ScoreCalculator>.Instance),
-            NullLogger<SetlistGuessService>.Instance));
+        ISetlistGuessRepository guesses, ISetlistRepository setlists)
+    {
+        var outputCacheStore = Substitute.For<IOutputCacheStore>();
+        return new SetlistGameResultService(results,
+            outputCacheStore,
+            new SetlistGuessService(guesses, setlists,
+                new ScoreCalculator([], [], NullLogger<ScoreCalculator>.Instance),
+                NullLogger<SetlistGuessService>.Instance));
+    }
 }
 
 

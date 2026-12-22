@@ -13,6 +13,7 @@ using LPCalendar.DataStructure.Setlists;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Server.Api.Auth;
@@ -59,8 +60,9 @@ public class SetlistGuessApiTests
 
         var results = Substitute.For<ISetlistGameResultRepository>();
         var schedulerFactory = Substitute.For<Quartz.ISchedulerFactory>();
+        var outputCacheStore = Substitute.For<IOutputCacheStore>();
         var userService = new UserService(Substitute.For<IUserRepository>(), Substitute.For<IAlbumRepository>(), Substitute.For<IUserDirectory>(), NullLogger<UserService>.Instance);
-        var controller = new SetlistGameResultsController(new SetlistGameResultService(results, null!), userService, schedulerFactory, NullLogger<SetlistGameResultsController>.Instance)
+        var controller = new SetlistGameResultsController(new SetlistGameResultService(results, outputCacheStore, null!), userService, schedulerFactory, NullLogger<SetlistGameResultsController>.Instance)
         {
             ControllerContext = new ControllerContext
             {

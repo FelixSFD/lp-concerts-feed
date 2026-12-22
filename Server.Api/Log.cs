@@ -28,4 +28,7 @@ internal static partial class Log
     
     [LoggerMessage(10109, LogLevel.Error, "User '{userId}' has no valid profile. The incoming credentials had a valid ID, but we couldn't find the account in the database.")]
     public static partial void UserHasNoValidProfile(ILogger logger, string userId, Exception? exception = null);
+    
+    [LoggerMessage(10110, LogLevel.Trace, "Added output-cache tag for setlist game result for concert: {concertId}")]
+    public static partial void AddedOutputCacheTagForSetlistGameResult(ILogger logger, string concertId);
 }

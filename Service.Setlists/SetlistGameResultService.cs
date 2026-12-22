@@ -1,14 +1,16 @@
+using Common.Utils;
 using Common.Utils.Diagnostics;
 using Database.Setlists.DataObjects;
 using Database.Setlists.Repositories;
 using LPCalendar.DataStructure.Setlists;
+using Microsoft.AspNetCore.OutputCaching;
 using Service.Setlists.Exceptions;
 using Service.Setlists.SetlistGuessing.Scoring;
 
 namespace Service.Setlists;
 
 /// <summary>Reads saved results and explicitly recalculates them when requested.</summary>
-public class SetlistGameResultService(ISetlistGameResultRepository results, SetlistGuessService guesses)
+public class SetlistGameResultService(ISetlistGameResultRepository results, IOutputCacheStore outputCacheStore, SetlistGuessService guesses)
 {
     /// <summary>Returns the stored result without recalculating it, or null if none exists.</summary>
     public async Task<FinalScoreResult?> GetSavedScoreAsync(string concertId, string userId, CancellationToken cancellationToken)
@@ -68,10 +70,20 @@ public class SetlistGameResultService(ISetlistGameResultRepository results, Setl
             throw new ArgumentException("All guesses must belong to the specified concert.", nameof(scores));
 
         foreach (var (guess, score) in scores)
-            await SaveScoreAsync(concertId, guess, score, cancellationToken);
+            await SaveScoreAsync(concertId, guess, score, false, cancellationToken);
+        
+        // clear the cache after all results have been saved
+        await InvalidateCacheForConcertResultsAsync(concertId, cancellationToken);
     }
 
     private async Task SaveScoreAsync(string concertId, SetlistGuessBo guess, FinalScoreResult score,
+        CancellationToken cancellationToken)
+    {
+        await SaveScoreAsync(concertId, guess, score, true, cancellationToken);
+    }
+    
+    private async Task SaveScoreAsync(string concertId, SetlistGuessBo guess, FinalScoreResult score,
+        bool invalidateCache,
         CancellationToken cancellationToken)
     {
         var prediction = guess.Entries.Select((entry, position) => new SetlistGuessEntryDo
@@ -84,5 +96,16 @@ public class SetlistGameResultService(ISetlistGameResultRepository results, Setl
         
         await results.ReplaceAsync(SetlistGameResultMapper.ToDataObject(score, concertId, guess.UserId), prediction,
             cancellationToken);
+
+        if (invalidateCache)
+        {
+            await InvalidateCacheForConcertResultsAsync(concertId, cancellationToken);
+        }
+    }
+    
+    private async Task InvalidateCacheForConcertResultsAsync(string concertId, CancellationToken cancellationToken)
+    {
+        // Invalidate the cache for this concert's results, so that the next request will get the updated results
+        await outputCacheStore.EvictByTagAsync(CacheTags.SetlistGameResultForConcert(concertId), cancellationToken);
     }
 }

@@ -1,9 +1,13 @@
 using Common.Contracts.Generated.Models;
 using Common.Server.Auth;
+using Common.Utils;
+using Common.Utils.Cache;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using Quartz;
 using Server.Api.Auth;
+using Server.Api.Cache;
 using Service.Setlists;
 using Service.Setlists.Data;
 using Service.Users;
@@ -21,6 +25,7 @@ public class SetlistGameResultsController(SetlistGameResultService service, User
     /// <summary>Returns the authenticated user's saved result, if one exists.</summary>
     [Authorize]
     [HttpGet("users/me")]
+    [OutputCache(PolicyName = CachePolicyNames.SetlistGameResultForConcertDynamic, Duration = CacheExpiration.Maximum, Tags = [CacheTags.SetlistGameResultsAll])]
     public async Task<ActionResult<SetlistGuessLiveResultDto>> GetMyResult(string concertId,
         CancellationToken cancellationToken)
     {
@@ -47,6 +52,7 @@ public class SetlistGameResultsController(SetlistGameResultService service, User
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
     [HttpGet]
+    [OutputCache(PolicyName = CachePolicyNames.SetlistGameResultForConcertDynamic, Duration = CacheExpiration.Maximum, Tags = [CacheTags.SetlistGameResultsAll])]
     public async Task<ActionResult<SetlistGuessConcertLeaderboardDto>> GetLeaderboardForConcert(string concertId, CancellationToken cancellationToken)
     {
         var leaderboardEntries = await service.GetLeaderboardForConcertAsync(concertId, cancellationToken)
@@ -82,7 +88,7 @@ public class SetlistGameResultsController(SetlistGameResultService service, User
     /// <param name="concertId">The ID of the concert for which to calculate setlist game results.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <returns>An AcceptedResult indicating that the calculation has been triggered.</returns>
-    [HttpPost("")]
+    [HttpPost]
     [AuthorizeRoles]
     public async Task<IActionResult> TriggerCalculationForConcertAsync(string concertId, CancellationToken cancellationToken)
     {
