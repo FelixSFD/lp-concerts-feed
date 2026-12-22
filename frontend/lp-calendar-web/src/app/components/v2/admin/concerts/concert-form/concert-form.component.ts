@@ -49,6 +49,7 @@ import { ProblemDetailsToastService } from '../../../../../services/problem-deta
 import { SetlistComponent } from '../../../setlists/setlist/setlist.component';
 import { Setlist } from '../../../../../data/setlists/setlist';
 import { Panel } from 'primeng/panel';
+import { SetlistGameControlsComponent } from '../../setlists/setlist-game-controls/setlist-game-controls.component';
 
 @Component({
   selector: 'app-concert-form',
@@ -75,6 +76,7 @@ import { Panel } from 'primeng/panel';
     SetlistComponent,
     Panel,
     ButtonDirective,
+    SetlistGameControlsComponent,
   ],
   templateUrl: './concert-form.component.html',
   styleUrl: './concert-form.component.css',
