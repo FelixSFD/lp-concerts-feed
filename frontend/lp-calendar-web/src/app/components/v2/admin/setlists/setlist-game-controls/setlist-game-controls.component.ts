@@ -5,10 +5,11 @@ import { ButtonDirective } from 'primeng/button';
 import { ProblemDetailsDto } from '../../../../../modules/lpshows-api/v3';
 import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
 import { SetlistGameService } from '../../../../../services/setlist-game.service';
+import { Tooltip } from 'primeng/tooltip';
 
 @Component({
   selector: 'app-setlist-game-controls',
-  imports: [ButtonDirective],
+  imports: [ButtonDirective, Tooltip],
   templateUrl: './setlist-game-controls.component.html',
 })
 export class SetlistGameControlsComponent {
