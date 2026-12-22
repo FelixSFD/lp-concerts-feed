@@ -202,6 +202,33 @@
         </div>
       </div>
     </p-card>
+
+    <p-card class="mt-3">
+      <ng-template #subtitle>
+        Setlists
+      </ng-template>
+
+      <div class="grid mt-2">
+        <div class="col-12">
+          @if (mainSetlist() != null) {
+            <p-panel header="Main setlist" [toggleable]="true" [collapsed]="true" class="w-full">
+              <ng-template #headericons>
+                <i class="pi pi-chevron-down transition-transform duration-200 in-aria-expanded:rotate-180"></i>
+              </ng-template>
+              <div class="flex flex-col text-sm">
+                <app-setlist [setlist]="mainSetlist()!"
+                             [is-collapsible]="false"
+                             [show-attribution]="false"
+                             [show-album-chart]="false"
+                />
+              </div>
+            </p-panel>
+          } @else {
+            <p>No main setlist was set for this concert yet.</p>
+          }
+        </div>
+      </div>
+    </p-card>
   </ng-template>
 
   @if (standalone$) {

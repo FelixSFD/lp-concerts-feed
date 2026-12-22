@@ -1,10 +1,10 @@
-import { Component, EventEmitter, inject, Input, OnInit, Output, signal, ViewChild } from '@angular/core';
+import { Component, effect, EventEmitter, inject, Input, OnInit, Output, signal, ViewChild } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   ConcertDetailsDto,
   ConcertStatusValueDto,
-  ImportConcertPreviewDto,
+  ImportConcertPreviewDto, ProblemDetailsDto, SetlistDto,
   TourDto,
   VenueDto
 } from '../../../../../modules/lpshows-api/v3';
@@ -35,7 +35,20 @@ import { filter, firstValueFrom, tap } from 'rxjs';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { FileProgressEvent, FileUpload, FileUploadHandlerEvent } from 'primeng/fileupload';
 import { environment } from '../../../../../../environments/environment';
-import { HttpClient, HttpEvent, HttpEventType, HttpHeaders, HttpRequest, HttpResponse } from '@angular/common/http';
+import {
+  HttpClient,
+  HttpErrorResponse,
+  HttpEvent,
+  HttpEventType,
+  HttpHeaders,
+  HttpRequest,
+  HttpResponse
+} from '@angular/common/http';
+import { SetlistGameService } from '../../../../../services/setlist-game.service';
+import { ProblemDetailsToastService } from '../../../../../services/problem-details-toast.service';
+import { SetlistComponent } from '../../../setlists/setlist/setlist.component';
+import { Setlist } from '../../../../../data/setlists/setlist';
+import { Panel } from 'primeng/panel';
 
 @Component({
   selector: 'app-concert-form',
@@ -59,15 +72,19 @@ import { HttpClient, HttpEvent, HttpEventType, HttpHeaders, HttpRequest, HttpRes
     ImportConcertDialogContentComponent,
     ToggleSwitch,
     FileUpload,
+    SetlistComponent,
+    Panel,
   ],
   templateUrl: './concert-form.component.html',
   styleUrl: './concert-form.component.css',
 })
 export class ConcertFormComponent implements OnInit {
   private messageService = inject(MessageService);
+  private readonly problemDetailsToastService = inject(ProblemDetailsToastService);
   private formBuilder = inject(FormBuilder);
   private concertsService = inject(ConcertsService);
   private http = inject(HttpClient);
+  private setlistGameService = inject(SetlistGameService);
 
   @Input("is-saving")
   isSaving$: boolean = false;
@@ -98,6 +115,31 @@ export class ConcertFormComponent implements OnInit {
   scheduleIsUploading = signal(false);
 
   protected currentConcert = signal<ConcertDetailsDto | null>(null);
+
+  /**
+   * ID of the main setlist for this concert or null, if the main setlist is not set for this concert yet.
+   */
+  protected mainSetlist = signal<Setlist | null>(null);
+
+  private updateMainSetlistEffect = effect(() => {
+    const concert = this.currentConcert();
+    if (concert) {
+      this.setlistGameService.GetMainSetlistForConcert(concert.id).then(setlist => {
+        this.mainSetlist.set(setlist);
+      })
+      .catch(err => {
+        console.debug("Failed to load main setlist for concert", concert.id, err);
+        const problem: ProblemDetailsDto | undefined = err instanceof HttpErrorResponse ? err as unknown as ProblemDetailsDto : undefined;
+        if (problem?.status !== 404) {
+          this.problemDetailsToastService.showError(problem, 'Could not load main setlist for concert!');
+        } else {
+          console.debug("No main setlist for concert", concert.id);
+        }
+      });
+    } else {
+      this.mainSetlist.set(null);
+    }
+  });
 
   concertForm = this.formBuilder.group({
     concertStatus: new FormControl<ConcertStatusValueDto>(ConcertStatusValueDto.Planned, [Validators.required]),
@@ -558,6 +600,7 @@ export class ConcertFormComponent implements OnInit {
 
   protected readonly timezones = timezones;
   protected readonly environment = environment;
+  protected readonly signal = signal;
 }
 
 export class ConcertFormContent {
