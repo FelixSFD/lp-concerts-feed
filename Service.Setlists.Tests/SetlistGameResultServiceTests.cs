@@ -237,6 +237,12 @@ public class SetlistGameResultServiceTests
     }
 
     private static SetlistGameResultService CreateService(ISetlistGameResultRepository results,
+        ISetlistGuessRepository guesses, ISetlistRepository setlists)
+    {
+        return CreateService(results, Substitute.For<IConcertRepository>(), guesses, setlists);
+    }
+
+    private static SetlistGameResultService CreateService(ISetlistGameResultRepository results,
         IConcertRepository concertRepository,
         ISetlistGuessRepository guesses, ISetlistRepository setlists)
     {
