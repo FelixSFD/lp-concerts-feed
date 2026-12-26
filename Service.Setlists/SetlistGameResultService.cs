@@ -2,6 +2,8 @@ using Common.Utils;
 using Common.Utils.Diagnostics;
 using Database.Setlists.DataObjects;
 using Database.Setlists.Repositories;
+using Database.Tours.Filters;
+using Database.Tours.Repositories;
 using LPCalendar.DataStructure.Setlists;
 using Microsoft.AspNetCore.OutputCaching;
 using Service.Setlists.Exceptions;
@@ -10,7 +12,7 @@ using Service.Setlists.SetlistGuessing.Scoring;
 namespace Service.Setlists;
 
 /// <summary>Reads saved results and explicitly recalculates them when requested.</summary>
-public class SetlistGameResultService(ISetlistGameResultRepository results, IOutputCacheStore outputCacheStore, SetlistGuessService guesses)
+public class SetlistGameResultService(ISetlistGameResultRepository results, IConcertRepository concertRepository, IOutputCacheStore outputCacheStore, SetlistGuessService guesses)
 {
     /// <summary>Returns the stored result without recalculating it, or null if none exists.</summary>
     public async Task<FinalScoreResult?> GetSavedScoreAsync(string concertId, string userId, CancellationToken cancellationToken)
@@ -35,12 +37,35 @@ public class SetlistGameResultService(ISetlistGameResultRepository results, IOut
         return SetlistGameResultMapper.ToScore(result, guess, setlist);
     }
     
+    /// <summary>
+    /// Returns the leaderboard for a specific concert based on the stored results. New results will not be calculated; use RecalculateAsync to update a user's result.
+    /// </summary>
+    /// <param name="concertId">The ID of the concert.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>An asynchronous stream of leaderboard entries.</returns>
     public IAsyncEnumerable<ConcertLeaderboardEntry> GetLeaderboardForConcertAsync(string concertId, CancellationToken cancellationToken)
     {
         using var activity = ActivitySourceProvider.Default.StartActivity();
         activity?.AddTag("concertId", concertId);
 
         return results.GetConcertResultsAsync(concertId, cancellationToken)
+            .Select(DtoMapper.ToLeaderboardEntry);
+    }
+    
+    public IAsyncEnumerable<ConcertLeaderboardEntry> GetLeaderboardForTourAsync(string tourId, CancellationToken cancellationToken)
+    {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.AddTag("tourId", tourId);
+        
+        var concertByTourFilter = new ConcertFilter
+        {
+            TourId = tourId,
+        };
+        
+        var concerts = concertRepository
+            .GetConcerts(cancellationToken, concertByTourFilter);
+
+        return results.GetConcertResultsAsync(concerts.Select(c => c.Id), cancellationToken)
             .Select(DtoMapper.ToLeaderboardEntry);
     }
 

@@ -83,4 +83,12 @@ public static class CacheTags
     /// <param name="concertId">ID of the concert</param>
     /// <returns></returns>
     public static string SetlistGameResultForConcert(string concertId) => $"setlist-game-result-concert-{concertId}";
+    
+    
+    /// <summary>
+    /// Cache-Tag for the results of the setlist guessing game for a tour
+    /// </summary>
+    /// <param name="tourId">ID of the tour</param>
+    /// <returns></returns>
+    public static string SetlistGameResultForTour(string tourId) => $"setlist-game-result-tour-{tourId}";
 }

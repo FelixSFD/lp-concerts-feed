@@ -1783,9 +1783,9 @@ internal static class DtoMapper
 
     #region Setlist Game
 
-    public static SetlistGuessConcertLeaderboardEntryDto ToDto(this ConcertLeaderboardEntry entry, UserBo user)
+    public static SetlistGuessLeaderboardEntryDto ToDto(this ConcertLeaderboardEntry entry, UserBo user)
     {
-        return new SetlistGuessConcertLeaderboardEntryDto
+        return new SetlistGuessLeaderboardEntryDto
         {
             CorrectSongs = entry.CorrectSongsCount,
             ExactPositions = entry.CorrectPositionsCount,

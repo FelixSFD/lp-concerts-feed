@@ -4902,6 +4902,37 @@ paths:
               schema:
                 $ref: "#/components/schemas/TimeZone"
   
+  /v3/setlist-game/leaderboards/tours/{tourId}:
+    parameters:
+      - $ref: "#/components/parameters/X-LP-Request-Id"
+      - name: tourId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags:
+        - SetlistGuesses
+      summary: Returns the leaderboard for a tour, ordered by total points descending
+      operationId: GetSetlistGuessTourLeaderboard
+      responses:
+        "200":
+          description: Leaderboard for the specified tour
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessConcertLeaderboard'
+        "404":
+          description: "Resource not found"
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  
+  
 components:
   parameters:
     X-LP-Request-Id:
@@ -5048,9 +5079,9 @@ components:
           items:
             $ref: '#/components/schemas/SetlistGuessResponseItem'
     
-    SetlistGuessConcertLeaderboardEntry:
+    SetlistGuessLeaderboardEntry:
       type: object
-      description: A user's score for a concert, including the number of correct songs and exact positions.
+      description: A user's score on a leaderboard, including the number of correct songs and exact positions.
       required: [user, correctSongs, exactPositions, totalPoints]
       properties:
         user:
@@ -5068,6 +5099,20 @@ components:
           format: int32
           description: Number of songs the user guessed in the exact position
     
+    SetlistGuessTourLeaderboard:
+      type: object
+      description: Leaderboard for a tour, ordered by total points descending
+      required: [ tourId, users ]
+      properties:
+        tourId:
+          type: string
+          description: ID of the tour for which the leaderboard is generated
+        users:
+          type: array
+          description: List of users and their scores for the tour, ordered by total points descending
+          items:
+            $ref: '#/components/schemas/SetlistGuessLeaderboardEntry'
+    
     SetlistGuessConcertLeaderboard:
       type: object
       description: Leaderboard for a concert, ordered by total points descending
@@ -5080,7 +5125,7 @@ components:
           type: array
           description: List of users and their scores for the concert, ordered by total points descending
           items:
-            $ref: '#/components/schemas/SetlistGuessConcertLeaderboardEntry'
+            $ref: '#/components/schemas/SetlistGuessLeaderboardEntry'
     
     SetlistGuessLiveResult:
       type: object

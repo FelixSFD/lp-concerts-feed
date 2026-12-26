@@ -198,9 +198,9 @@ builder.Services.AddOutputCache(options =>
     {
         policy.AddPolicy<UserStatsOutputCachePolicy>();
     });
-    options.AddPolicy(CachePolicyNames.SetlistGameResultForConcertDynamic, policy =>
+    options.AddPolicy(CachePolicyNames.SetlistGameResultDynamic, policy =>
     {
-        policy.AddPolicy<SetlistGameConcertResultOutputCachePolicy>();
+        policy.AddPolicy<SetlistGameResultOutputCachePolicy>();
     });
 });
 

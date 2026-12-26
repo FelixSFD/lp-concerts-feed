@@ -15,7 +15,7 @@ public static class CachePolicyNames
     public const string UserStatsDynamic = "UserStatsDynamic";
     
     /// <summary>
-    /// Cache policy for the results of the setlist guessing game for a concert
+    /// Cache policy for the results of the setlist guessing game for a concert or tour
     /// </summary>
-    public const string SetlistGameResultForConcertDynamic = "SetlistGameResultForConcertDynamic";
+    public const string SetlistGameResultDynamic = "SetlistGameResultDynamic";
 }

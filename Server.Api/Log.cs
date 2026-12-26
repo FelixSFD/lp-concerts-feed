@@ -31,4 +31,7 @@ internal static partial class Log
     
     [LoggerMessage(10110, LogLevel.Trace, "Added output-cache tag for setlist game result for concert: {concertId}")]
     public static partial void AddedOutputCacheTagForSetlistGameResult(ILogger logger, string concertId);
+
+    [LoggerMessage(10111, LogLevel.Trace, "Added output-cache tag for setlist game result for tour: {tourId}")]
+    public static partial void AddedOutputCacheTagForSetlistGameResultForTour(ILogger logger, string tourId);
 }

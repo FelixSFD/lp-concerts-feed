@@ -25,7 +25,7 @@ public class SetlistGameResultsController(SetlistGameResultService service, User
     /// <summary>Returns the authenticated user's saved result, if one exists.</summary>
     [Authorize]
     [HttpGet("users/me")]
-    [OutputCache(PolicyName = CachePolicyNames.SetlistGameResultForConcertDynamic, Duration = CacheExpiration.Maximum, Tags = [CacheTags.SetlistGameResultsAll])]
+    [OutputCache(PolicyName = CachePolicyNames.SetlistGameResultDynamic, Duration = CacheExpiration.Maximum, Tags = [CacheTags.SetlistGameResultsAll])]
     public async Task<ActionResult<SetlistGuessLiveResultDto>> GetMyResultAsync(string concertId,
         CancellationToken cancellationToken)
     {
@@ -37,7 +37,7 @@ public class SetlistGameResultsController(SetlistGameResultService service, User
     
     /// <summary>Returns the user's saved result, if one exists.</summary>
     [HttpGet("users/{userId}")]
-    [OutputCache(PolicyName = CachePolicyNames.SetlistGameResultForConcertDynamic, Duration = CacheExpiration.Maximum, Tags = [CacheTags.SetlistGameResultsAll])]
+    [OutputCache(PolicyName = CachePolicyNames.SetlistGameResultDynamic, Duration = CacheExpiration.Maximum, Tags = [CacheTags.SetlistGameResultsAll])]
     public async Task<ActionResult<SetlistGuessLiveResultDto>> GetGameResultForUserAsync(string concertId, string userId,
         CancellationToken cancellationToken)
     {
@@ -62,7 +62,7 @@ public class SetlistGameResultsController(SetlistGameResultService service, User
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
     [HttpGet]
-    [OutputCache(PolicyName = CachePolicyNames.SetlistGameResultForConcertDynamic, Duration = CacheExpiration.Maximum, Tags = [CacheTags.SetlistGameResultsAll])]
+    [OutputCache(PolicyName = CachePolicyNames.SetlistGameResultDynamic, Duration = CacheExpiration.Maximum, Tags = [CacheTags.SetlistGameResultsAll])]
     public async Task<ActionResult<SetlistGuessConcertLeaderboardDto>> GetLeaderboardForConcertAsync(string concertId, CancellationToken cancellationToken)
     {
         var leaderboardEntries = await service.GetLeaderboardForConcertAsync(concertId, cancellationToken)
@@ -72,15 +72,9 @@ public class SetlistGameResultsController(SetlistGameResultService service, User
             .ToListAsync(cancellationToken);
         
         var usersList = await Task.WhenAll(leaderboardEntries.Select(entry => userService.GetUserById(entry.UserId, cancellationToken)));
-        var usersById = usersList.ToDictionary(user => user.Id, user => user.ToPublicDto());
+        var usersById = usersList.ToDictionary(user => user.Id, user => user);
         
-        var entryDtos = leaderboardEntries.Select(entry => new SetlistGuessConcertLeaderboardEntryDto
-        {
-            User = usersById[entry.UserId],
-            TotalPoints = entry.TotalPoints,
-            CorrectSongs = entry.CorrectSongsCount,
-            ExactPositions = entry.CorrectPositionsCount
-        }).ToList();
+        var entryDtos = leaderboardEntries.Select(entry => entry.ToDto(usersById[entry.UserId])).ToList();
         
         var leaderboardDto = new SetlistGuessConcertLeaderboardDto
         {

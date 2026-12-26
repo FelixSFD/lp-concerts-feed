@@ -31,6 +31,20 @@ public class SqlSetlistGameResultRepository(SetlistsDbContext db) : ISetlistGame
             .Where(r => r.ConcertId == concertId && r.DeletedAt == null)
             .AsAsyncEnumerable();
     }
+    
+    /// <inheritdoc />
+    public async IAsyncEnumerable<SetlistGameResultDo> GetConcertResultsAsync(IAsyncEnumerable<string> concertIds, CancellationToken cancellationToken)
+    {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        
+        var concertIdList = await concertIds.ToListAsync(cancellationToken);
+        
+        activity?.AddTag("concertIds", concertIdList);
+        
+        foreach (var setlistGameResultDo in db.SetlistGameResults.AsNoTracking().AsSingleQuery()
+                     .Where(r => concertIdList.Contains(r.ConcertId) && r.DeletedAt == null))
+            yield return setlistGameResultDo;
+    }
 
     /// <inheritdoc />
     public async Task ReplaceAsync(SetlistGameResultDo result, IReadOnlyList<SetlistGuessEntryDo> prediction,

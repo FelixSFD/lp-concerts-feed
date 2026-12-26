@@ -6,7 +6,7 @@ namespace Server.Api.Cache.Policies;
 /// <summary>
 /// Cache-Tag policy for dynamic cache of the results of the setlist guessing game for a concert
 /// </summary>
-internal sealed class SetlistGameConcertResultOutputCachePolicy(ILogger<SetlistGameConcertResultOutputCachePolicy> logger) : IOutputCachePolicy
+internal sealed class SetlistGameResultOutputCachePolicy(ILogger<SetlistGameResultOutputCachePolicy> logger) : IOutputCachePolicy
 {
     /// <inheritdoc />
     public ValueTask CacheRequestAsync(
@@ -14,12 +14,17 @@ internal sealed class SetlistGameConcertResultOutputCachePolicy(ILogger<SetlistG
         CancellationToken cancellationToken)
     {
         var concertId = context.HttpContext.Request.RouteValues["concertId"]?.ToString();
-
-        if (string.IsNullOrEmpty(concertId))
-            return ValueTask.CompletedTask;
+        var tourId = context.HttpContext.Request.RouteValues["tourId"]?.ToString();
         
-        context.Tags.Add(CacheTags.SetlistGameResultForConcert(concertId));
-        Log.AddedOutputCacheTagForSetlistGameResult(logger, concertId);
+        if (!string.IsNullOrEmpty(tourId))
+        {
+            context.Tags.Add(CacheTags.SetlistGameResultForTour(tourId));
+            Log.AddedOutputCacheTagForSetlistGameResultForTour(logger, tourId);
+        } else if (!string.IsNullOrEmpty(concertId))
+        {
+            context.Tags.Add(CacheTags.SetlistGameResultForConcert(concertId));
+            Log.AddedOutputCacheTagForSetlistGameResult(logger, concertId);
+        }
 
         return ValueTask.CompletedTask;
     }

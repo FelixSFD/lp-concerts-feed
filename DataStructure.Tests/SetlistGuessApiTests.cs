@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Common.Contracts.Generated.Models;
 using Database.Setlists.DataObjects;
 using Database.Setlists.Repositories;
+using Database.Tours.Repositories;
 using Database.Users.Repositories;
 using LPCalendar.DataStructure.Setlists;
 using Microsoft.AspNetCore.Authorization;
@@ -59,10 +60,11 @@ public class SetlistGuessApiTests
         Assert.True(type.GetCustomAttribute<ResponseCacheAttribute>()!.NoStore);
 
         var results = Substitute.For<ISetlistGameResultRepository>();
+        var concertRepository = Substitute.For<IConcertRepository>();
         var schedulerFactory = Substitute.For<Quartz.ISchedulerFactory>();
         var outputCacheStore = Substitute.For<IOutputCacheStore>();
         var userService = new UserService(Substitute.For<IUserRepository>(), Substitute.For<IAlbumRepository>(), Substitute.For<IUserDirectory>(), NullLogger<UserService>.Instance);
-        var controller = new SetlistGameResultsController(new SetlistGameResultService(results, outputCacheStore, null!), userService, schedulerFactory, NullLogger<SetlistGameResultsController>.Instance)
+        var controller = new SetlistGameResultsController(new SetlistGameResultService(results, concertRepository, outputCacheStore, null!), userService, schedulerFactory, NullLogger<SetlistGameResultsController>.Instance)
         {
             ControllerContext = new ControllerContext
             {
