@@ -1,6 +1,8 @@
 using Database.Setlists.DataObjects;
 using Database.Setlists.Repositories;
+using Database.Tours.Repositories;
 using LPCalendar.DataStructure.Setlists;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Service.Setlists.Exceptions;
@@ -222,7 +224,8 @@ public class SetlistGameResultServiceTests
     public async Task Save_HandlesEmptyListAndCancellation()
     {
         var results = Substitute.For<ISetlistGameResultRepository>();
-        var service = CreateService(results, Substitute.For<ISetlistGuessRepository>(),
+        var concertRepository = Substitute.For<IConcertRepository>();
+        var service = CreateService(results, concertRepository, Substitute.For<ISetlistGuessRepository>(),
             Substitute.For<ISetlistRepository>());
         using var cancellation = new CancellationTokenSource();
         await service.SaveMultipleAsync("concert", [], cancellation.Token);
@@ -234,9 +237,23 @@ public class SetlistGameResultServiceTests
     }
 
     private static SetlistGameResultService CreateService(ISetlistGameResultRepository results,
-        ISetlistGuessRepository guesses, ISetlistRepository setlists) => new(results,
-        new SetlistGuessService(guesses, setlists, new ScoreCalculator([], [], NullLogger<ScoreCalculator>.Instance),
-            NullLogger<SetlistGuessService>.Instance));
+        ISetlistGuessRepository guesses, ISetlistRepository setlists)
+    {
+        return CreateService(results, Substitute.For<IConcertRepository>(), guesses, setlists);
+    }
+
+    private static SetlistGameResultService CreateService(ISetlistGameResultRepository results,
+        IConcertRepository concertRepository,
+        ISetlistGuessRepository guesses, ISetlistRepository setlists)
+    {
+        var outputCacheStore = Substitute.For<IOutputCacheStore>();
+        return new SetlistGameResultService(results,
+            concertRepository,
+            outputCacheStore,
+            new SetlistGuessService(guesses, setlists, concertRepository,
+                new ScoreCalculator([], [], NullLogger<ScoreCalculator>.Instance),
+                NullLogger<SetlistGuessService>.Instance));
+    }
 }
 
 

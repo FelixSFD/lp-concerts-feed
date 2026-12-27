@@ -4,6 +4,8 @@ using System.Runtime.CompilerServices;
 using Common.Utils.Diagnostics;
 using Database.Setlists.DataObjects;
 using Database.Setlists.Repositories;
+using Database.Tours.DataObjects;
+using Database.Tours.Repositories;
 using NSubstitute;
 using LPCalendar.DataStructure.Setlists;
 using Microsoft.Extensions.Logging;
@@ -17,10 +19,13 @@ public class SetlistGuessServiceTests
 {
     private readonly ISetlistGuessRepository _repository = Substitute.For<ISetlistGuessRepository>();
     private readonly ISetlistRepository _setlistRepository = Substitute.For<ISetlistRepository>();
+    private readonly IConcertRepository _concertRepository = Substitute.For<IConcertRepository>();
 
     [Fact]
     public async Task Replace_MapsOrderedTypesAndAllowsSameIdAcrossTypes()
     {
+        _concertRepository.GetByPrimaryKeyAsync("concert", Arg.Any<CancellationToken>())
+            .Returns(OpenConcert("concert"));
         _repository.CatalogItemsExistAsync(Arg.Any<IReadOnlyCollection<SetlistGuessEntryDo>>(),
                 Arg.Any<CancellationToken>())
             .Returns(true);
@@ -134,6 +139,8 @@ public class SetlistGuessServiceTests
     [Fact]
     public async Task Replace_MapsMultipleEmptyPositionsAndPreservesOrder()
     {
+        _concertRepository.GetByPrimaryKeyAsync("concert", Arg.Any<CancellationToken>())
+            .Returns(OpenConcert("concert"));
         var saved = SavedGuess();
         saved.Entries =
         [
@@ -209,6 +216,8 @@ public class SetlistGuessServiceTests
     [Fact]
     public async Task Replace_RejectsEmptyDuplicateInvalidAndUnknownItems()
     {
+        _concertRepository.GetByPrimaryKeyAsync("c", Arg.Any<CancellationToken>())
+            .Returns(OpenConcert("c"));
         var service = CreateService();
         await Assert.ThrowsAsync<InvalidSetlistGuessException>(() =>
             service.ReplaceAsync("c", "u", [], CancellationToken.None));
@@ -251,8 +260,10 @@ public class SetlistGuessServiceTests
         _repository.ReplaceAsync(Arg.Any<string>(), Arg.Any<string>(),
                 Arg.Any<IReadOnlyList<SetlistGuessEntryDo>>(), Arg.Any<CancellationToken>())
             .Returns((SavedGuess(), true));
+        _concertRepository.GetByPrimaryKeyAsync(concertId, Arg.Any<CancellationToken>())
+            .Returns(OpenConcert(concertId));
         var logger = new RecordingLogger();
-        var service = new SetlistGuessService(_repository, _setlistRepository, CreateScoreCalculator(), logger);
+        var service = new SetlistGuessService(_repository, _setlistRepository, _concertRepository, CreateScoreCalculator(), logger);
 
         await service.ReplaceAsync(concertId, userId, [new(SetlistGuessEntryType.Song, 1)], CancellationToken.None);
         await Assert.ThrowsAsync<InvalidSetlistGuessException>(() =>
@@ -281,7 +292,7 @@ public class SetlistGuessServiceTests
     [Fact]
     public async Task CalculateScore_ReusesAlreadyLoadedEvaluationSetlistAcrossGuesses()
     {
-        var service = new SetlistGuessService(_repository, _setlistRepository, CreateScoreCalculator(),
+        var service = new SetlistGuessService(_repository, _setlistRepository, _concertRepository, CreateScoreCalculator(),
             NullLogger<SetlistGuessService>.Instance);
         _setlistRepository.GetByPrimaryKeyAsync(12, CancellationToken.None).Returns(new SetlistDo
         {
@@ -357,11 +368,18 @@ public class SetlistGuessServiceTests
         Assert.Equal(12u, exception.SetlistId);
     }
 
-    private SetlistGuessService CreateService() => new(_repository, _setlistRepository, CreateScoreCalculator(),
+    private SetlistGuessService CreateService() => new(_repository, _setlistRepository, _concertRepository, CreateScoreCalculator(),
         NullLogger<SetlistGuessService>.Instance);
 
     private static ScoreCalculator CreateScoreCalculator() =>
         new([], [], NullLogger<ScoreCalculator>.Instance);
+
+    private static ConcertDo OpenConcert(string concertId) => new()
+    {
+        Id = concertId,
+        PostedStartTime = DateTime.UtcNow.AddDays(1),
+        Venue = new VenueDo { CountryCode = "US", CurrentName = "Venue", TimeZone = "UTC" }
+    };
 
     private static async IAsyncEnumerable<SetlistGuessDo> StreamGuesses(
         SetlistGuessDo[] guesses, [EnumeratorCancellation] CancellationToken cancellationToken = default)

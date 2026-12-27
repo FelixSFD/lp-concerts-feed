@@ -7,7 +7,7 @@ using Server.Api.Auth;
 using Server.Api.Cache;
 using Service.Setlists;
 
-namespace Server.Api.Controllers;
+namespace Server.Api.Controllers.SetlistGame;
 
 /// <summary>Manages private setlist guesses and their evaluation setlist.</summary>
 [ApiController]

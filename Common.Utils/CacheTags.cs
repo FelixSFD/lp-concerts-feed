@@ -71,4 +71,29 @@ public static class CacheTags
     /// <param name="userId">ID of the user</param>
     /// <returns></returns>
     public static string UserStats(string userId) => $"user-{userId}-stats";
+    
+    /// <summary>
+    /// Tag for all setlist game results
+    /// </summary>
+    public const string SetlistGameResultsAll = "setlist-game-results-all";
+    
+    /// <summary>
+    /// Cache-Tag for the status of the setlist guessing game
+    /// </summary>
+    public const string SetlistGameStatus = "setlist-game-status";
+    
+    /// <summary>
+    /// Cache-Tag for the results of the setlist guessing game for a concert
+    /// </summary>
+    /// <param name="concertId">ID of the concert</param>
+    /// <returns></returns>
+    public static string SetlistGameResultForConcert(string concertId) => $"setlist-game-result-concert-{concertId}";
+    
+    
+    /// <summary>
+    /// Cache-Tag for the results of the setlist guessing game for a tour
+    /// </summary>
+    /// <param name="tourId">ID of the tour</param>
+    /// <returns></returns>
+    public static string SetlistGameResultForTour(string tourId) => $"setlist-game-result-tour-{tourId}";
 }

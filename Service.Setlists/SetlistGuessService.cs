@@ -1,7 +1,9 @@
 using System.Runtime.CompilerServices;
+using Common.Utils;
 using Common.Utils.Diagnostics;
 using Database.Setlists.DataObjects;
 using Database.Setlists.Repositories;
+using Database.Tours.Repositories;
 using LPCalendar.DataStructure.Setlists;
 using Microsoft.Extensions.Logging;
 using Service.Setlists.Exceptions;
@@ -13,9 +15,12 @@ namespace Service.Setlists;
 public class SetlistGuessService(
     ISetlistGuessRepository repository,
     ISetlistRepository setlistRepository,
+    IConcertRepository concertRepository,
     ScoreCalculator scoreCalculator,
     ILogger<SetlistGuessService> logger)
 {
+    private static readonly TimeSpan GuessingDeadlineOffset = TimeSpan.FromHours(-1);
+    
     /// <summary>Returns the current user's guess, if one exists.</summary>
     public async Task<SetlistGuessBo?> GetAsync(string concertId, string userId, CancellationToken cancellationToken)
     {
@@ -91,7 +96,22 @@ public class SetlistGuessService(
             Log.SetlistGuessRejected(logger, concertId, "No entries");
             throw new InvalidSetlistGuessException("At least one entry is required.");
         }
+        
+        // check if the concert exists and is still open for guessing
+        var guessingDeadline = await GetDeadlineForConcertAsync(concertId, cancellationToken);
+        if (guessingDeadline is null)
+        {
+            Log.SetlistGuessRejected(logger, concertId, "Concert not found");
+            throw new ConcertNotFoundException(concertId);
+        }
 
+        if (guessingDeadline.Value < DateTimeOffset.UtcNow)
+        {
+            Log.SetlistGuessRejected(logger, concertId, "Guessing closed");
+            throw new GuessingClosedException();
+        }
+
+        // validate the guess
         var seen = new HashSet<(SetlistGuessEntryType, uint)>();
         var entries = new List<SetlistGuessEntryDo>(items.Count);
         foreach (var item in items)
@@ -171,5 +191,32 @@ public class SetlistGuessService(
         var deleted = await repository.DeleteEvaluationSetlistAsync(concertId, cancellationToken);
         Log.EvaluationSetlistCleared(logger, concertId, deleted);
         return deleted;
+    }
+    
+    /// <summary>
+    /// Returns the deadline for submitting guesses based on the concert's start time.
+    /// </summary>
+    /// <param name="concertStartTime">The start time of the concert.</param>
+    /// <returns>The deadline for submitting guesses.</returns>
+    public DateTimeOffset? GetDeadlineForStartTime(DateTimeOffset concertStartTime) =>
+        concertStartTime.Add(GuessingDeadlineOffset);
+    
+    public async Task<DateTimeOffset?> GetDeadlineForConcertAsync(string concertId, CancellationToken cancellationToken)
+    {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        activity?.SetTag("concertId", concertId);
+        
+        var concert = await concertRepository.GetByPrimaryKeyAsync(concertId, cancellationToken);
+        if (concert is null)
+            return null;
+        
+        // Load venue timezone to convert concert start time to local time
+        var venueTimeZoneStr = concert.Venue.TimeZone;
+        var venueTimeZone = TimeZoneInfo.FindSystemTimeZoneById(venueTimeZoneStr);
+
+        var postedStartTime = concert.PostedStartTime.ToDateTimeOffset(venueTimeZone);
+        var mainStageTime = concert.MainStageTime?.ToDateTimeOffset(venueTimeZone);
+        
+        return GetDeadlineForStartTime(mainStageTime ?? postedStartTime);
     }
 }

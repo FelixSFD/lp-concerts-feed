@@ -113,20 +113,6 @@ paths:
         required: true
         schema:
           type: string
-    get:
-      tags:
-        - SetlistGuesses
-      operationId: GetLeaderboardForConcert
-      summary: Read the leaderboard of the setlist game for a specific concert
-      responses: 
-        '200':
-          description: All participating users and their scores ordered by score
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SetlistGuessConcertLeaderboard'
-        '404':
-          description: Concert not found
     post:
       tags:
         - SetlistGuesses
@@ -143,6 +129,32 @@ paths:
           description: Admin role required
         '404':
           description: Concert not found
+  /v3/concerts/{concertId}/setlist-guesses/results/users/{userId}:
+    parameters:
+      - name: concertId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [ SetlistGuesses ]
+      operationId: GetGameResultForUser
+      summary: Read the user's saved result without recalculation
+      description: Points and rule outcomes remain saved until explicitly recalculated. Comparisons show the current evaluation setlist, which may have changed since scoring.
+      responses:
+        '200':
+          description: The saved score and ordered comparisons with the current evaluation setlist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessLiveResult'
+        '404':
+          description: No saved result, guess, or current evaluation setlist exists
   /v3/concerts/{concertId}/setlist-guesses/results/users/me:
     parameters:
       - name: concertId
@@ -4872,6 +4884,84 @@ paths:
               schema:
                 $ref: "#/components/schemas/TimeZone"
   
+  /v3/setlist-game/status:
+    parameters:
+      - $ref: "#/components/parameters/X-LP-Request-Id"
+    get:
+      tags:
+        - SetlistGuesses
+      summary: Returns the leaderboard for a tour, ordered by total points descending
+      operationId: GetGameStatus
+      responses:
+        "200":
+          description: Status of the setlist game including the deadline for submitting guesses
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGameStatus'
+        "404":
+          description: "Resource not found"
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  
+  /v3/setlist-game/leaderboards/concerts/{concertId}:
+    parameters:
+      - name: concertId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags:
+        - SetlistGuesses
+      operationId: GetLeaderboardForConcert
+      summary: Read the leaderboard of the setlist game for a specific concert
+      responses:
+        '200':
+          description: All participating users and their scores ordered by score
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessConcertLeaderboard'
+        '404':
+          description: Concert not found
+  
+  /v3/setlist-game/leaderboards/tours/{tourId}:
+    parameters:
+      - $ref: "#/components/parameters/X-LP-Request-Id"
+      - name: tourId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags:
+        - SetlistGuesses
+      summary: Returns the leaderboard for a tour, ordered by total points descending
+      operationId: GetLeaderboardForTour
+      responses:
+        "200":
+          description: Leaderboard for the specified tour
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessConcertLeaderboard'
+        "404":
+          description: "Resource not found"
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  
+  
 components:
   parameters:
     X-LP-Request-Id:
@@ -5018,9 +5108,9 @@ components:
           items:
             $ref: '#/components/schemas/SetlistGuessResponseItem'
     
-    SetlistGuessConcertLeaderboardEntry:
+    SetlistGuessLeaderboardEntry:
       type: object
-      description: A user's score for a concert, including the number of correct songs and exact positions.
+      description: A user's score on a leaderboard, including the number of correct songs and exact positions.
       required: [user, correctSongs, exactPositions, totalPoints]
       properties:
         user:
@@ -5038,6 +5128,20 @@ components:
           format: int32
           description: Number of songs the user guessed in the exact position
     
+    SetlistGuessTourLeaderboard:
+      type: object
+      description: Leaderboard for a tour, ordered by total points descending
+      required: [ tourId, users ]
+      properties:
+        tourId:
+          type: string
+          description: ID of the tour for which the leaderboard is generated
+        users:
+          type: array
+          description: List of users and their scores for the tour, ordered by total points descending
+          items:
+            $ref: '#/components/schemas/SetlistGuessLeaderboardEntry'
+    
     SetlistGuessConcertLeaderboard:
       type: object
       description: Leaderboard for a concert, ordered by total points descending
@@ -5050,7 +5154,24 @@ components:
           type: array
           description: List of users and their scores for the concert, ordered by total points descending
           items:
-            $ref: '#/components/schemas/SetlistGuessConcertLeaderboardEntry'
+            $ref: '#/components/schemas/SetlistGuessLeaderboardEntry'
+    
+    SetlistGameStatus:
+      type: object
+      description: Status of the setlist game
+      required: [ status ]
+      properties:
+        nextConcert:
+          $ref: '#/components/schemas/ConcertDetails'
+        status:
+          type: string
+          enum: [guessesOpen, guessesClosed, resultsAvailable, noUpcomingConcert]
+          description: Status of the setlist game for the concert
+        deadline:
+          type: string
+          format: date-time
+          description: Deadline for submitting guesses for the next concert, or null if guesses are closed.
+          nullable: true
     
     SetlistGuessLiveResult:
       type: object
