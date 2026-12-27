@@ -78,6 +78,11 @@ public static class CacheTags
     public const string SetlistGameResultsAll = "setlist-game-results-all";
     
     /// <summary>
+    /// Cache-Tag for the status of the setlist guessing game
+    /// </summary>
+    public const string SetlistGameStatus = "setlist-game-status";
+    
+    /// <summary>
     /// Cache-Tag for the results of the setlist guessing game for a concert
     /// </summary>
     /// <param name="concertId">ID of the concert</param>

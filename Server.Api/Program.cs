@@ -202,6 +202,10 @@ builder.Services.AddOutputCache(options =>
     {
         policy.AddPolicy<SetlistGameResultOutputCachePolicy>();
     });
+    options.AddPolicy(CachePolicyNames.SetlistGameStatusDynamic, policy =>
+    {
+        policy.AddPolicy<SetlistGameStatusOutputCachePolicy>();
+    });
 });
 
 // Add services to the container.

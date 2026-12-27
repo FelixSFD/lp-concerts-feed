@@ -34,4 +34,10 @@ internal static partial class Log
 
     [LoggerMessage(10111, LogLevel.Trace, "Added output-cache tag for setlist game result for tour: {tourId}")]
     public static partial void AddedOutputCacheTagForSetlistGameResultForTour(ILogger logger, string tourId);
+    
+    [LoggerMessage(10112, LogLevel.Debug, "Set output-cache expiration for setlist game status to {expirationTimeSpan}")]
+    public static partial void SetOutputCacheExpirationForSetlistGameStatus(ILogger logger, TimeSpan expirationTimeSpan);
+
+    [LoggerMessage(10113, LogLevel.Debug, "Output-cache expiration for setlist game status was not set")]
+    public static partial void SetOutputCacheExpirationForSetlistGameStatusNotSet(ILogger logger);
 }

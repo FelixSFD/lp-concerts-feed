@@ -1,5 +1,10 @@
 using Common.Contracts.Generated.Models;
+using Common.Utils;
+using Common.Utils.Cache;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
+using Server.Api.Cache;
+using Server.Api.Cache.Policies;
 using Service.Setlists;
 using Service.Tours;
 
@@ -18,6 +23,7 @@ public class SetlistGameController(SetlistGameResultService gameResultService, S
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
     [HttpGet("status")]
+    [OutputCache(Tags = [CacheTags.SetlistGameStatus], PolicyName = CachePolicyNames.SetlistGameStatusDynamic)]
     public async Task<ActionResult<SetlistGameStatusDto>> GetSetlistGameStatusAsync(CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
@@ -49,6 +55,9 @@ public class SetlistGameController(SetlistGameResultService gameResultService, S
             NextConcert = nextConcert?.ToDto(),
             Deadline = nextDeadline
         };
+        
+        // make sure the cache policy can set the expiration time based on the next deadline
+        HttpContext.Items[SetlistGameStatusOutputCachePolicy.HttpContextItemKey] = nextDeadline;
         
         return Ok(result);
     }
