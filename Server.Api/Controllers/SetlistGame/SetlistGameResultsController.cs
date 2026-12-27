@@ -14,7 +14,7 @@ using Service.Users;
 using Service.Users.DataStructure;
 using Service.Users.Exceptions;
 
-namespace Server.Api.Controllers;
+namespace Server.Api.Controllers.SetlistGame;
 
 /// <summary>Reads saved results and lets administrators explicitly recalculate them.</summary>
 [ApiController]
@@ -53,36 +53,6 @@ public class SetlistGameResultsController(SetlistGameResultService service, User
     {
         var result = await service.RecalculateAsync(concertId, userId, cancellationToken);
         return Ok(result.ToDto());
-    }
-    
-    /// <summary>
-    /// Returns the leaderboard for a specific concert, including each user's total points, correct songs, and exact positions.
-    /// </summary>
-    /// <param name="concertId"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
-    [HttpGet]
-    [OutputCache(PolicyName = CachePolicyNames.SetlistGameResultDynamic, Duration = CacheExpiration.Maximum, Tags = [CacheTags.SetlistGameResultsAll])]
-    public async Task<ActionResult<SetlistGuessConcertLeaderboardDto>> GetLeaderboardForConcertAsync(string concertId, CancellationToken cancellationToken)
-    {
-        var leaderboardEntries = await service.GetLeaderboardForConcertAsync(concertId, cancellationToken)
-            .OrderByDescending(entry => entry.TotalPoints)
-            .ThenByDescending(entry => entry.CorrectPositionsCount)
-            .ThenByDescending(entry => entry.CorrectSongsCount)
-            .ToListAsync(cancellationToken);
-        
-        var usersList = await Task.WhenAll(leaderboardEntries.Select(entry => userService.GetUserById(entry.UserId, cancellationToken)));
-        var usersById = usersList.ToDictionary(user => user.Id, user => user);
-        
-        var entryDtos = leaderboardEntries.Select(entry => entry.ToDto(usersById[entry.UserId])).ToList();
-        
-        var leaderboardDto = new SetlistGuessConcertLeaderboardDto
-        {
-            ConcertId = concertId,
-            Users = entryDtos
-        };
-        
-        return Ok(leaderboardDto);
     }
     
     /// <summary>

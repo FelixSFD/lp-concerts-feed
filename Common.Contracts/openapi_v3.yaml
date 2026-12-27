@@ -113,20 +113,6 @@ paths:
         required: true
         schema:
           type: string
-    get:
-      tags:
-        - SetlistGuesses
-      operationId: GetLeaderboardForConcert
-      summary: Read the leaderboard of the setlist game for a specific concert
-      responses: 
-        '200':
-          description: All participating users and their scores ordered by score
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SetlistGuessConcertLeaderboard'
-        '404':
-          description: Concert not found
     post:
       tags:
         - SetlistGuesses
@@ -4902,6 +4888,28 @@ paths:
               schema:
                 $ref: "#/components/schemas/TimeZone"
   
+  /v3/setlist-game/leaderboards/concerts/{concertId}:
+    parameters:
+      - name: concertId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags:
+        - SetlistGuesses
+      operationId: GetLeaderboardForConcert
+      summary: Read the leaderboard of the setlist game for a specific concert
+      responses:
+        '200':
+          description: All participating users and their scores ordered by score
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetlistGuessConcertLeaderboard'
+        '404':
+          description: Concert not found
+  
   /v3/setlist-game/leaderboards/tours/{tourId}:
     parameters:
       - $ref: "#/components/parameters/X-LP-Request-Id"
@@ -4914,7 +4922,7 @@ paths:
       tags:
         - SetlistGuesses
       summary: Returns the leaderboard for a tour, ordered by total points descending
-      operationId: GetSetlistGuessTourLeaderboard
+      operationId: GetLeaderboardForTour
       responses:
         "200":
           description: Leaderboard for the specified tour

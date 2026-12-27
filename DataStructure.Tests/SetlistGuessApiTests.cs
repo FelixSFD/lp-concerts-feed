@@ -19,6 +19,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Server.Api.Auth;
 using Server.Api.Controllers;
+using Server.Api.Controllers.SetlistGame;
 using Service.Setlists;
 using Service.Users;
 using Xunit;
