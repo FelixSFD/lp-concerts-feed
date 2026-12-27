@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using Common.Utils.Diagnostics;
 using Database.Setlists.DataObjects;
 using Database.Setlists.Repositories;
+using Database.Tours.Repositories;
 using NSubstitute;
 using LPCalendar.DataStructure.Setlists;
 using Microsoft.Extensions.Logging;
@@ -17,6 +18,7 @@ public class SetlistGuessServiceTests
 {
     private readonly ISetlistGuessRepository _repository = Substitute.For<ISetlistGuessRepository>();
     private readonly ISetlistRepository _setlistRepository = Substitute.For<ISetlistRepository>();
+    private readonly IConcertRepository _concertRepository = Substitute.For<IConcertRepository>();
 
     [Fact]
     public async Task Replace_MapsOrderedTypesAndAllowsSameIdAcrossTypes()
@@ -252,7 +254,7 @@ public class SetlistGuessServiceTests
                 Arg.Any<IReadOnlyList<SetlistGuessEntryDo>>(), Arg.Any<CancellationToken>())
             .Returns((SavedGuess(), true));
         var logger = new RecordingLogger();
-        var service = new SetlistGuessService(_repository, _setlistRepository, CreateScoreCalculator(), logger);
+        var service = new SetlistGuessService(_repository, _setlistRepository, _concertRepository, CreateScoreCalculator(), logger);
 
         await service.ReplaceAsync(concertId, userId, [new(SetlistGuessEntryType.Song, 1)], CancellationToken.None);
         await Assert.ThrowsAsync<InvalidSetlistGuessException>(() =>
@@ -281,7 +283,7 @@ public class SetlistGuessServiceTests
     [Fact]
     public async Task CalculateScore_ReusesAlreadyLoadedEvaluationSetlistAcrossGuesses()
     {
-        var service = new SetlistGuessService(_repository, _setlistRepository, CreateScoreCalculator(),
+        var service = new SetlistGuessService(_repository, _setlistRepository, _concertRepository, CreateScoreCalculator(),
             NullLogger<SetlistGuessService>.Instance);
         _setlistRepository.GetByPrimaryKeyAsync(12, CancellationToken.None).Returns(new SetlistDo
         {
@@ -357,7 +359,7 @@ public class SetlistGuessServiceTests
         Assert.Equal(12u, exception.SetlistId);
     }
 
-    private SetlistGuessService CreateService() => new(_repository, _setlistRepository, CreateScoreCalculator(),
+    private SetlistGuessService CreateService() => new(_repository, _setlistRepository, _concertRepository, CreateScoreCalculator(),
         NullLogger<SetlistGuessService>.Instance);
 
     private static ScoreCalculator CreateScoreCalculator() =>

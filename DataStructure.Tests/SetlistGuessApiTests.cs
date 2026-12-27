@@ -111,7 +111,7 @@ public class SetlistGuessApiTests
             .Returns((new SetlistGuessDo { ConcertId = "concert", UserId = "owner", CreatedAt = DateTimeOffset.UtcNow },
                 true));
         var controller = new SetlistGuessesController(
-            new SetlistGuessService(repository, Substitute.For<ISetlistRepository>(), null!,
+            new SetlistGuessService(repository, Substitute.For<ISetlistRepository>(), Substitute.For<IConcertRepository>(), null!,
                 NullLogger<SetlistGuessService>.Instance))
         {
             ControllerContext = new ControllerContext

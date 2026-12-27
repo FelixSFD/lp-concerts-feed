@@ -250,7 +250,7 @@ public class SetlistGameResultServiceTests
         return new SetlistGameResultService(results,
             concertRepository,
             outputCacheStore,
-            new SetlistGuessService(guesses, setlists,
+            new SetlistGuessService(guesses, setlists, concertRepository,
                 new ScoreCalculator([], [], NullLogger<ScoreCalculator>.Instance),
                 NullLogger<SetlistGuessService>.Instance));
     }
