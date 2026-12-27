@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Common.Contracts.Generated.Models;
 using Database.Setlists.DataObjects;
 using Database.Setlists.Repositories;
+using Database.Tours.DataObjects;
 using Database.Tours.Repositories;
 using Database.Users.Repositories;
 using LPCalendar.DataStructure.Setlists;
@@ -103,6 +104,14 @@ public class SetlistGuessApiTests
     public async Task PutUsesAuthenticatedIdentityRatherThanBody()
     {
         var repository = Substitute.For<ISetlistGuessRepository>();
+        var concertRepository = Substitute.For<IConcertRepository>();
+        concertRepository.GetByPrimaryKeyAsync("concert", Arg.Any<CancellationToken>())
+            .Returns(new ConcertDo
+            {
+                Id = "concert",
+                PostedStartTime = DateTime.UtcNow.AddDays(1),
+                Venue = new VenueDo { CountryCode = "US", CurrentName = "Venue", TimeZone = "UTC" }
+            });
         repository.CatalogItemsExistAsync(
             Arg.Any<System.Collections.Generic.IReadOnlyCollection<SetlistGuessEntryDo>>(),
             Arg.Any<CancellationToken>()).Returns(true);
@@ -111,7 +120,7 @@ public class SetlistGuessApiTests
             .Returns((new SetlistGuessDo { ConcertId = "concert", UserId = "owner", CreatedAt = DateTimeOffset.UtcNow },
                 true));
         var controller = new SetlistGuessesController(
-            new SetlistGuessService(repository, Substitute.For<ISetlistRepository>(), Substitute.For<IConcertRepository>(), null!,
+            new SetlistGuessService(repository, Substitute.For<ISetlistRepository>(), concertRepository, null!,
                 NullLogger<SetlistGuessService>.Instance))
         {
             ControllerContext = new ControllerContext
