@@ -1,5 +1,7 @@
-﻿using Microsoft.AspNetCore.Builder;
+﻿using System.Net;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
 using Quartz;
 
 namespace Common.Jobs;
@@ -27,9 +29,9 @@ public static class QuartzServiceRegistrationExtensions
             
             q.UsePersistentStore(store =>
             {
-                store.UseMySql(connectionString);
+                store.UseMySqlConnector(connectionString);
+                store.UseWeaselForMySql();
                 store.UseClustering();
-                store.ProvisionSchema();
             });
 
             // add the jobs from attributes
