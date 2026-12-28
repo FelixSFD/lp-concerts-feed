@@ -13,6 +13,7 @@
       <PackageReference Include="MySql.Data" Version="26.10.0" />
       <PackageReference Include="Quartz" Version="4.10.1" />
       <PackageReference Include="Quartz.Dashboard" Version="4.10.1" />
+      <PackageReference Include="Quartz.Weasel.MySQL" Version="4.10.1" />
     </ItemGroup>
 
     <ItemGroup>
