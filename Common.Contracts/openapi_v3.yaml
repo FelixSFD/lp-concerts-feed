@@ -6730,6 +6730,10 @@ components:
           type: string
           description: Title of the song
           nullable: true
+        acronym:
+          type: string
+          description: Acronym of the song. Automatically generated from the title for now. Might not be unique.
+          nullable: true
         album:
           type: object
           description: Album that contains this song
