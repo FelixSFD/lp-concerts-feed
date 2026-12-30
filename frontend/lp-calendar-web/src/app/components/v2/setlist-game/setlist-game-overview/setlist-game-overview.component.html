@@ -1,1 +1,57 @@
-<p>setlist-game-overview works!</p>
+<ng-template #gameStatusTagTemplate let-status="status">
+  @if (status == GameGuessStatusEnum.guessesClosed) {
+    <p-tag severity="danger" value="Guesses closed" />
+  } @else if (status == GameGuessStatusEnum.guessesOpen) {
+    <p-tag severity="success" value="Guesses open" />
+  } @else if (status == GameGuessStatusEnum.resultsAvailable) {
+    <p-tag severity="info" value="Results available" />
+  } @else if (status == GameGuessStatusEnum.noUpcomingConcerts) {
+    <p-tag severity="warn" value="No upcoming concerts" />
+  } @else {
+    <p-tag severity="secondary" value="Loading..." />
+  }
+</ng-template>
+
+<p>In this game, Linkin Park fans compete against each other by predicting the setlist for upcoming concerts. After each concert, points are awarded for correct songs.</p>
+
+<div class="grid">
+  <div class="col col-12">
+    <p-card>
+      <ng-template #title>
+        <ng-container [ngTemplateOutlet]="gameStatusTagTemplate" [ngTemplateOutletContext]="{ status: gameStatus() }"></ng-container>
+        <br />
+        Next round: {{ nextConcertDetails()?.venue.city.name }}, {{ nextConcertDetails()?.venue.city.country.name }}
+      </ng-template>
+
+      <div class="flex justify-content-between gap-2">
+        <div>
+          <p>Submit your guesses for the next Linkin Park concert. Submissions close one hour before the expected start time.</p>
+
+          <button pButton type="button" severity="primary">Submit your prediction</button>
+        </div>
+
+        <div>
+          <app-hero-countdown [countdownToDate]="nextDeadlineDateTime() ?? ''" />
+        </div>
+      </div>
+    </p-card>
+  </div>
+  <div class="col col-6">
+    <p-card>
+      <ng-template #title>
+        Latest result
+      </ng-template>
+
+      Show the results of the last concert
+    </p-card>
+  </div>
+  <div class="col col-6">
+    <p-card>
+      <ng-template #title>
+        Leaderboard
+      </ng-template>
+
+      Show the leaderboard of the current tour
+    </p-card>
+  </div>
+</div>

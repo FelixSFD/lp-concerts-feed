@@ -5165,7 +5165,7 @@ components:
           $ref: '#/components/schemas/ConcertDetails'
         status:
           type: string
-          enum: [guessesOpen, guessesClosed, resultsAvailable, noUpcomingConcert]
+          enum: [GuessesOpen, GuessesClosed, ResultsAvailable, NoUpcomingConcert]
           description: Status of the setlist game for the concert
         deadline:
           type: string

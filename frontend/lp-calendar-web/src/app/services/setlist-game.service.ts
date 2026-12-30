@@ -4,16 +4,17 @@ import { environment } from '../../environments/environment';
 import { addAuthentication } from '../auth/auth.config';
 import { firstValueFrom } from 'rxjs';
 import { Setlist } from '../data/setlists/setlist';
+import { getRequestIdParameter } from '../helper/cache-parameter-helper';
 
 @Service()
 export class SetlistGameService {
-  private guessApi = inject(SetlistGuessesApi);
+  private gameApi = inject(SetlistGuessesApi);
   private setlistApi = inject(SetlistsApi);
 
   constructor() {
-    this.guessApi.configuration.basePath = environment.apiBaseUrl;
+    this.gameApi.configuration.basePath = environment.apiBaseUrl;
     this.setlistApi.configuration.basePath = environment.apiBaseUrl;
-    addAuthentication(this.guessApi);
+    addAuthentication(this.gameApi);
     addAuthentication(this.setlistApi);
   }
 
@@ -23,7 +24,7 @@ export class SetlistGameService {
    * @param concertId The ID of the concert for which to set the main setlist.
    */
   async SetMainSetlistForConcert(setlistId: number, concertId: string){
-    await firstValueFrom(this.guessApi.putEvaluationSetlist(concertId, { setlistId: setlistId }));
+    await firstValueFrom(this.gameApi.putEvaluationSetlist(concertId, { setlistId: setlistId }));
   }
 
   /**
@@ -31,7 +32,7 @@ export class SetlistGameService {
    * @param concertId The ID of the concert for which to unset the main setlist.
    */
   async UnsetMainSetlist(concertId: string){
-    await firstValueFrom(this.guessApi.deleteEvaluationSetlist(concertId));
+    await firstValueFrom(this.gameApi.deleteEvaluationSetlist(concertId));
   }
 
   /**
@@ -63,7 +64,7 @@ export class SetlistGameService {
    * @param concertId The ID of the concert
    */
   async GetMainSetlistIdForConcert(concertId: string){
-    const response = await firstValueFrom(this.guessApi.getEvaluationSetlist(concertId));
+    const response = await firstValueFrom(this.gameApi.getEvaluationSetlist(concertId));
     return response.setlistId ?? null;
   }
 
@@ -72,6 +73,14 @@ export class SetlistGameService {
    * @param concertId The ID of the concert for which to trigger the game result evaluation.
    */
   async TriggerGameResultEvaluationForConcert(concertId: string){
-    await firstValueFrom(this.guessApi.triggerCalculationForConcertAsync(concertId));
+    await firstValueFrom(this.gameApi.triggerCalculationForConcertAsync(concertId));
+  }
+
+  /**
+   * Returns the current status of the setlist game including the next deadline
+   * @param cached true if cached data should be used, false if fresh data should be fetched from the server
+   */
+  async getSetlistGameStatus(cached: boolean = true) {
+    return await firstValueFrom(this.gameApi.getGameStatus(getRequestIdParameter(cached)));
   }
 }

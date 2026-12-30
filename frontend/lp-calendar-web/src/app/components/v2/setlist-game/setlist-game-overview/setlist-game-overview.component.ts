@@ -1,10 +1,102 @@
-import { Component } from '@angular/core';
+import { Component, effect, inject, OnInit, signal } from '@angular/core';
+import { Card } from 'primeng/card';
+import { SetlistGameService } from '../../../../services/setlist-game.service';
+import { ProblemDetailsToastService } from '../../../../services/problem-details-toast.service';
+import { ConcertDetailsDto, ProblemDetailsDto, SetlistGameStatusDto } from '../../../../modules/lpshows-api/v3';
+import { Tag } from 'primeng/tag';
+import { NgTemplateOutlet } from '@angular/common';
+import { HeroCountdownComponent } from '../../hero-countdown/hero-countdown.component';
+import { DateTime } from 'luxon';
+import { ButtonDirective } from 'primeng/button';
 
 @Component({
-  imports: [],
+  imports: [
+    Card,
+    Tag,
+    NgTemplateOutlet,
+    HeroCountdownComponent,
+    ButtonDirective
+  ],
   selector: 'app-setlist-game-overview',
   styleUrl: './setlist-game-overview.component.css',
   templateUrl: './setlist-game-overview.component.html',
 })
-export class SetlistGameOverviewComponent {
+export class SetlistGameOverviewComponent implements OnInit {
+  private gameService = inject(SetlistGameService);
+  private problemDetailsToastService = inject(ProblemDetailsToastService);
+
+  protected isLoadingStatus = signal(false);
+
+  protected nextConcertDetails = signal<ConcertDetailsDto | null>(null);
+  protected gameStatus = signal<GameGuessStatusEnum | null>(null);
+  protected nextDeadlineDateTime = signal<DateTime | null>(null);
+
+  private concertDetailsChangedEffect = effect(() => {
+    const nextConcert = this.nextConcertDetails();
+    if (nextConcert?.postedStartTime) {
+      this.nextDeadlineDateTime.set(DateTime.fromISO(nextConcert.postedStartTime));
+    } else {
+      this.nextDeadlineDateTime.set(null);
+    }
+  });
+
+  ngOnInit(): void {
+    this.loadSetlistGameStatus().then();
+  }
+
+  private async loadSetlistGameStatus() {
+    this.isLoadingStatus.set(true);
+    try {
+      const gameStatus = await this.gameService.getSetlistGameStatus();
+      console.debug("Loaded setlist game status:", gameStatus);
+      this.nextConcertDetails.set(gameStatus.nextConcert ?? null);
+      this.gameStatus.set(SetlistGameOverviewComponent.getGameGuessStatusEnumFromDto(gameStatus.status));
+    } catch (e) {
+      let errorResponse: ProblemDetailsDto = e as ProblemDetailsDto;
+      this.problemDetailsToastService.showError(errorResponse, 'Failed to load setlist game status');
+    } finally {
+      this.isLoadingStatus.set(false);
+    }
+  }
+
+
+  /**
+   * Maps the DTO status to the internal enum representation.
+   * This is done to avoid exposing the DTO directly to the component template.
+   * @param dto The DTO status to map.
+   * @returns The corresponding internal enum value, or null if the DTO status is unknown.
+   * @private
+   */
+  private static getGameGuessStatusEnumFromDto(dto: SetlistGameStatusDto.StatusEnum | null): GameGuessStatusEnum | null {
+    if (!dto) {
+      return null;
+    }
+
+    switch (dto) {
+      case SetlistGameStatusDto.StatusEnum.GuessesOpen:
+        return GameGuessStatusEnum.guessesOpen;
+      case SetlistGameStatusDto.StatusEnum.GuessesClosed:
+        return GameGuessStatusEnum.guessesClosed;
+      case SetlistGameStatusDto.StatusEnum.ResultsAvailable:
+        return GameGuessStatusEnum.resultsAvailable;
+      case SetlistGameStatusDto.StatusEnum.NoUpcomingConcert:
+        return GameGuessStatusEnum.noUpcomingConcerts;
+      default:
+        console.warn('Unknown game guess status:', dto);
+        return null;
+    }
+  }
+
+  protected readonly GameGuessStatusEnum = GameGuessStatusEnum;
+}
+
+
+/**
+ * Represents the current general status of the setlist game.
+ */
+enum GameGuessStatusEnum {
+  guessesOpen,
+  guessesClosed,
+  resultsAvailable,
+  noUpcomingConcerts,
 }
