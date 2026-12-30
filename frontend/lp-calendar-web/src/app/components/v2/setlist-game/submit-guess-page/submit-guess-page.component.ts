@@ -5,7 +5,7 @@ import { ButtonDirective } from 'primeng/button';
 import { Card } from 'primeng/card';
 import { Select } from 'primeng/select';
 import { SongsService } from '../../../../services/songs.service';
-import { ProblemDetailsDto, SongDto } from '../../../../modules/lpshows-api/v3';
+import { ProblemDetailsDto, SongDto, SongMashupDto } from '../../../../modules/lpshows-api/v3';
 import { firstValueFrom } from 'rxjs';
 import { ProblemDetailsToastService } from '../../../../services/problem-details-toast.service';
 
@@ -46,6 +46,7 @@ export class SubmitGuessPageComponent implements OnInit {
 
   protected isLoadingSongs = signal(false);
   protected availableSongs = signal<SongDto[]>([]);
+  protected availableSongMashups = signal<SongMashupDto[]>([]);
   protected sortedSongs = computed(() =>
     [...this.availableSongs()].sort((a, b) => (a.title ?? '').localeCompare(b.title ?? '')));
 
@@ -68,8 +69,10 @@ export class SubmitGuessPageComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     this.isLoadingSongs.set(true);
     try {
-      let songs = await firstValueFrom(this.songsService.getAllSongs(true));
-      this.availableSongs.set(songs);
+      let songsPromise = this.loadAvailableSongs();
+      let mashupsPromise = this.loadAvailableSongMashups();
+      this.availableSongs.set(await songsPromise);
+      this.availableSongMashups.set(await mashupsPromise);
     } catch (e) {
       console.error('Failed to load songs:', e);
       const problemDetails = e as ProblemDetailsDto;
@@ -77,6 +80,14 @@ export class SubmitGuessPageComponent implements OnInit {
     } finally {
       this.isLoadingSongs.set(false);
     }
+  }
+
+  private async loadAvailableSongs() {
+    return await firstValueFrom(this.songsService.getAllSongs(true));
+  }
+
+  private async loadAvailableSongMashups() {
+    return await firstValueFrom(this.songsService.getAllMashups(true));
   }
 
   /**
