@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using Common.Database.MySql.Repositories;
-using Common.Utils.Diagnostics;
+using Common.Telemetry;
 using Database.Setlists.DataObjects;
 using Microsoft.EntityFrameworkCore;
 

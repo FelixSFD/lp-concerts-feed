@@ -1,7 +1,5 @@
-﻿using System.Net;
-using Microsoft.AspNetCore.Builder;
+﻿using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
-using MySqlConnector;
 using Quartz;
 
 namespace Common.Jobs;

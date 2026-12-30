@@ -1,5 +1,5 @@
 using System.Text;
-using Common.Utils.Diagnostics;
+using Common.Telemetry;
 using Microsoft.Extensions.Logging;
 
 namespace Service.SharePics.Gotenberg;

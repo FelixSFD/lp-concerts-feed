@@ -1,5 +1,5 @@
+using Common.Telemetry;
 using Common.Utils;
-using Common.Utils.Diagnostics;
 using Database.Setlists.DataObjects;
 using Database.Setlists.Repositories;
 using Database.Tours.Filters;

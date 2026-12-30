@@ -1,6 +1,6 @@
 ﻿using Common.Database;
 using Common.Database.Repositories;
-using Common.Utils.Diagnostics;
+using Common.Telemetry;
 using Common.Utils.Pagination;
 using Database.Setlists.Repositories;
 using Database.Users.DataObjects;

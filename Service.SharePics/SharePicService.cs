@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Text.RegularExpressions;
-using Common.Utils.Diagnostics;
+using Common.Telemetry;
 using Microsoft.Extensions.Logging;
 using Prometheus;
 using Scriban;

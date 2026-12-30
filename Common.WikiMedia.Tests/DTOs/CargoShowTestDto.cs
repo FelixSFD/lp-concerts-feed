@@ -26,7 +26,7 @@ public class CargoShowTestDto
     public string? Province { get; set; }
 
     [JsonPropertyName("UKCountry")]
-    public string? UKCountry { get; set; }
+    public string? UkCountry { get; set; }
 
     [JsonPropertyName("City")]
     public string? City { get; set; }

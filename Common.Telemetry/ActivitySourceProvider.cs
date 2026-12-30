@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace Common.Utils.Diagnostics;
+namespace Common.Telemetry;
 
 /// <summary>
 /// Provides a centralized definition for the ActivitySource used for performance diagnostics.

@@ -5,7 +5,7 @@ using Common.Database;
 using Common.Database.DataObjects;
 using Common.Database.Repositories;
 using Common.Database.MySql.Repositories;
-using Common.Utils.Diagnostics;
+using Common.Telemetry;
 using Database.Tours.DataObjects;
 using Database.Tours.Filters;
 using Microsoft.EntityFrameworkCore;

@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using Common.Utils.Diagnostics;
+using Common.Telemetry;
 using Database.Setlists.DataObjects;
 using Database.Setlists.Repositories;
 using Database.Tours.DataObjects;
