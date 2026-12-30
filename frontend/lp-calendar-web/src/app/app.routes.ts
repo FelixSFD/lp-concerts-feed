@@ -1,7 +1,7 @@
-import {ActivatedRouteSnapshot, CanActivateFn, RouterStateSnapshot, Routes} from '@angular/router';
+import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot, Routes } from '@angular/router';
 import {inject} from '@angular/core';
 import {AuthService} from './auth/auth.service';
-import {map} from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { concertResolver } from './resolvers/legacy-concert-resolver';
 import { publicUserResolver } from './resolvers/user-resolver';
 import {albumResolver} from './resolvers/album-resolver';
@@ -14,12 +14,27 @@ import { setlistsForConcertResolver } from './resolvers/setlist-resolver';
 
 let baseTitle = "LP Concerts - ";
 
+const redirect403 = (router: Router) => {
+  console.info("Redirecting to access-denied page due to insufficient permissions.");
+  return router.createUrlTree(['/access-denied']);
+}
+
+const handleAuthResult = (isAuthenticated: Observable<boolean>, router: Router) => {
+  return isAuthenticated.pipe(map(a => {
+    if (a) {
+      return true;
+    } else {
+      return redirect403(router);
+    }}));
+}
+
 export const authGuard: CanActivateFn = (
   route: ActivatedRouteSnapshot,
   state: RouterStateSnapshot,
 ) => {
   const authService = inject(AuthService);
-  return authService.isAuthenticated$;
+  const router = inject(Router);
+  return handleAuthResult(authService.isAuthenticated$, router);
 };
 
 export const adminGuard: CanActivateFn = (
@@ -27,7 +42,8 @@ export const adminGuard: CanActivateFn = (
   state: RouterStateSnapshot,
 ) => {
   const authService = inject(AuthService);
-  return authService.currentUserGroups.pipe(map(groups => groups.some(g => g == "Admin")));
+  const router = inject(Router);
+  return handleAuthResult(authService.currentUserGroups.pipe(map(groups => groups.some(g => g == "Admin"))), router);
 };
 
 export const manageUsersGuard: CanActivateFn = (
@@ -35,7 +51,8 @@ export const manageUsersGuard: CanActivateFn = (
   state: RouterStateSnapshot,
 ) => {
   const authService = inject(AuthService);
-  return authService.canManageUsers;
+  const router = inject(Router);
+  return handleAuthResult(authService.canManageUsers, router);
 };
 
 export const addConcertsGuard: CanActivateFn = (
@@ -43,7 +60,8 @@ export const addConcertsGuard: CanActivateFn = (
   state: RouterStateSnapshot,
 ) => {
   const authService = inject(AuthService);
-  return authService.currentUserGroups.pipe(map(groups => groups.some(g => g == "AddConcerts" || g == "Admin")));
+  const router = inject(Router);
+  return handleAuthResult(authService.currentUserGroups.pipe(map(groups => groups.some(g => g == "AddConcerts" || g == "Admin"))), router);
 };
 
 export const updateConcertsGuard: CanActivateFn = (
@@ -51,7 +69,8 @@ export const updateConcertsGuard: CanActivateFn = (
   state: RouterStateSnapshot,
 ) => {
   const authService = inject(AuthService);
-  return authService.currentUserGroups.pipe(map(groups => groups.some(g => g == "UpdateConcerts" || g == "Admin")));
+  const router = inject(Router);
+  return handleAuthResult(authService.currentUserGroups.pipe(map(groups => groups.some(g => g == "UpdateConcerts" || g == "Admin"))), router);
 };
 
 export const manageSetlistsGuard: CanActivateFn = (
@@ -59,7 +78,8 @@ export const manageSetlistsGuard: CanActivateFn = (
   state: RouterStateSnapshot,
 ) => {
   const authService = inject(AuthService);
-  return authService.canManageSetlists;
+  const router = inject(Router);
+  return handleAuthResult(authService.canManageSetlists, router);
 };
 
 export const manageLocationsGuard: CanActivateFn = (
@@ -67,7 +87,8 @@ export const manageLocationsGuard: CanActivateFn = (
   state: RouterStateSnapshot,
 ) => {
   const authService = inject(AuthService);
-  return authService.canManageLocations;
+  const router = inject(Router);
+  return handleAuthResult(authService.canManageLocations, router);
 };
 
 export const routes: Routes = [
@@ -225,6 +246,27 @@ export const routes: Routes = [
         },
       },
     ],
+  },
+  {
+    path: 'guess-the-set',
+    loadComponent: () =>
+      import("./components/v2/setlist-game/setlist-game-wrapper/setlist-game-wrapper.component").then(m => m.SetlistGameWrapperComponent),
+    title: baseTitle + 'Guess The Set',
+    data: {
+      breadcrumb: 'Guess The Set',
+    },
+    canActivate: [authGuard, adminGuard],
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import("./components/v2/setlist-game/setlist-game-overview/setlist-game-overview.component").then(m => m.SetlistGameOverviewComponent),
+        title: baseTitle + 'Guess The Set - Overview',
+        data: {
+          breadcrumb: 'Guess The Set',
+        },
+      },
+    ]
   },
   {
     path: 'admin',
@@ -487,5 +529,10 @@ export const routes: Routes = [
     data: {
       breadcrumb: 'App'
     }
+  },
+  {
+    path: 'access-denied',
+    loadComponent: () =>
+      import("./components/v2/access-denied-page/access-denied-page.component").then(m => m.AccessDeniedPageComponent),
   }
 ];
