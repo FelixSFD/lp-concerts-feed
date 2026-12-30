@@ -5,20 +5,50 @@ import { ButtonDirective } from 'primeng/button';
 import { Card } from 'primeng/card';
 import { Select } from 'primeng/select';
 import { SongsService } from '../../../../services/songs.service';
-import { ProblemDetailsDto, SongDto, SongMashupDto } from '../../../../modules/lpshows-api/v3';
+import { ProblemDetailsDto, SongDto, SongMashupDto, SongVariantDto } from '../../../../modules/lpshows-api/v3';
 import { firstValueFrom } from 'rxjs';
 import { ProblemDetailsToastService } from '../../../../services/problem-details-toast.service';
 
 /** Number of empty rows the user starts with (the expected length of a set) */
 const INITIAL_ROW_COUNT = 24;
 
+/** Catalog item which can be predicted. Song and mashup IDs can overlap, so the type is required. */
+export interface PredictedItem {
+  type: 'song' | 'mashup';
+  id: number;
+}
+
 /** One position in the predicted setlist */
 export interface PredictedSetlistRow {
   /** Client-side ID, which stays the same when the row is moved */
   rowId: number;
-  /** ID of the predicted song, or `null` if the position is left empty */
-  songId: number | null;
+  /** The predicted song or mashup, or `null` if the position is left empty */
+  item: PredictedItem | null;
+  /** Optional variant of the predicted song. Always `null` for mashups. */
+  variantId: number | null;
 }
+
+/** Entry in the song select */
+interface SongOption extends PredictedItem {
+  /** Unique value of the option across songs and mashups */
+  key: string;
+  title: string;
+  acronym?: string | null;
+  albumTitle?: string | null;
+  /** Titles and acronyms of the songs in a mashup, so it can be found by them */
+  searchText?: string;
+  /** Titles of the songs in a mashup */
+  subtitle?: string;
+  /** IDs of all songs which are played with this option */
+  songIds: number[];
+}
+
+interface SongOptionGroup {
+  label: string;
+  items: SongOption[];
+}
+
+const toOptionKey = (item: PredictedItem) => `${item.type}:${item.id}`;
 
 /**
  * Page where users submit their setlist prediction for a concert
@@ -42,28 +72,63 @@ export class SubmitGuessPageComponent implements OnInit {
   private problemDetailsToastService = inject(ProblemDetailsToastService);
   private injector = inject(Injector);
   private nextRowId = 0;
-  private songSelects = viewChildren(Select);
+  private songSelects = viewChildren<Select>('songSelect');
+  private requestedVariants = new Set<number>();
 
   protected isLoadingSongs = signal(false);
   protected availableSongs = signal<SongDto[]>([]);
   protected availableSongMashups = signal<SongMashupDto[]>([]);
-  protected sortedSongs = computed(() =>
-    [...this.availableSongs()].sort((a, b) => (a.title ?? '').localeCompare(b.title ?? '')));
+  /** Variants by song ID. Only contains songs which have been selected before. */
+  protected variantsBySongId = signal<ReadonlyMap<number, SongVariantDto[]>>(new Map());
+
+  /** Options of the song selects, grouped into songs and mashups */
+  protected songOptionGroups = computed<SongOptionGroup[]>(() => {
+    const byTitle = (a: SongOption, b: SongOption) => a.title.localeCompare(b.title);
+
+    const songs = this.availableSongs().map((song): SongOption => ({
+      key: toOptionKey({ type: 'song', id: song.id! }),
+      type: 'song',
+      id: song.id!,
+      title: song.title ?? '',
+      acronym: song.acronym,
+      albumTitle: song.album?.title,
+      songIds: [song.id!]
+    }));
+
+    const mashups = this.availableSongMashups().map((mashup): SongOption => ({
+      key: toOptionKey({ type: 'mashup', id: mashup.id! }),
+      type: 'mashup',
+      id: mashup.id!,
+      title: mashup.title ?? '',
+      // Line breaks prevent matches spanning two songs
+      searchText: (mashup.songs ?? []).flatMap(song => [song.title, song.acronym]).filter(Boolean).join('\n'),
+      subtitle: (mashup.songs ?? []).map(song => song.title).join(' / '),
+      songIds: (mashup.songs ?? []).map(song => song.id!)
+    }));
+
+    return [
+      { label: 'Songs', items: songs.sort(byTitle) },
+      { label: 'Mashups', items: mashups.sort(byTitle) }
+    ];
+  });
+
+  private optionsByKey = computed(() =>
+    new Map(this.songOptionGroups().flatMap(group => group.items).map(option => [option.key, option])));
 
   /** The user's prediction in setlist order. Not sent to the server yet. */
   protected predictedSetlist = signal<PredictedSetlistRow[]>(
     Array.from({ length: INITIAL_ROW_COUNT }, () => this.createEmptyRow()));
 
-  /** IDs of songs that are selected in more than one row */
-  protected duplicateSongIds = computed(() => {
-    const seen = new Set<number>();
-    const duplicates = new Set<number>();
-    for (const { songId } of this.predictedSetlist()) {
-      if (songId === null) continue;
-      if (seen.has(songId)) duplicates.add(songId);
-      seen.add(songId);
+  /** IDs of rows containing a song which is also in another row, directly, as variant or in a mashup */
+  protected duplicateRowIds = computed(() => {
+    const rowIdsBySongId = new Map<number, Set<number>>();
+    for (const { rowId, item } of this.predictedSetlist()) {
+      if (item === null) continue;
+      for (const songId of this.optionsByKey().get(toOptionKey(item))?.songIds ?? []) {
+        rowIdsBySongId.set(songId, (rowIdsBySongId.get(songId) ?? new Set()).add(rowId));
+      }
     }
-    return duplicates;
+    return new Set([...rowIdsBySongId.values()].filter(ids => ids.size > 1).flatMap(ids => [...ids]));
   });
 
   async ngOnInit(): Promise<void> {
@@ -90,31 +155,76 @@ export class SubmitGuessPageComponent implements OnInit {
     return await firstValueFrom(this.songsService.getAllMashups(true));
   }
 
+  /** Value of the song select for a row */
+  protected selectedKey(row: PredictedSetlistRow): string | null {
+    return row.item ? toOptionKey(row.item) : null;
+  }
+
+  /** Variants which can be chosen for a row */
+  protected variantsOfRow(row: PredictedSetlistRow): SongVariantDto[] {
+    return row.item?.type === 'song' ? this.variantsBySongId().get(row.item.id) ?? [] : [];
+  }
+
   /**
-   * Stores the song of a row. After picking a song, the select of the following row
+   * Stores the song or mashup of a row. After picking one, the select of the following row
    * is opened if that row is still empty, so users can enter songs in one go.
    */
-  protected onSongChanged(index: number, songId: number | null): void {
-    this.predictedSetlist.update(rows =>
-      rows.map((row, i) => i === index ? { ...row, songId } : row));
+  protected onSongChanged(index: number, key: string | null): void {
+    const option = key === null ? undefined : this.optionsByKey().get(key);
+    const item: PredictedItem | null = option ? { type: option.type, id: option.id } : null;
+    this.updateRow(index, { item, variantId: null });
 
-    if (songId === null) return;
+    if (item === null) return;
+
+    if (item.type === 'song') {
+      void this.loadVariants(item.id);
+    }
 
     if (index === this.predictedSetlist().length - 1) {
       this.addRow();
     }
 
-    if (this.predictedSetlist()[index + 1].songId === null) {
+    if (this.predictedSetlist()[index + 1].item === null) {
       // The next row might have just been added, so wait until it is rendered
       afterNextRender(() => this.songSelects()[index + 1]?.show(true), { injector: this.injector });
     }
+  }
+
+  /** Stores the variant of a row */
+  protected onVariantChanged(index: number, variantId: number | null): void {
+    this.updateRow(index, { variantId });
   }
 
   /**
    * Highlights the first match while filtering, so that Enter selects it
    */
   protected onSongFiltered(select: Select): void {
-    select.focusedOptionIndex.set(select.visibleOptions().length > 0 ? 0 : -1);
+    // Skips the group headers, which are part of the options
+    select.focusedOptionIndex.set(select.findFirstOptionIndex());
+  }
+
+  private updateRow(index: number, changes: Partial<PredictedSetlistRow>): void {
+    this.predictedSetlist.update(rows =>
+      rows.map((row, i) => i === index ? { ...row, ...changes } : row));
+  }
+
+  /** Loads the variants of a song once. Failed requests are retried on the next selection. */
+  private async loadVariants(songId: number): Promise<void> {
+    if (this.requestedVariants.has(songId)) return;
+    this.requestedVariants.add(songId);
+
+    try {
+      const variants = await firstValueFrom(this.songsService.getVariantsOfSong(songId));
+      this.variantsBySongId.update(map => new Map(map).set(songId, variants));
+      // The variant select can move the rows below, so an open dropdown has to follow
+      afterNextRender(
+        () => this.songSelects().forEach(select => select.overlayViewChild()?.alignOverlay()),
+        { injector: this.injector });
+    } catch (e) {
+      this.requestedVariants.delete(songId);
+      console.error('Failed to load song variants:', e);
+      this.problemDetailsToastService.showError(e as ProblemDetailsDto, "Failed to load song variants");
+    }
   }
 
   /** Moves a row to the position where it was dropped */
@@ -137,6 +247,6 @@ export class SubmitGuessPageComponent implements OnInit {
   }
 
   private createEmptyRow(): PredictedSetlistRow {
-    return { rowId: this.nextRowId++, songId: null };
+    return { rowId: this.nextRowId++, item: null, variantId: null };
   }
 }

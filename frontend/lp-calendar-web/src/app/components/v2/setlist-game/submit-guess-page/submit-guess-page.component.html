@@ -25,36 +25,70 @@
         <span class="position text-right">{{ index + 1 }}.</span>
 
         <div class="flex-1 min-w-0">
-          <p-select #songSelect
-                    [options]="sortedSongs()"
-                    optionLabel="title"
-                    optionValue="id"
-                    filterBy="title,acronym"
-                    [filter]="true"
-                    [autofocusFilter]="true"
-                    [resetFilterOnHide]="true"
-                    [showClear]="true"
-                    [loading]="isLoadingSongs()"
-                    [ngModel]="row.songId"
-                    (onChange)="onSongChanged(index, $event.value ?? null)"
-                    (onFilter)="onSongFiltered(songSelect)"
-                    [ariaLabel]="'Song ' + (index + 1)"
-                    placeholder="Select a song"
-                    appendTo="body"
-                    fluid>
-            <ng-template #item let-song>
-              <div>
-                @if (song.album) {
-                  <div class="text-xs">{{ song.album.title }}</div>
-                }
-                <div>{{ song.title }}</div>
-              </div>
-            </ng-template>
-          </p-select>
+          <div class="flex flex-wrap gap-2">
+            <div class="song-field">
+              <p-select #songSelect
+                        [options]="songOptionGroups()"
+                        [group]="true"
+                        optionGroupLabel="label"
+                        optionGroupChildren="items"
+                        optionLabel="title"
+                        optionValue="key"
+                        filterBy="title,acronym,searchText"
+                        [filter]="true"
+                        [autofocusFilter]="true"
+                        [resetFilterOnHide]="true"
+                        [showClear]="true"
+                        [loading]="isLoadingSongs()"
+                        [ngModel]="selectedKey(row)"
+                        (onChange)="onSongChanged(index, $event.value ?? null)"
+                        (onFilter)="onSongFiltered(songSelect)"
+                        [ariaLabel]="'Song ' + (index + 1)"
+                        placeholder="Select a song"
+                        appendTo="body"
+                        fluid>
+                <ng-template #item let-option>
+                  <div>
+                    @if (option.albumTitle) {
+                      <div class="text-xs">{{ option.albumTitle }}</div>
+                    }
+                    <div>{{ option.title }}</div>
+                    @if (option.subtitle) {
+                      <div class="text-xs">{{ option.subtitle }}</div>
+                    }
+                  </div>
+                </ng-template>
+              </p-select>
+            </div>
 
-          @if (row.songId !== null && duplicateSongIds().has(row.songId)) {
+            @if (variantsOfRow(row).length > 0) {
+              <div class="variant-field">
+                <p-select [options]="variantsOfRow(row)"
+                          optionLabel="variantName"
+                          optionValue="id"
+                          [showClear]="true"
+                          [ngModel]="row.variantId"
+                          (onChange)="onVariantChanged(index, $event.value ?? null)"
+                          [ariaLabel]="'Variant of song ' + (index + 1)"
+                          placeholder="Variant (optional)"
+                          appendTo="body"
+                          fluid>
+                  <ng-template #item let-variant>
+                    <div>
+                      <div>{{ variant.variantName }}</div>
+                      @if (variant.description) {
+                        <div class="text-xs">{{ variant.description }}</div>
+                      }
+                    </div>
+                  </ng-template>
+                </p-select>
+              </div>
+            }
+          </div>
+
+          @if (duplicateRowIds().has(row.rowId)) {
             <small class="duplicate-warning">
-              <i class="pi pi-exclamation-triangle"></i> This song is in your list more than once
+              <i class="pi pi-exclamation-triangle"></i> A song in this row is in your list more than once
             </small>
           }
         </div>

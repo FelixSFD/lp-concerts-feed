@@ -9,6 +9,17 @@
   min-width: 2rem;
 }
 
+/* The variant wraps below the song if there is not enough space */
+.song-field {
+  flex: 2 1 12rem;
+  min-width: 0;
+}
+
+.variant-field {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
 .duplicate-warning {
   color: var(--p-orange-500);
 }
