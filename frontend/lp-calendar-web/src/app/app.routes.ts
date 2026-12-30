@@ -91,6 +91,15 @@ export const manageLocationsGuard: CanActivateFn = (
   return handleAuthResult(authService.canManageLocations, router);
 };
 
+export const guessTheSetBetaGuard: CanActivateFn = (
+  route: ActivatedRouteSnapshot,
+  state: RouterStateSnapshot,
+) => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+  return handleAuthResult(authService.currentUserGroups.pipe(map(groups => groups.some(g => g == "Admin" || g == "GuessTheSetBeta"))), router);
+};
+
 export const routes: Routes = [
   {
     path: 'home',
@@ -255,7 +264,7 @@ export const routes: Routes = [
     data: {
       breadcrumb: 'Guess The Set',
     },
-    canActivate: [authGuard, adminGuard],
+    canActivate: [authGuard, guessTheSetBetaGuard],
     children: [
       {
         path: '',

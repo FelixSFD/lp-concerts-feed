@@ -154,4 +154,11 @@ export class AuthService {
   get canManageLocations() {
     return this.isMemberOfOrAdmin("ManageLocations");
   }
+
+  /**
+   * true if the user can access the beta of the setlist game "Guess the Set"
+   */
+  get canAccessGuessTheSetBeta() {
+    return this.isMemberOfOrAdmin("GuessTheSetBeta");
+  }
 }

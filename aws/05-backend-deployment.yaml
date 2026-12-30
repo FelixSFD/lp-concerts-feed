@@ -772,6 +772,14 @@ Resources:
       Precedence: 3
       UserPoolId: !Ref CognitoAuthorizerUserPoolV3
   
+  GuessTheSetBetaUserGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      Description: People in this group can access the preview of the setlist game
+      GroupName: GuessTheSetBeta
+      Precedence: 3
+      UserPoolId: !Ref CognitoAuthorizerUserPoolV3
+  
   EditSetlistsDashboardUserGroup:
     Type: AWS::Cognito::UserPoolGroup
     Properties:
