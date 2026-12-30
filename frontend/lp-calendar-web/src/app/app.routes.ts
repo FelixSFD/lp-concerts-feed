@@ -266,6 +266,18 @@ export const routes: Routes = [
           breadcrumb: 'Guess The Set',
         },
       },
+      {
+        path: 'submit/:concertId',
+        loadComponent: () =>
+          import("./components/v2/setlist-game/submit-guess-page/submit-guess-page.component").then(m => m.SubmitGuessPageComponent),
+        title: baseTitle + 'Guess The Set - Submit Guess',
+        data: {
+          breadcrumb: 'Submit Guess',
+        },
+        resolve: {
+          concert: concertResolver,
+        }
+      },
     ]
   },
   {

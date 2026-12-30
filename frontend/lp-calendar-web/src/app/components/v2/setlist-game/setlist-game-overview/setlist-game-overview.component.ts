@@ -8,6 +8,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { HeroCountdownComponent } from '../../hero-countdown/hero-countdown.component';
 import { DateTime } from 'luxon';
 import { ButtonDirective } from 'primeng/button';
+import { RouterLink } from '@angular/router';
 
 @Component({
   imports: [
@@ -15,7 +16,8 @@ import { ButtonDirective } from 'primeng/button';
     Tag,
     NgTemplateOutlet,
     HeroCountdownComponent,
-    ButtonDirective
+    ButtonDirective,
+    RouterLink
   ],
   selector: 'app-setlist-game-overview',
   styleUrl: './setlist-game-overview.component.css',

@@ -27,7 +27,7 @@
         <div>
           <p>Submit your guesses for the next Linkin Park concert. Submissions close one hour before the expected start time.</p>
 
-          <button pButton type="button" severity="primary">Submit your prediction</button>
+          <button pButton type="button" severity="primary" [routerLink]="['submit', nextConcertDetails()?.id]">Submit your prediction</button>
         </div>
 
         <div>
