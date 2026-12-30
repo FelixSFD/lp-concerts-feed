@@ -1,5 +1,5 @@
 using Common.Database.MySql.Repositories;
-using Common.Utils.Diagnostics;
+using Common.Telemetry;
 using Database.Tours.DataObjects;
 
 namespace Database.Tours.Repositories;

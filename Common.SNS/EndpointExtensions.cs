@@ -1,6 +1,6 @@
 using Amazon.SimpleNotificationService.Model;
 
-namespace Lambda.Push.Sender;
+namespace Common.SNS;
 
 /// <summary>
 /// Extensions for the AWS SNS Endpoint model

@@ -1,10 +1,9 @@
-using System.Diagnostics;
 using System.Linq.Expressions;
 using Common.Database.DataObjects;
 using Common.Database.Filter;
 using Common.Database.Pagination;
 using Common.Database.Repositories;
-using Common.Utils.Diagnostics;
+using Common.Telemetry;
 using Microsoft.EntityFrameworkCore;
 
 namespace Common.Database.MySql.Repositories;

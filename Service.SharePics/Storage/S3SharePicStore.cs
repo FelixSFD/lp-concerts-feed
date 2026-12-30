@@ -1,6 +1,6 @@
 using Amazon.S3;
 using Amazon.S3.Model;
-using Common.Utils.Diagnostics;
+using Common.Telemetry;
 using Microsoft.Extensions.Logging;
 
 namespace Service.SharePics.Storage;

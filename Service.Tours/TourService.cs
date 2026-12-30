@@ -1,4 +1,4 @@
-using Common.Utils.Diagnostics;
+using Common.Telemetry;
 using Database.Tours.Repositories;
 using LPCalendar.DataStructure.Tours;
 using Microsoft.Extensions.Logging;

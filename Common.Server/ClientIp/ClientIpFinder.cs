@@ -34,7 +34,7 @@ public class ClientIpFinder(ILogger<ClientIpFinder> logger) : IClientIpFinder
         }
         
         logger.LogTrace("Checking connection client...");
-        ip = request.HttpContext.Connection.RemoteIpAddress.ToString();
+        ip = request.HttpContext.Connection.RemoteIpAddress?.ToString();
         if (!string.IsNullOrEmpty(ip))
         {
             logger.LogDebug("Connection has IP: {ip}; Note that this can be a reverse proxy in many cases", ip);

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
-using Common.Utils.Diagnostics;
+using Common.Telemetry;
 using Database.Users.DataObjects;
 using Database.Users.Repositories;
 using dotAPNS;

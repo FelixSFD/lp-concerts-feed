@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using Common.Utils.Diagnostics;
+using Common.Telemetry;
 using LPCalendar.DataStructure;
 using LPCalendar.DataStructure.Tours;
 using Microsoft.Extensions.Logging;

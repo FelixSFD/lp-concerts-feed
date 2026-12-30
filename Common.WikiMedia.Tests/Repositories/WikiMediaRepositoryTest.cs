@@ -65,7 +65,7 @@ public class WikiMediaRepositoryTest
         Assert.AreEqual("United States", first.Country);
         Assert.AreEqual("California", first.State);
         Assert.AreEqual(string.Empty, first.Province);
-        Assert.AreEqual(string.Empty, first.UKCountry);
+        Assert.AreEqual(string.Empty, first.UkCountry);
         Assert.AreEqual("West Hollywood, CA", first.City);
         Assert.AreEqual("Coconut Teaszer", first.Venue);
         Assert.AreEqual(string.Empty, first.Tour);

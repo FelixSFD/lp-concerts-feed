@@ -1,6 +1,6 @@
 using System.Data;
 using System.Data.Common;
-using Common.Utils.Diagnostics;
+using Common.Telemetry;
 using Database.Setlists.DataObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;

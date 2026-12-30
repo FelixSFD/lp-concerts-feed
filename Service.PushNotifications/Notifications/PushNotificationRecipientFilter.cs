@@ -1,4 +1,4 @@
-using Common.Utils.Diagnostics;
+using Common.Telemetry;
 using Database.Users.DataObjects;
 using Microsoft.Extensions.Logging;
 

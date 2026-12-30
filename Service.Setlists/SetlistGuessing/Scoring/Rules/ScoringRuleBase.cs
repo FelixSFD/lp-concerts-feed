@@ -1,4 +1,4 @@
-using Common.Utils.Diagnostics;
+using Common.Telemetry;
 using LPCalendar.DataStructure.Setlists;
 
 namespace Service.Setlists.SetlistGuessing.Scoring.Rules;

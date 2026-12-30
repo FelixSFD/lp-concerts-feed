@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using Common.Database;
 using Common.Database.Repositories;
+using Common.Telemetry;
 using Common.Utils;
-using Common.Utils.Diagnostics;
 using Common.Utils.Pagination;
 using Database.Tours.DataObjects;
 using Database.Tours.Filters;
