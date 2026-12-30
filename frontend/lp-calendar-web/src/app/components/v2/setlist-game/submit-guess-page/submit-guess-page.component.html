@@ -11,5 +11,63 @@
     Submit your prediction
   </ng-template>
 
-  form to submit your prediction
+  <p class="mt-0 text-sm">
+    Pick the songs in the order you expect them, including the encore. Drag rows to reorder them.
+    Rows can be left empty, if you are unsure. The exact position of a song gets you bonus points.
+  </p>
+
+  <div cdkDropList (cdkDropListDropped)="onRowDropped($event)">
+    @for (row of predictedSetlist(); track row.rowId; let index = $index) {
+      <div class="setlist-row flex align-items-center gap-2 py-1" cdkDrag cdkDragLockAxis="y">
+        <span class="drag-handle p-2" cdkDragHandle title="Drag to reorder">
+          <i class="pi pi-bars"></i>
+        </span>
+        <span class="position text-right">{{ index + 1 }}.</span>
+
+        <div class="flex-1 min-w-0">
+          <p-select #songSelect
+                    [options]="sortedSongs()"
+                    optionLabel="title"
+                    optionValue="id"
+                    filterBy="title"
+                    [filter]="true"
+                    [autofocusFilter]="true"
+                    [resetFilterOnHide]="true"
+                    [showClear]="true"
+                    [loading]="isLoadingSongs()"
+                    [ngModel]="row.songId"
+                    (onChange)="onSongChanged(index, $event.value ?? null)"
+                    (onFilter)="onSongFiltered(songSelect)"
+                    [ariaLabel]="'Song ' + (index + 1)"
+                    placeholder="Select a song"
+                    appendTo="body"
+                    fluid>
+            <ng-template #item let-song>
+              <div>
+                @if (song.album) {
+                  <div class="text-xs">{{ song.album.title }}</div>
+                }
+                <div>{{ song.title }}</div>
+              </div>
+            </ng-template>
+          </p-select>
+
+          @if (row.songId !== null && duplicateSongIds().has(row.songId)) {
+            <small class="duplicate-warning">
+              <i class="pi pi-exclamation-triangle"></i> This song is in your list more than once
+            </small>
+          }
+        </div>
+
+        <button pButton type="button" variant="text" severity="secondary"
+                [attr.aria-label]="'Remove row ' + (index + 1)" (click)="removeRow(row.rowId)">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+    }
+  </div>
+
+  <button pButton type="button" class="mt-2" variant="outlined" (click)="addRow()">
+    <i class="pi pi-plus"></i> Add row
+  </button>
 </p-card>
