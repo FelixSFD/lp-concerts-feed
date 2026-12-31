@@ -15,6 +15,7 @@ namespace Server.Api.Controllers.SetlistGame;
 /// </summary>
 [ApiController]
 [Route("v3/setlist-game")]
+[CustomResponseCache(Duration = CacheExpiration.Short)]
 public class SetlistGameController(SetlistGameResultService gameResultService, SetlistGuessService setlistGuessService, ConcertService concertService, TimeProvider timeProvider) : ControllerBase
 {
     /// <summary>

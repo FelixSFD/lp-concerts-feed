@@ -17,6 +17,7 @@ namespace Server.Api.Controllers.SetlistGame;
 /// <param name="userService"></param>
 [ApiController]
 [Route("v3/setlist-game/leaderboards")]
+[CustomResponseCache(Duration = CacheExpiration.Short)]
 public class LeaderboardsController(SetlistGameResultService gameResultService, UserService userService) : ControllerBase
 {
     /// <summary>
