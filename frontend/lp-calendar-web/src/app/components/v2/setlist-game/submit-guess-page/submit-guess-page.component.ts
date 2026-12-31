@@ -5,9 +5,20 @@ import { ButtonDirective } from 'primeng/button';
 import { Card } from 'primeng/card';
 import { Select } from 'primeng/select';
 import { SongsService } from '../../../../services/songs.service';
-import { ProblemDetailsDto, SongDto, SongMashupDto, SongVariantDto } from '../../../../modules/lpshows-api/v3';
+import {
+  ConcertDetailsDto,
+  ProblemDetailsDto,
+  SongDto,
+  SongMashupDto,
+  SongVariantDto
+} from '../../../../modules/lpshows-api/v3';
 import { firstValueFrom } from 'rxjs';
 import { ProblemDetailsToastService } from '../../../../services/problem-details-toast.service';
+import { HeroCountdownComponent } from '../../hero-countdown/hero-countdown.component';
+import { DateTime } from 'luxon';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Message } from 'primeng/message';
+import { DatePipe } from '@angular/common';
 
 /** Number of empty rows the user starts with (the expected length of a set) */
 const INITIAL_ROW_COUNT = 24;
@@ -61,13 +72,18 @@ const toOptionKey = (item: PredictedItem) => `${item.type}:${item.id}`;
     CdkDragHandle,
     CdkDropList,
     FormsModule,
-    Select
+    Select,
+    HeroCountdownComponent,
+    Message,
+    RouterLink,
+    DatePipe
   ],
   selector: 'app-submit-guess-page',
   styleUrl: './submit-guess-page.component.css',
   templateUrl: './submit-guess-page.component.html',
 })
 export class SubmitGuessPageComponent implements OnInit {
+  private activatedRoute = inject(ActivatedRoute);
   private songsService = inject(SongsService);
   private problemDetailsToastService = inject(ProblemDetailsToastService);
   private injector = inject(Injector);
@@ -78,6 +94,30 @@ export class SubmitGuessPageComponent implements OnInit {
   protected isLoadingSongs = signal(false);
   protected availableSongs = signal<SongDto[]>([]);
   protected availableSongMashups = signal<SongMashupDto[]>([]);
+
+  protected concertDetails = signal<ConcertDetailsDto | null>(null);
+
+  /**
+   * If available, the main stage time is returned. Otherwise, the posted start time is returned. If neither is available, `null` is returned.
+   * @protected
+   */
+  protected concertComputedStartTime = computed(() => {
+    const concert = this.concertDetails();
+    const computedStartTime = concert?.mainStageTime ?? concert?.postedStartTime;
+    return computedStartTime ? DateTime.fromISO(computedStartTime) : null;
+  });
+  protected nextDeadlineDateTime = computed(() => {
+    const concert = this.concertDetails();
+    const computedStartTime = concert?.mainStageTime ?? concert?.postedStartTime;
+    const nextDeadlineDateTime = computedStartTime ? DateTime.fromISO(computedStartTime) : null;
+    return nextDeadlineDateTime?.minus({ hours: 1 }) ?? null;
+  });
+  protected isAcceptingSubmissions = computed(() => {
+    const deadline = this.nextDeadlineDateTime();
+    return deadline !== null && deadline > DateTime.now();
+  });
+
+
   /** Variants by song ID. Only contains songs which have been selected before. */
   protected variantsBySongId = signal<ReadonlyMap<number, SongVariantDto[]>>(new Map());
 
@@ -132,6 +172,13 @@ export class SubmitGuessPageComponent implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
+    this.activatedRoute.data.subscribe(routeData => {
+      const concertRouteData = routeData['concert'] as ConcertDetailsDto | undefined;
+      if (concertRouteData) {
+        this.concertDetails.set(concertRouteData);
+      }
+    });
+
     this.isLoadingSongs.set(true);
     try {
       let songsPromise = this.loadAvailableSongs();
@@ -249,4 +296,6 @@ export class SubmitGuessPageComponent implements OnInit {
   private createEmptyRow(): PredictedSetlistRow {
     return { rowId: this.nextRowId++, item: null, variantId: null };
   }
+
+  protected readonly DateTime = DateTime;
 }

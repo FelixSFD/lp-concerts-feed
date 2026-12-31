@@ -3,7 +3,24 @@
     Concert
   </ng-template>
 
-  TODO: general information about the concert
+  <div class="flex gap-2 justify-content-between">
+    <div>
+      <p class="text-lg font-bold my-0">{{ concertDetails()?.venue.city.name }}, {{ concertDetails()?.venue.city.country.name }}</p>
+      <p class="my-0">{{ concertComputedStartTime()?.toJSDate() | date:'medium' }}</p>
+      <button pButton type="button" severity="primary" variant="outlined" size="small" [routerLink]="['/concerts', concertDetails()?.id]"
+              aria-label="View details of concert in {{ concertDetails()?.venue.city.name }}, {{ concertDetails()?.venue.city.country.name }}">
+        View Details
+      </button>
+    </div>
+    <div>
+      @if (isAcceptingSubmissions()) {
+        <p class="text-sm my-0">Submissions close in:</p>
+        <app-hero-countdown [countdownToDate]="nextDeadlineDateTime() ?? ''" />
+      } @else {
+        <p-message severity="warn" style="animation: none">Submissions are closed for this concert.</p-message>
+      }
+    </div>
+  </div>
 </p-card>
 
 <p-card class="mt-3">
