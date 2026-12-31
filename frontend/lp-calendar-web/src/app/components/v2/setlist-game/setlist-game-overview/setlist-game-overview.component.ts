@@ -17,6 +17,7 @@ import { RouterLink } from '@angular/router';
 import { SetlistGameLeaderboardComponent } from '../setlist-game-leaderboard/setlist-game-leaderboard.component';
 import { ToursService } from '../../../../services/tours.service';
 import { firstValueFrom } from 'rxjs';
+import { ConcertsService } from '../../../../services/concerts.service';
 
 @Component({
   imports: [
@@ -36,6 +37,7 @@ import { firstValueFrom } from 'rxjs';
 export class SetlistGameOverviewComponent implements OnInit {
   private gameService = inject(SetlistGameService);
   private readonly toursService = inject(ToursService);
+  private readonly concertsService = inject(ConcertsService);
   private problemDetailsToastService = inject(ProblemDetailsToastService);
 
   protected isLoadingStatus = signal(false);
@@ -47,11 +49,14 @@ export class SetlistGameOverviewComponent implements OnInit {
   protected gameStatus = signal<GameGuessStatusEnum | null>(null);
   protected nextDeadlineDateTime = signal<DateTime | null>(null);
 
-  protected currentTour = computed(() => this.nextConcertDetails()?.tour ?? null);
+  protected currentTour = computed(() => this.previousConcertDetails.value()?.tour ?? null);
   /** Concert before the next one. Reloads whenever the next concert changes. */
   protected previousConcertDetails = resource({
-    params: () => this.nextConcertDetails()?.id,
-    loader: ({ params: nextConcertId }) => this.loadPreviousConcert(nextConcertId),
+    loader: async () => {
+      console.debug('loading most recent concert');
+      const recentConcerts = await this.concertsService.getRecent(1);
+      return recentConcerts.pop() ?? null;
+    }
   });
 
   protected previousConcertLeaderboardEntries = resource({
