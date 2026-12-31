@@ -1,4 +1,9 @@
-import { afterNextRender, Component, computed, inject, Injector, OnInit, signal, viewChildren } from '@angular/core';
+import { afterNextRender, Component, computed, inject, Injector, OnInit, signal, viewChild, viewChildren } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { map } from 'rxjs';
+import { SongPickerDialogComponent } from '../song-picker-dialog/song-picker-dialog.component';
+import { PredictedItem, SongOption, SongOptionGroup } from '../song-picker-dialog/song-option';
 import { FormsModule } from '@angular/forms';
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ButtonDirective } from 'primeng/button';
@@ -25,11 +30,8 @@ import { GuessType, SetlistGameService, SetlistGuessItem } from '../../../../ser
 /** Number of empty rows the user starts with (the expected length of a set) */
 const INITIAL_ROW_COUNT = 24;
 
-/** Catalog item which can be predicted. Song and mashup IDs can overlap, so the type is required. */
-export interface PredictedItem {
-  type: 'song' | 'mashup';
-  id: number;
-}
+/** Screens on which the song select is replaced by the full screen song picker */
+const SMALL_TOUCHSCREEN_QUERY = '(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)';
 
 /** One position in the predicted setlist */
 export interface PredictedSetlistRow {
@@ -39,26 +41,6 @@ export interface PredictedSetlistRow {
   item: PredictedItem | null;
   /** Optional variant of the predicted song. Always `null` for mashups. */
   variantId: number | null;
-}
-
-/** Entry in the song select */
-interface SongOption extends PredictedItem {
-  /** Unique value of the option across songs and mashups */
-  key: string;
-  title: string;
-  acronym?: string | null;
-  albumTitle?: string | null;
-  /** Titles and acronyms of the songs in a mashup, so it can be found by them */
-  searchText?: string;
-  /** Titles of the songs in a mashup */
-  subtitle?: string;
-  /** IDs of all songs which are played with this option */
-  songIds: number[];
-}
-
-interface SongOptionGroup {
-  label: string;
-  items: SongOption[];
 }
 
 const toOptionKey = (item: PredictedItem) => `${item.type}:${item.id}`;
@@ -78,7 +60,8 @@ const toOptionKey = (item: PredictedItem) => `${item.type}:${item.id}`;
     HeroCountdownComponent,
     Message,
     RouterLink,
-    DatePipe
+    DatePipe,
+    SongPickerDialogComponent
   ],
   selector: 'app-submit-guess-page',
   styleUrl: './submit-guess-page.component.css',
@@ -94,6 +77,13 @@ export class SubmitGuessPageComponent implements OnInit {
   private nextRowId = 0;
   private songSelects = viewChildren<Select>('songSelect');
   private requestedVariants = new Set<number>();
+  private songPicker = viewChild.required(SongPickerDialogComponent);
+  /** Row which is currently edited in the song picker */
+  private pickerIndex = 0;
+
+  protected isSmallTouchscreen = toSignal(
+    inject(BreakpointObserver).observe(SMALL_TOUCHSCREEN_QUERY).pipe(map(state => state.matches)),
+    { requireSync: true });
 
   protected isSavingGuess = signal(false);
 
@@ -158,7 +148,7 @@ export class SubmitGuessPageComponent implements OnInit {
     ];
   });
 
-  private optionsByKey = computed(() =>
+  protected optionsByKey = computed(() =>
     new Map(this.songOptionGroups().flatMap(group => group.items).map(option => [option.key, option])));
 
   /** The user's prediction in setlist order. Not sent to the server yet. */
@@ -310,6 +300,24 @@ export class SubmitGuessPageComponent implements OnInit {
     return row.item?.type === 'song' ? this.variantsBySongId().get(row.item.id) ?? [] : [];
   }
 
+  /** Opens the full screen song picker for a row */
+  protected openSongPicker(index: number): void {
+    this.pickerIndex = index;
+    this.songPicker().open(`Song ${index + 1}`, this.selectedKey(this.predictedSetlist()[index]));
+  }
+
+  /** Stores the choice made in the song picker, which stays open if the next row is still empty */
+  protected onSongPicked(key: string | null): void {
+    const index = this.pickerIndex;
+    this.onSongChanged(index, key);
+
+    if (key !== null && this.predictedSetlist()[index + 1].item === null) {
+      this.openSongPicker(index + 1);
+    } else {
+      this.songPicker().close();
+    }
+  }
+
   /**
    * Stores the song or mashup of a row. After picking one, the select of the following row
    * is opened if that row is still empty, so users can enter songs in one go.
@@ -329,7 +337,7 @@ export class SubmitGuessPageComponent implements OnInit {
       this.addRow();
     }
 
-    if (this.predictedSetlist()[index + 1].item === null) {
+    if (!this.isSmallTouchscreen() && this.predictedSetlist()[index + 1].item === null) {
       // The next row might have just been added, so wait until it is rendered
       afterNextRender(() => this.songSelects()[index + 1]?.show(true), { injector: this.injector });
     }

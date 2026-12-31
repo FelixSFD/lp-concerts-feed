@@ -1,0 +1,54 @@
+.song-picker {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0 0 auto 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--p-content-background);
+  color: var(--p-text-color);
+}
+
+.song-picker[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Prevents the page behind the dialog from scrolling */
+::ng-deep html:has(.song-picker[open]) {
+  overflow: hidden;
+}
+
+.song-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.group-label {
+  position: sticky;
+  top: 0;
+  background: var(--p-content-background);
+  color: var(--p-text-muted-color);
+}
+
+.song-option {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.song-option.selected {
+  background: var(--p-highlight-background);
+  color: var(--p-highlight-color);
+}

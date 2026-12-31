@@ -44,6 +44,15 @@
         <div class="flex-1 min-w-0">
           <div class="flex flex-wrap gap-2">
             <div class="song-field">
+              @if (isSmallTouchscreen()) {
+                @let song = optionsByKey().get(selectedKey(row) ?? '');
+                <button pButton type="button" variant="outlined" severity="secondary" class="song-trigger w-full"
+                        [attr.aria-label]="'Song ' + (index + 1) + ': ' + (song?.title ?? 'none')"
+                        aria-haspopup="dialog" (click)="openSongPicker(index)">
+                  <span class="song-trigger-title">{{ song?.title ?? 'Select a song' }}</span>
+                  <i class="pi pi-chevron-down"></i>
+                </button>
+              } @else {
               <p-select #songSelect
                         [options]="songOptionGroups()"
                         [group]="true"
@@ -76,6 +85,7 @@
                   </div>
                 </ng-template>
               </p-select>
+              }
             </div>
 
             @if (variantsOfRow(row).length > 0) {
@@ -134,3 +144,5 @@
     </div>
   </ng-template>
 </p-card>
+
+<app-song-picker-dialog [groups]="songOptionGroups()" [loading]="isLoadingSongs()" (picked)="onSongPicked($event)" />

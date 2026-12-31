@@ -20,6 +20,16 @@
   min-width: 0;
 }
 
+.song-trigger {
+  justify-content: space-between;
+}
+
+.song-trigger-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .duplicate-warning {
   color: var(--p-orange-500);
 }

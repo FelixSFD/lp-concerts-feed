@@ -1,0 +1,42 @@
+<dialog #dialog class="song-picker" aria-labelledby="song-picker-heading">
+  <div class="flex align-items-center justify-content-between gap-2 px-3 pt-2">
+    <h2 id="song-picker-heading" class="text-lg m-0">{{ heading() }}</h2>
+    <div class="flex gap-1">
+      @if (selectedKey()) {
+        <button pButton type="button" variant="text" severity="secondary" (click)="picked.emit(null)">
+          Clear
+        </button>
+      }
+      <button pButton type="button" variant="text" severity="secondary" aria-label="Close" (click)="close()">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="px-3 py-2">
+    <input #searchInput pInputText type="search" class="w-full" enterkeyhint="done" autocomplete="off"
+           autocorrect="off" spellcheck="false" aria-label="Search songs" placeholder="Search songs"
+           (input)="onSearch(searchInput.value)" (keydown.enter)="onEnter()">
+  </div>
+
+  <!-- Preventing mousedown keeps the focus in the search field, so the keyboard stays open -->
+  <div #list class="song-list" (mousedown)="$event.preventDefault()">
+    @for (group of filteredGroups(); track group.label) {
+      <h3 class="group-label text-sm m-0 px-3 py-2">{{ group.label }}</h3>
+      @for (option of group.items; track option.key) {
+        <button type="button" class="song-option px-3 py-2" [class.selected]="option.key === selectedKey()"
+                [attr.aria-pressed]="option.key === selectedKey()" (click)="picked.emit(option.key)">
+          @if (option.albumTitle) {
+            <span class="block text-xs">{{ option.albumTitle }}</span>
+          }
+          <span class="block">{{ option.title }}</span>
+          @if (option.subtitle) {
+            <span class="block text-xs">{{ option.subtitle }}</span>
+          }
+        </button>
+      }
+    } @empty {
+      <p class="px-3">{{ loading() ? 'Loading songs…' : 'No results found' }}</p>
+    }
+  </div>
+</dialog>
