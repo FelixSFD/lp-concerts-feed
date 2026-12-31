@@ -49,6 +49,18 @@ export class SetlistGameOverviewComponent implements OnInit {
   protected gameStatus = signal<GameGuessStatusEnum | null>(null);
   protected nextDeadlineDateTime = signal<DateTime | null>(null);
 
+  protected idOfConcertAfterNext = resource({
+    params: () => this.nextConcertDetails()?.id,
+    loader: async ({params: nextConcertId}) => {
+      if (!nextConcertId) {
+        return null;
+      }
+
+      const adjacent = await this.toursService.getAdjacentConcerts(nextConcertId);
+      return adjacent.next ?? null;
+    }
+  });
+
   protected currentTour = computed(() => this.previousConcertDetails.value()?.tour ?? null);
   /** Concert before the next one. Reloads whenever the next concert changes. */
   protected previousConcertDetails = resource({
