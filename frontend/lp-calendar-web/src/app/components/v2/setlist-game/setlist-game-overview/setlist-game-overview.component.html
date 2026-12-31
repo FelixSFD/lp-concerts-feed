@@ -45,9 +45,9 @@
         Latest result
       </ng-template>
 
-      @if (currentTour()) {
+      @if (previousConcertDetails.value(); as previousConcert) {
         <ng-template #subtitle>
-          {{ currentTour()?.name }}
+          {{ DateTime.fromISO(previousConcert.postedStartTime ?? '').toJSDate() | date:'longDate' }} - {{ previousConcert.venue.city.name }}, {{ previousConcert.venue.city.country.name }}
         </ng-template>
       }
 

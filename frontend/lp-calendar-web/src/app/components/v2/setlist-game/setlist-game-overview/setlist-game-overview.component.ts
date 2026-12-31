@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, inject, OnInit, resource, signal } from '@angular/core';
 import { Card } from 'primeng/card';
 import { SetlistGameService } from '../../../../services/setlist-game.service';
 import { ProblemDetailsToastService } from '../../../../services/problem-details-toast.service';
@@ -9,7 +9,7 @@ import {
   SetlistGuessLeaderboardEntryDto
 } from '../../../../modules/lpshows-api/v3';
 import { Tag } from 'primeng/tag';
-import { NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HeroCountdownComponent } from '../../hero-countdown/hero-countdown.component';
 import { DateTime } from 'luxon';
 import { ButtonDirective } from 'primeng/button';
@@ -27,7 +27,8 @@ import { firstValueFrom } from 'rxjs';
     HeroCountdownComponent,
     ButtonDirective,
     RouterLink,
-    SetlistGameLeaderboardComponent
+    SetlistGameLeaderboardComponent,
+    DatePipe
   ],
   selector: 'app-setlist-game-overview',
   styleUrl: './setlist-game-overview.component.css',
@@ -47,22 +48,10 @@ export class SetlistGameOverviewComponent implements OnInit {
   protected nextDeadlineDateTime = signal<DateTime | null>(null);
 
   protected currentTour = computed(() => this.nextConcertDetails()?.tour ?? null);
-  protected previousConcertId = computed(async () => {
-    const currentConcertId = this.nextConcertDetails()?.id;
-    if (currentConcertId === undefined) {
-      return undefined;
-    }
-
-    const response = await this.toursService.getAdjacentConcerts(currentConcertId);
-    return response.previous;
-  });
-  protected previousConcertDetails = computed(async () => {
-    const previousConcertId = await this.previousConcertId();
-    if (previousConcertId === undefined) {
-      return null;
-    }
-
-    return await firstValueFrom(this.toursService.getConcertById(previousConcertId));
+  /** Concert before the next one. Reloads whenever the next concert changes. */
+  protected previousConcertDetails = resource({
+    params: () => this.nextConcertDetails()?.id,
+    loader: ({ params: nextConcertId }) => this.loadPreviousConcert(nextConcertId),
   });
 
   private concertDetailsChangedEffect = effect(() => {
@@ -110,6 +99,25 @@ export class SetlistGameOverviewComponent implements OnInit {
     }
   }
 
+  /**
+   * Loads the concert which took place before the given one.
+   * @param nextConcertId ID of the concert whose predecessor should be loaded.
+   * @returns The previous concert, or null if there is none or loading failed.
+   */
+  private async loadPreviousConcert(nextConcertId: string): Promise<ConcertDetailsDto | null> {
+    try {
+      const adjacent = await this.toursService.getAdjacentConcerts(nextConcertId);
+      if (!adjacent.previous) {
+        return null;
+      }
+
+      return await firstValueFrom(this.toursService.getConcertById(adjacent.previous));
+    } catch (e) {
+      this.problemDetailsToastService.showError(e as ProblemDetailsDto, 'Failed to load the previous concert');
+      return null;
+    }
+  }
+
   private async loadTourLeaderboard() {
     this.isLoadingLeaderboard.set(true);
     try {
@@ -152,6 +160,7 @@ export class SetlistGameOverviewComponent implements OnInit {
   }
 
   protected readonly GameGuessStatusEnum = GameGuessStatusEnum;
+  protected readonly DateTime = DateTime;
 }
 
 
