@@ -9,6 +9,7 @@ import { HeroCountdownComponent } from '../../hero-countdown/hero-countdown.comp
 import { DateTime } from 'luxon';
 import { ButtonDirective } from 'primeng/button';
 import { RouterLink } from '@angular/router';
+import { SetlistGameLeaderboardComponent } from '../setlist-game-leaderboard/setlist-game-leaderboard.component';
 
 @Component({
   imports: [
@@ -17,7 +18,8 @@ import { RouterLink } from '@angular/router';
     NgTemplateOutlet,
     HeroCountdownComponent,
     ButtonDirective,
-    RouterLink
+    RouterLink,
+    SetlistGameLeaderboardComponent
   ],
   selector: 'app-setlist-game-overview',
   styleUrl: './setlist-game-overview.component.css',
@@ -28,6 +30,7 @@ export class SetlistGameOverviewComponent implements OnInit {
   private problemDetailsToastService = inject(ProblemDetailsToastService);
 
   protected isLoadingStatus = signal(false);
+  protected isLoadingLeaderboard = signal(false);
 
   protected nextConcertDetails = signal<ConcertDetailsDto | null>(null);
   protected gameStatus = signal<GameGuessStatusEnum | null>(null);
@@ -44,6 +47,7 @@ export class SetlistGameOverviewComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadSetlistGameStatus().then();
+    this.loadTourLeaderboard().then();
   }
 
 
@@ -65,6 +69,18 @@ export class SetlistGameOverviewComponent implements OnInit {
       this.problemDetailsToastService.showError(errorResponse, 'Failed to load setlist game status');
     } finally {
       this.isLoadingStatus.set(false);
+    }
+  }
+
+  private async loadTourLeaderboard() {
+    this.isLoadingLeaderboard.set(true);
+    try {
+      await this.gameService.getSetlistGameTourLeaderboard("test-tour");
+    } catch (e) {
+      let errorResponse: ProblemDetailsDto = e as ProblemDetailsDto;
+      this.problemDetailsToastService.showError(errorResponse, 'Failed to load setlist game leaderboard');
+    } finally {
+      this.isLoadingLeaderboard.set(false);
     }
   }
 

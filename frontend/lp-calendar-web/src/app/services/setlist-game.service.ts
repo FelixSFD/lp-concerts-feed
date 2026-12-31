@@ -90,6 +90,26 @@ export class SetlistGameService {
   }
 
   /**
+   * Returns the leaderboard for the given tour.
+   * @param tourId The ID of the tour for which to retrieve the leaderboard.
+   * @param cached true if cached data should be used, false if fresh data should be fetched from the server
+   * @returns A promise that resolves to the leaderboard data for the specified tour.
+   */
+  async getSetlistGameTourLeaderboard(tourId: string, cached: boolean = true) {
+    return await firstValueFrom(this.gameApi.getLeaderboardForTour(tourId, getRequestIdParameter(cached)));
+  }
+
+  /**
+   * Returns the leaderboard for the given concert.
+   * @param concertId The ID of the concert for which to retrieve the leaderboard.
+   * @param cached true if cached data should be used, false if fresh data should be fetched from the server
+   * @returns A promise that resolves to the leaderboard data for the specified concert.
+   */
+  async getSetlistGameConcertLeaderboard(concertId: string, cached: boolean = true) {
+    return await firstValueFrom(this.gameApi.getLeaderboardForConcert(concertId, getRequestIdParameter(cached)));
+  }
+
+  /**
    * Saves the user's guess for the given concert.
    * @param concertId The ID of the concert for which to save the guess.
    * @param guesses The list of guesses to save.
