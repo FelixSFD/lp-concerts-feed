@@ -46,6 +46,13 @@ export class SetlistGameOverviewComponent implements OnInit {
     this.loadSetlistGameStatus().then();
   }
 
+
+  protected openConcertDetailsPage(id: string) {
+    if (id) {
+      window.open(`/concerts/${id}`, '_blank');
+    }
+  }
+
   private async loadSetlistGameStatus() {
     this.isLoadingStatus.set(true);
     try {
