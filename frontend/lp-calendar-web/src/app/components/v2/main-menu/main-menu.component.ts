@@ -48,6 +48,7 @@ export class MainMenuComponent implements OnInit, OnChanges {
   private canManageSetlists: boolean = false;
   private canManageLocations: boolean = false;
   private canUpdateConcerts: boolean = false;
+  private canUseGuessTheSetBeta = signal(false);
 
   private currentUser$ = this.usersService.currentUser;
 
@@ -97,6 +98,12 @@ export class MainMenuComponent implements OnInit, OnChanges {
 
       this.loadLoggedInMenuItems();
     });
+
+    this.authStateService.canAccessGuessTheSetBeta.subscribe(hasPermission => {
+      this.canUseGuessTheSetBeta.set(hasPermission);
+
+      this.loadMainMenuItems();
+    });
   }
 
 
@@ -108,7 +115,7 @@ export class MainMenuComponent implements OnInit, OnChanges {
       { id: 'about', label: 'About', routerLink: '/about' },
     ];
 
-    if (this.authStateService.canAccessGuessTheSetBeta) {
+    if (this.canUseGuessTheSetBeta()) {
       // get position for the new item
       let insertIndex = items.findIndex(item => item.id === 'concerts');
       if (insertIndex === -1) {
