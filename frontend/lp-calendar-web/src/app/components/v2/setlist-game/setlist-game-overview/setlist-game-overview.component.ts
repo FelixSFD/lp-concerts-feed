@@ -1,4 +1,4 @@
-import { Component, effect, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
 import { Card } from 'primeng/card';
 import { SetlistGameService } from '../../../../services/setlist-game.service';
 import { ProblemDetailsToastService } from '../../../../services/problem-details-toast.service';
@@ -42,12 +42,23 @@ export class SetlistGameOverviewComponent implements OnInit {
   protected gameStatus = signal<GameGuessStatusEnum | null>(null);
   protected nextDeadlineDateTime = signal<DateTime | null>(null);
 
+  protected currentTour = computed(() => this.nextConcertDetails()?.tour ?? null);
+
   private concertDetailsChangedEffect = effect(() => {
     const nextConcert = this.nextConcertDetails();
     if (nextConcert?.postedStartTime) {
       this.nextDeadlineDateTime.set(DateTime.fromISO(nextConcert.postedStartTime));
     } else {
       this.nextDeadlineDateTime.set(null);
+    }
+  });
+
+  private currentTourChangedEffect = effect(() => {
+    const tour = this.currentTour();
+    if (tour) {
+      this.loadTourLeaderboard().then();
+    } else {
+      this.leaderboardEntries.set([]);
     }
   });
 

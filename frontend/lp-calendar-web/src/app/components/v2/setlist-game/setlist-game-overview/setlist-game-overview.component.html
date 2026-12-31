@@ -54,6 +54,12 @@
         Leaderboard
       </ng-template>
 
+      @if (currentTour()) {
+        <ng-template #subtitle>
+          {{ currentTour()?.name }}
+        </ng-template>
+      }
+
       <app-setlist-game-leaderboard [entries]="leaderboardEntries()" [loading]="isLoadingLeaderboard()" />
     </p-card>
   </div>
