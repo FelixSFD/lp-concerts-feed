@@ -198,6 +198,8 @@ export class SubmitGuessPageComponent implements OnInit {
     } finally {
       this.isLoadingSongs.set(false);
     }
+
+    this.loadCurrentUsersGuess().then();
   }
 
   private async loadAvailableSongs() {
@@ -206,6 +208,24 @@ export class SubmitGuessPageComponent implements OnInit {
 
   private async loadAvailableSongMashups() {
     return await firstValueFrom(this.songsService.getAllMashups(true));
+  }
+
+  private async loadCurrentUsersGuess() {
+    const concertId = this.concertDetails()?.id;
+    if (!concertId) {
+      console.warn('Cannot load user guess: Concert ID is missing');
+      return;
+    }
+
+    try {
+      const guessItems = await this.gameService.getUsersGuess(concertId);
+      this.predictedSetlist.set(guessItems.map(item => SubmitGuessPageComponent.getRowFromGuessItem(item)));
+      this.nextRowId = guessItems.length;
+    } catch (e) {
+      console.error('Failed to load user guess:', e);
+      const problemDetails = e as ProblemDetailsDto;
+      this.problemDetailsToastService.showError(problemDetails, "Failed to load your guess");
+    }
   }
 
   protected async onSaveClicked() {
@@ -249,6 +269,29 @@ export class SubmitGuessPageComponent implements OnInit {
       id: row.item?.id,
       type: type
     } as SetlistGuessItem;
+  }
+
+  private static getRowFromGuessItem(item: SetlistGuessItem): PredictedSetlistRow {
+    let predictedItem: PredictedItem | null = null;
+    switch (item.type) {
+      case GuessType.song:
+        predictedItem = { type: 'song', id: item.id! };
+        break;
+      case GuessType.mashup:
+        predictedItem = { type: 'mashup', id: item.id! };
+        break;
+      case GuessType.empty:
+        predictedItem = null;
+        break;
+      default:
+        throw new Error(`Unknown guess type: ${item.type}`);
+    }
+
+    return {
+      rowId: 0, // This will be set when the row is added to the list
+      item: predictedItem,
+      variantId: null // TODO: Handle variants
+    };
   }
 
   /** Value of the song select for a row */

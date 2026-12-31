@@ -89,8 +89,29 @@ export class SetlistGameService {
     return await firstValueFrom(this.gameApi.getGameStatus(getRequestIdParameter(cached)));
   }
 
+  /**
+   * Saves the user's guess for the given concert.
+   * @param concertId The ID of the concert for which to save the guess.
+   * @param guesses The list of guesses to save.
+   * Each guess must have an ID and a type (song, variant, mashup, or empty).
+   * @throws Error if any guess does not have an ID or type.
+   * @throws Error if the API call fails.
+   * @returns A promise that resolves when the guess has been saved successfully.
+   */
   async saveUsersGuess(concertId: string, guesses: SetlistGuessItem[]) {
     await firstValueFrom(this.gameApi.putMySetlistGuess(concertId, { entries: guesses.map(guess => SetlistGameService.getGuessItemDto(guess)) }));
+  }
+
+  /**
+   * Returns the user's guess for the given concert.
+   * @param concertId The ID of the concert for which to retrieve the guess.
+   */
+  async getUsersGuess(concertId: string): Promise<SetlistGuessItem[]> {
+    const response = await firstValueFrom(this.gameApi.getMySetlistGuess(concertId));
+    return response.entries.map(entry => ({
+      id: entry.id ?? undefined,
+      type: SetlistGameService.getGuessTypeFromDto(entry.type)
+    }));
   }
 
 
@@ -113,6 +134,21 @@ export class SetlistGameService {
         return SetlistGuessItemTypeDto.Empty;
       default:
         throw new Error(`Unknown guess type: ${guess}`);
+    }
+  }
+
+  private static getGuessTypeFromDto(dto: SetlistGuessItemTypeDto): GuessType {
+    switch (dto) {
+      case SetlistGuessItemTypeDto.Song:
+        return GuessType.song;
+      case SetlistGuessItemTypeDto.Variant:
+        return GuessType.songVariant;
+      case SetlistGuessItemTypeDto.Mashup:
+        return GuessType.mashup;
+      case SetlistGuessItemTypeDto.Empty:
+        return GuessType.empty;
+      default:
+        throw new Error(`Unknown guess type DTO: ${dto}`);
     }
   }
 }
