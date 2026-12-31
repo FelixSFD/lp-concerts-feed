@@ -10,7 +10,7 @@ namespace Service.Email;
 
 public class EmailService(IAmazonSimpleEmailServiceV2 ses, IAmazonCognitoIdentityProvider cognitoIdentityProvider, IConfiguration config, ILogger<EmailService> logger)
 {
-    public async Task SendMailToUser(string subject, string content, string userId,
+    public async Task SendMailToUser(string subject, string content, string userId, string username,
         CancellationToken cancellationToken = default)
     {
         using var activity = ActivitySourceProvider.Default.StartActivity();
@@ -18,17 +18,14 @@ public class EmailService(IAmazonSimpleEmailServiceV2 ses, IAmazonCognitoIdentit
         activity?.SetTag("subject", subject);
         
         var userEmail = await GetUserEmailAsync(userId, cancellationToken);
-        if (string.IsNullOrEmpty(userEmail))
+        if (!string.IsNullOrEmpty(userEmail))
         {
             var emailMessage = new EmailMessageBo
             {
                 FromAddress = "no-reply@lpshows.live",
-                FromLabel = "Guess The Set",
-                Subject = "Guess The Set - Your Results",
-                Body = $"Hello {userId},\n\n" +
-                       $"You participated in the Guess The Set game for the latest concert.\n\n" +
-                       $"Thank you for playing!",
-                To = [(userEmail, userEmail)]
+                Subject = subject,
+                Body = content,
+                To = [(userEmail, username)]
             };
             
             await SendMail(emailMessage, cancellationToken);

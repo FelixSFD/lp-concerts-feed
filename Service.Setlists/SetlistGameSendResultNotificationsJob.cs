@@ -7,6 +7,7 @@ using Service.Email.DataStructure;
 using Service.Setlists.Data;
 using Service.Setlists.Exceptions;
 using Service.Setlists.SetlistGuessing.Scoring;
+using Service.Users;
 
 namespace Service.Setlists;
 
@@ -16,7 +17,7 @@ namespace Service.Setlists;
     Description = "Calculates the results of the setlist guessing game for a concert and saves them to the database.")]
 [PersistJobDataAfterExecution]
 [DisallowConcurrentExecution]
-public class SetlistGameSendResultNotificationsJob(SetlistGameResultService gameResultService, EmailService emailService, ILogger<SetlistGameSendResultNotificationsJob> logger) : IJob<CalculateSetlistGameResultJobParams>
+public class SetlistGameSendResultNotificationsJob(SetlistGameResultService gameResultService, EmailService emailService, UserService userService, ILogger<SetlistGameSendResultNotificationsJob> logger) : IJob<CalculateSetlistGameResultJobParams>
 {
     public const string JobName = "SendSetlistGameResults";
     
@@ -37,24 +38,22 @@ public class SetlistGameSendResultNotificationsJob(SetlistGameResultService game
     
     private async Task SendResultMails(List<(ConcertLeaderboardEntry entry, int rank)> leaderboardEntries, CancellationToken cancellationToken)
     {
+        var userIds = leaderboardEntries.Select(e => e.entry.UserId);
+        var users = (await userService.GetUsersByIdsAsync(userIds, cancellationToken)).ToDictionary(u => u.Id);
+        
         foreach (var leaderboardEntry in leaderboardEntries)
         {
-            Console.WriteLine($"Sending result mail to user {leaderboardEntry.entry.UserId} with rank {leaderboardEntry.rank}");
+            var username = users.TryGetValue(leaderboardEntry.entry.UserId, out var user) ? user.Username : "User";
             
-            var message = new EmailMessageBo
-            {
-                FromLabel = "Guess The Set",
-                FromAddress = "no-reply@lpshows.live",
-                To = [("felixsfd@icloud.com", "TODO")], // TODO: load from Cognito!
-                Subject = "Guess The Set - Your Results",
-                Body = $"Hello {leaderboardEntry.entry.UserId},\n\n" +
-                       $"You participated in the Guess The Set game for the latest concert and achieved rank {leaderboardEntry.rank} with a total of {leaderboardEntry.entry.TotalPoints} points.\n\n" +
-                       $"Correct Positions: {leaderboardEntry.entry.CorrectPositionsCount}\n" +
-                       $"Correct Songs: {leaderboardEntry.entry.CorrectSongsCount}\n\n" +
-                       $"Thank you for playing!"
-            };
+            Console.WriteLine($"Sending result mail to user {username} ({leaderboardEntry.entry.UserId}) with rank {leaderboardEntry.rank}");
+
+            var messageBody = $"Hello {username},\n\n" +
+                              $"You participated in the Guess The Set game for the latest concert and achieved rank {leaderboardEntry.rank} with a total of {leaderboardEntry.entry.TotalPoints} points.\n\n" +
+                              $"Correct Positions: {leaderboardEntry.entry.CorrectPositionsCount}\n" +
+                              $"Correct Songs: {leaderboardEntry.entry.CorrectSongsCount}\n\n" +
+                              $"Thank you for playing!";
             
-            await emailService.SendMail(message, cancellationToken);
+            await emailService.SendMailToUser("Guess The Set - Your Results", messageBody, leaderboardEntry.entry.UserId, users[leaderboardEntry.entry.UserId].Username, cancellationToken);
         }
     }
 }
