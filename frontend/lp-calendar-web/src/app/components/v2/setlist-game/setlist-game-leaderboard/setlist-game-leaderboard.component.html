@@ -1,1 +1,39 @@
-<p>setlist-game-leaderboard works!</p>
+<p-table [value]="entries()" [loading]="loading()" stripedRows>
+  <ng-template #header>
+    <tr>
+      <th scope="col">#</th>
+      <th scope="col">User</th>
+      <th scope="col">Points</th>
+      <th scope="col" aria-label="Correct songs">
+        <span pTooltip="Correct songs" tooltipPosition="top" tooltipEvent="both" tabindex="0">CS</span>
+      </th>
+      <th scope="col" aria-label="Exact positions">
+        <span pTooltip="Exact positions" tooltipPosition="top" tooltipEvent="both" tabindex="0">EP</span>
+      </th>
+    </tr>
+  </ng-template>
+
+  <ng-template #body let-entry let-rowIndex="rowIndex">
+    <tr>
+      <td>{{ rowIndex + 1 }}</td>
+      <td>
+        <a class="username" [routerLink]="['/users', entry.user.id]" [pTooltip]="entry.user.username" tooltipPosition="top" tooltipEvent="both">{{ entry.user.username }}</a>
+      </td>
+      <td>{{ entry.totalPoints }}</td>
+      <td>{{ entry.correctSongs }}</td>
+      <td>{{ entry.exactPositions }}</td>
+    </tr>
+  </ng-template>
+
+  <ng-template #emptymessage>
+    <tr>
+      <td colspan="5" class="text-center text-secondary">
+        @if (loading()) {
+          Loading leaderboard...
+        } @else {
+          No results yet.
+        }
+      </td>
+    </tr>
+  </ng-template>
+</p-table>

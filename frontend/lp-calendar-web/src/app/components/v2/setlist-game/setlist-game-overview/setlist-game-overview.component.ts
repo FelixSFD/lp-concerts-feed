@@ -2,7 +2,12 @@ import { Component, effect, inject, OnInit, signal } from '@angular/core';
 import { Card } from 'primeng/card';
 import { SetlistGameService } from '../../../../services/setlist-game.service';
 import { ProblemDetailsToastService } from '../../../../services/problem-details-toast.service';
-import { ConcertDetailsDto, ProblemDetailsDto, SetlistGameStatusDto } from '../../../../modules/lpshows-api/v3';
+import {
+  ConcertDetailsDto,
+  ProblemDetailsDto,
+  SetlistGameStatusDto,
+  SetlistGuessLeaderboardEntryDto
+} from '../../../../modules/lpshows-api/v3';
 import { Tag } from 'primeng/tag';
 import { NgTemplateOutlet } from '@angular/common';
 import { HeroCountdownComponent } from '../../hero-countdown/hero-countdown.component';
@@ -32,6 +37,7 @@ export class SetlistGameOverviewComponent implements OnInit {
   protected isLoadingStatus = signal(false);
   protected isLoadingLeaderboard = signal(false);
 
+  protected leaderboardEntries = signal<SetlistGuessLeaderboardEntryDto[]>([]);
   protected nextConcertDetails = signal<ConcertDetailsDto | null>(null);
   protected gameStatus = signal<GameGuessStatusEnum | null>(null);
   protected nextDeadlineDateTime = signal<DateTime | null>(null);
@@ -75,7 +81,8 @@ export class SetlistGameOverviewComponent implements OnInit {
   private async loadTourLeaderboard() {
     this.isLoadingLeaderboard.set(true);
     try {
-      await this.gameService.getSetlistGameTourLeaderboard("test-tour");
+      const leaderboard = await this.gameService.getSetlistGameTourLeaderboard("test-tour");
+      this.leaderboardEntries.set(leaderboard.users);
     } catch (e) {
       let errorResponse: ProblemDetailsDto = e as ProblemDetailsDto;
       this.problemDetailsToastService.showError(errorResponse, 'Failed to load setlist game leaderboard');

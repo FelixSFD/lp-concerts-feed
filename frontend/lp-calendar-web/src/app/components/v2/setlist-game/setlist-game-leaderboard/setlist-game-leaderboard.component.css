@@ -1,0 +1,13 @@
+th {
+  white-space: nowrap;
+}
+
+/* Long usernames are cut off with an ellipsis; the tooltip shows the full name. */
+.username {
+  display: inline-block;
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}

@@ -54,7 +54,7 @@
         Leaderboard
       </ng-template>
 
-      <app-setlist-game-leaderboard />
+      <app-setlist-game-leaderboard [entries]="leaderboardEntries()" [loading]="isLoadingLeaderboard()" />
     </p-card>
   </div>
 </div>
