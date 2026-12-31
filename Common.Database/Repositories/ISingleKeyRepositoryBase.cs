@@ -10,6 +10,14 @@ public interface ISingleKeyRepositoryBase<TDataObject, TPrimaryKey>
     /// <param name="cancellationToken"></param>
     /// <returns>Found entry or null if it was not found</returns>
     public Task<TDataObject?> GetByPrimaryKeyAsync(TPrimaryKey primaryKey, CancellationToken cancellationToken = default);
+    
+    /// <summary>
+    /// Returns every <typeparamref name="TDataObject" /> by its primary key of type <typeparamref name="TPrimaryKey"/>
+    /// </summary>
+    /// <param name="primaryKeys">Primary Keys of the objects to retrieve</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public IAsyncEnumerable<TDataObject?> GetByPrimaryKeysAsync(IAsyncEnumerable<TPrimaryKey> primaryKeys, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Returns the <typeparamref name="TDataObject" /> by its primary key of type <typeparamref name="TPrimaryKey"/>.

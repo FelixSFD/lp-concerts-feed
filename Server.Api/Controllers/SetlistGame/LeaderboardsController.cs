@@ -37,7 +37,7 @@ public class LeaderboardsController(SetlistGameResultService gameResultService, 
                 group.Sum(entry => entry.CorrectPositionsCount))
             ).ToListAsync(cancellationToken);
         
-        var usersList = await Task.WhenAll(leaderboardEntries.Select(entry => userService.GetUserById(entry.UserId, cancellationToken)));
+        var usersList = await userService.GetUsersByIdsAsync(leaderboardEntries.Select(entry => entry.UserId), cancellationToken);
         var usersById = usersList.ToDictionary(user => user.Id, user => user);
         
         var entryDtos = leaderboardEntries.Select(entry => entry.ToDto(usersById[entry.UserId])).ToList();
@@ -67,7 +67,7 @@ public class LeaderboardsController(SetlistGameResultService gameResultService, 
             .ThenByDescending(entry => entry.CorrectSongsCount)
             .ToListAsync(cancellationToken);
         
-        var usersList = await Task.WhenAll(leaderboardEntries.Select(entry => userService.GetUserById(entry.UserId, cancellationToken)));
+        var usersList = await userService.GetUsersByIdsAsync(leaderboardEntries.Select(entry => entry.UserId), cancellationToken);
         var usersById = usersList.ToDictionary(user => user.Id, user => user);
         
         var entryDtos = leaderboardEntries.Select(entry => entry.ToDto(usersById[entry.UserId])).ToList();

@@ -1,6 +1,7 @@
 ﻿using Common.Database;
 using Common.Database.Repositories;
 using Common.Telemetry;
+using Common.Utils;
 using Common.Utils.Pagination;
 using Database.Setlists.Repositories;
 using Database.Users.DataObjects;
@@ -66,6 +67,23 @@ public class UserService(IUserRepository userRepository, IAlbumRepository albumR
         var user = await userRepository.GetByPrimaryKeyAsync(id, cancellationToken) ?? throw new UserNotFoundException(id);
         Log.GetUserByIdSuccess(logger, id, user.Username ?? "no username");
         return user.ToBo();
+    }
+    
+    /// <summary>
+    /// Returns a list of users by their IDs. If a user is not found, it will be skipped.
+    /// </summary>
+    /// <param name="ids">IDs to search for</param>
+    /// <param name="cancellationToken"></param>
+    /// <returns></returns>
+    public async Task<List<UserBo>> GetUsersByIdsAsync(IEnumerable<string> ids, CancellationToken cancellationToken = default)
+    {
+        using var activity = ActivitySourceProvider.Default.StartActivity();
+        
+        var users = await userRepository.GetByPrimaryKeysAsync(ids.ToAsyncEnumerable(), cancellationToken).NotNull().Select(DoMapper.ToBo).ToListAsync(cancellationToken);
+        
+        activity?.SetTag("userCount", users.Count);
+        
+        return users;
     }
 
     /// <summary>

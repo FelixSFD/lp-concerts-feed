@@ -1,4 +1,4 @@
-namespace Common.DynamoDb;
+namespace Common.Utils;
 
 public static class EnumerableExtensions
 {
