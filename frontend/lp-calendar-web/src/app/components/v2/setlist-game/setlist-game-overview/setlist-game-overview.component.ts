@@ -40,7 +40,8 @@ export class SetlistGameOverviewComponent implements OnInit {
   private problemDetailsToastService = inject(ProblemDetailsToastService);
 
   protected isLoadingStatus = signal(false);
-  protected isLoadingLeaderboard = signal(false);
+  protected isLoadingTourLeaderboard = signal(false);
+  protected isLoadingConcertLeaderboard = signal(false);
 
   protected leaderboardEntries = signal<SetlistGuessLeaderboardEntryDto[]>([]);
   protected nextConcertDetails = signal<ConcertDetailsDto | null>(null);
@@ -52,6 +53,28 @@ export class SetlistGameOverviewComponent implements OnInit {
   protected previousConcertDetails = resource({
     params: () => this.nextConcertDetails()?.id,
     loader: ({ params: nextConcertId }) => this.loadPreviousConcert(nextConcertId),
+  });
+
+  protected previousConcertLeaderboardEntries = resource({
+    params: () => this.previousConcertDetails,
+    loader: async ({params: previousConcert}) => {
+      const previousId = previousConcert?.value()?.id;
+      if (!previousId) {
+        return [];
+      }
+
+      this.isLoadingConcertLeaderboard.set(true);
+      try {
+        const leaderboard = await this.gameService.getSetlistGameConcertLeaderboard(previousId);
+        return leaderboard.users;
+      } catch (e) {
+        let errorResponse: ProblemDetailsDto = e as ProblemDetailsDto;
+        this.problemDetailsToastService.showError(errorResponse, 'Failed to load previous concert leaderboard');
+        return [];
+      } finally {
+        this.isLoadingConcertLeaderboard.set(false);
+      }
+    },
   });
 
   private concertDetailsChangedEffect = effect(() => {
@@ -74,7 +97,6 @@ export class SetlistGameOverviewComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadSetlistGameStatus().then();
-    this.loadTourLeaderboard().then();
   }
 
 
@@ -119,7 +141,7 @@ export class SetlistGameOverviewComponent implements OnInit {
   }
 
   private async loadTourLeaderboard() {
-    this.isLoadingLeaderboard.set(true);
+    this.isLoadingTourLeaderboard.set(true);
     try {
       const leaderboard = await this.gameService.getSetlistGameTourLeaderboard("test-tour");
       this.leaderboardEntries.set(leaderboard.users);
@@ -127,7 +149,7 @@ export class SetlistGameOverviewComponent implements OnInit {
       let errorResponse: ProblemDetailsDto = e as ProblemDetailsDto;
       this.problemDetailsToastService.showError(errorResponse, 'Failed to load setlist game leaderboard');
     } finally {
-      this.isLoadingLeaderboard.set(false);
+      this.isLoadingTourLeaderboard.set(false);
     }
   }
 
