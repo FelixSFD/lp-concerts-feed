@@ -15,7 +15,6 @@ import { DateTime } from 'luxon';
 import { ButtonDirective } from 'primeng/button';
 import { RouterLink } from '@angular/router';
 import { SetlistGameLeaderboardComponent } from '../setlist-game-leaderboard/setlist-game-leaderboard.component';
-import { ConcertsService } from '../../../../services/concerts.service';
 import { ToursService } from '../../../../services/tours.service';
 import { firstValueFrom } from 'rxjs';
 

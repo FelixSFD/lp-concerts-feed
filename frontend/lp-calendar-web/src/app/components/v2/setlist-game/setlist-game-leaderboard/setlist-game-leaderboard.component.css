@@ -32,6 +32,10 @@ th {
   color: #9a4a14;
 }
 
+.row-bg-you {
+  background-color: var(--p-purple-200) !important;
+}
+
 @media (prefers-color-scheme: dark) {
   .leaderboard-gold {
     color: #ffd700;
@@ -43,5 +47,9 @@ th {
 
   .leaderboard-bronze {
     color: #e08e4f;
+  }
+
+  .row-bg-you {
+    background-color: var(--p-purple-800) !important;
   }
 }
