@@ -54,11 +54,15 @@ jobs:
           port: ${{ secrets.BACKEND_SSH_PORT }}
           source: ".env,compose.yaml,compose.deployment.yaml"
           target: ${{ secrets.BACKEND_SERVER_STACK_PATH }}
-      - name: Deploy SharePic templates
+      - name: Build template folder
+        run: |
+          cp -r Service.SharePics/Templates/* tmp/Templates/share-pics
+          cp -r Service.Email/Templates/* tmp/Templates/email
+      - name: Deploy SharePic & email templates
         uses: burnett01/rsync-deployments@v9
         with:
           switches: -avzr --delete-after
-          path: Service.SharePics/Templates/
+          path: tmp/Templates
           remote_path: ${{ secrets.BACKEND_SERVER_STACK_PATH }}/templates # ex: /var/www/html/
           remote_host: ${{ vars.BACKEND_SSH_HOST }} # ex: example.com
           remote_port: ${{ secrets.BACKEND_SSH_PORT }} # ex: 22
