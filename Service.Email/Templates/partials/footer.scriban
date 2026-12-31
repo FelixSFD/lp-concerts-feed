@@ -1,0 +1,5 @@
+<tr>
+    <td align="center" style="padding:24px 0;color:#64748b;font-size:12px;">
+        <a href="{{ root_url }}" style="color:inherit;">LP Concert Calendar</a>
+    </td>
+</tr>

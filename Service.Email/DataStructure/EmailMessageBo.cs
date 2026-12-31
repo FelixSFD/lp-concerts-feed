@@ -6,5 +6,6 @@ public class EmailMessageBo
     public string FromLabel { get; set; }
     public List<(string address, string? label)> To { get; set; }
     public string Subject { get; set; }
-    public string Body { get; set; }
+    public string BodyText { get; set; }
+    public string BodyHtml { get; set; }
 }

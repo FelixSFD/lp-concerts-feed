@@ -1,0 +1,11 @@
+<tr>
+    <td align="center" style="padding:8px 0 24px;">
+        <a href="{{ root_url }}?mtm_campaign={{ campaign }}&mtm_kwd=header-logo" style="display:inline-block;">
+            <img src="{{ logo_url }}"
+                 width="72"
+                 height="72"
+                 alt="LP Concert Calendar logo"
+                 style="display:block;border:0;border-radius:16px;">
+        </a>
+    </td>
+</tr>

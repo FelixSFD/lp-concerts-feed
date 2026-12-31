@@ -10,7 +10,7 @@ namespace Service.Email;
 
 public class EmailService(IAmazonSimpleEmailServiceV2 ses, IAmazonCognitoIdentityProvider cognitoIdentityProvider, IConfiguration config, ILogger<EmailService> logger)
 {
-    public async Task SendMailToUser(string subject, string content, string userId, string username,
+    public async Task SendMailToUser(string subject, string bodyHtml, string bodyText, string userId, string username,
         CancellationToken cancellationToken = default)
     {
         using var activity = ActivitySourceProvider.Default.StartActivity();
@@ -24,7 +24,8 @@ public class EmailService(IAmazonSimpleEmailServiceV2 ses, IAmazonCognitoIdentit
             {
                 FromAddress = "no-reply@lpshows.live",
                 Subject = subject,
-                Body = content,
+                BodyHtml = bodyHtml,
+                BodyText = bodyText,
                 To = [(userEmail, username)]
             };
             
@@ -57,8 +58,8 @@ public class EmailService(IAmazonSimpleEmailServiceV2 ses, IAmazonCognitoIdentit
                 Subject = new Content { Data = messageBo.Subject },
                 Body = new Body
                 {
-                    Html = new Content { Data = messageBo.Body },
-                    Text = new Content { Data = messageBo.Body }
+                    Html = new Content { Data = messageBo.BodyHtml },
+                    Text = new Content { Data = messageBo.BodyText }
                 }
             }
         };

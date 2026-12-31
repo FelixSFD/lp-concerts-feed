@@ -1,0 +1,34 @@
+<h1 style="margin:0 0 16px;color:#0f172a;font-size:24px;">
+    Your Guess The Set result is here!
+</h1>
+
+<p style="margin:0 0 24px;line-height:1.6;">
+    Hello <b>{{ username }}</b>,
+</p>
+
+<p style="margin:0 0 24px;line-height:1.6;">
+    You participated in Guess The Set for the latest concert
+    and achieved the following result:
+</p>
+
+<table role="presentation" style="width:100%;border-collapse:collapse;margin:0 0 24px;background-color:#f8fafc;">
+    <tr>
+        <td style="padding:20px;text-align:center;">
+            <p style="margin:0 0 4px;color:#64748b;font-size:14px;">Your rank</p>
+            <p style="margin:0;color:#9333ea;font-size:36px;font-weight:bold;">#{{ rank }}</p>
+        </td>
+        <td style="padding:20px;text-align:center;">
+            <p style="margin:0 0 4px;color:#64748b;font-size:14px;">Total points</p>
+            <p style="margin:0;color:#0f172a;font-size:36px;font-weight:bold;">{{ total_points }}</p>
+        </td>
+    </tr>
+</table>
+
+<h2 style="margin:0 0 12px;color:#0f172a;font-size:18px;">
+    Your achievements
+</h2>
+
+<p>Correct positions: <strong>{{ correct_positions }}</strong></p>
+<p>Correct songs: <strong>{{ correct_songs }}</strong></p>
+
+<p>Thank you for playing!</p>

@@ -128,6 +128,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Service.PushNotifications.T
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Service.Email", "Service.Email\Service.Email.csproj", "{38DDE9AB-DD0F-4984-972B-C092DC3D416F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Service.Email.Tests", "Service.Email.Tests\Service.Email.Tests.csproj", "{0586CFC0-D071-4214-BF64-C499152A5320}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -654,6 +656,18 @@ Global
 		{38DDE9AB-DD0F-4984-972B-C092DC3D416F}.Release|x64.Build.0 = Release|Any CPU
 		{38DDE9AB-DD0F-4984-972B-C092DC3D416F}.Release|x86.ActiveCfg = Release|Any CPU
 		{38DDE9AB-DD0F-4984-972B-C092DC3D416F}.Release|x86.Build.0 = Release|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Debug|x64.Build.0 = Debug|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Debug|x86.Build.0 = Debug|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Release|x64.ActiveCfg = Release|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Release|x64.Build.0 = Release|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Release|x86.ActiveCfg = Release|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

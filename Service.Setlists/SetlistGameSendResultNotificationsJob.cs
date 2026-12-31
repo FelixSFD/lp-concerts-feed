@@ -1,11 +1,7 @@
-using Common.Telemetry;
-using LPCalendar.DataStructure.Setlists;
 using Microsoft.Extensions.Logging;
 using Quartz;
 using Service.Email;
-using Service.Email.DataStructure;
 using Service.Setlists.Data;
-using Service.Setlists.Exceptions;
 using Service.Setlists.SetlistGuessing.Scoring;
 using Service.Users;
 
@@ -17,7 +13,7 @@ namespace Service.Setlists;
     Description = "Calculates the results of the setlist guessing game for a concert and saves them to the database.")]
 [PersistJobDataAfterExecution]
 [DisallowConcurrentExecution]
-public class SetlistGameSendResultNotificationsJob(SetlistGameResultService gameResultService, EmailService emailService, UserService userService, ILogger<SetlistGameSendResultNotificationsJob> logger) : IJob<CalculateSetlistGameResultJobParams>
+public class SetlistGameSendResultNotificationsJob(SetlistGameResultService gameResultService, EmailService emailService, EmailTemplateRenderer emailTemplateRenderer, UserService userService, ILogger<SetlistGameSendResultNotificationsJob> logger) : IJob<CalculateSetlistGameResultJobParams>
 {
     public const string JobName = "SendSetlistGameResults";
     
@@ -46,14 +42,16 @@ public class SetlistGameSendResultNotificationsJob(SetlistGameResultService game
             var username = users.TryGetValue(leaderboardEntry.entry.UserId, out var user) ? user.Username : "User";
             
             Console.WriteLine($"Sending result mail to user {username} ({leaderboardEntry.entry.UserId}) with rank {leaderboardEntry.rank}");
+            
+            var bodyHtml = await emailTemplateRenderer.RenderAsync("setlist-game-result", new { username, leaderboardEntry.rank, total_points = leaderboardEntry.entry.TotalPoints, correct_positions = leaderboardEntry.entry.CorrectPositionsCount, correct_songs = leaderboardEntry.entry.CorrectSongsCount }, cancellationToken);
 
-            var messageBody = $"Hello {username},\n\n" +
+            var messageBodyText = $"Hello {username},\n\n" +
                               $"You participated in the Guess The Set game for the latest concert and achieved rank {leaderboardEntry.rank} with a total of {leaderboardEntry.entry.TotalPoints} points.\n\n" +
                               $"Correct Positions: {leaderboardEntry.entry.CorrectPositionsCount}\n" +
                               $"Correct Songs: {leaderboardEntry.entry.CorrectSongsCount}\n\n" +
                               $"Thank you for playing!";
             
-            await emailService.SendMailToUser("Guess The Set - Your Results", messageBody, leaderboardEntry.entry.UserId, users[leaderboardEntry.entry.UserId].Username, cancellationToken);
+            await emailService.SendMailToUser("Guess The Set - Your Results", bodyHtml, messageBodyText, leaderboardEntry.entry.UserId, users[leaderboardEntry.entry.UserId].Username, cancellationToken);
         }
     }
 }
