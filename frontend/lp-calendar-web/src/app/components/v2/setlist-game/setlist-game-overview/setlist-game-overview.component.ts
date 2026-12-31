@@ -94,7 +94,7 @@ export class SetlistGameOverviewComponent implements OnInit {
   private currentTourChangedEffect = effect(() => {
     const tour = this.currentTour();
     if (tour) {
-      this.loadTourLeaderboard().then();
+      this.loadTourLeaderboard(tour.id).then();
     } else {
       this.leaderboardEntries.set([]);
     }
@@ -145,10 +145,10 @@ export class SetlistGameOverviewComponent implements OnInit {
     }
   }
 
-  private async loadTourLeaderboard() {
+  private async loadTourLeaderboard(tourId: string) {
     this.isLoadingTourLeaderboard.set(true);
     try {
-      const leaderboard = await this.gameService.getSetlistGameTourLeaderboard("test-tour");
+      const leaderboard = await this.gameService.getSetlistGameTourLeaderboard(tourId);
       this.leaderboardEntries.set(leaderboard.users);
     } catch (e) {
       let errorResponse: ProblemDetailsDto = e as ProblemDetailsDto;
