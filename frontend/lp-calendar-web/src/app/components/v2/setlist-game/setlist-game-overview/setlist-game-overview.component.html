@@ -45,7 +45,13 @@
         Latest result
       </ng-template>
 
-      Show the results of the last concert
+      @if (currentTour()) {
+        <ng-template #subtitle>
+          {{ currentTour()?.name }}
+        </ng-template>
+      }
+
+      <app-setlist-game-leaderboard [entries]="leaderboardEntries()" [loading]="isLoadingLeaderboard()" />
     </p-card>
   </div>
   <div class="col col-6">

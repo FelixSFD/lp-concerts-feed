@@ -15,6 +15,9 @@ import { DateTime } from 'luxon';
 import { ButtonDirective } from 'primeng/button';
 import { RouterLink } from '@angular/router';
 import { SetlistGameLeaderboardComponent } from '../setlist-game-leaderboard/setlist-game-leaderboard.component';
+import { ConcertsService } from '../../../../services/concerts.service';
+import { ToursService } from '../../../../services/tours.service';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   imports: [
@@ -32,6 +35,7 @@ import { SetlistGameLeaderboardComponent } from '../setlist-game-leaderboard/set
 })
 export class SetlistGameOverviewComponent implements OnInit {
   private gameService = inject(SetlistGameService);
+  private readonly toursService = inject(ToursService);
   private problemDetailsToastService = inject(ProblemDetailsToastService);
 
   protected isLoadingStatus = signal(false);
@@ -43,6 +47,23 @@ export class SetlistGameOverviewComponent implements OnInit {
   protected nextDeadlineDateTime = signal<DateTime | null>(null);
 
   protected currentTour = computed(() => this.nextConcertDetails()?.tour ?? null);
+  protected previousConcertId = computed(async () => {
+    const currentConcertId = this.nextConcertDetails()?.id;
+    if (currentConcertId === undefined) {
+      return undefined;
+    }
+
+    const response = await this.toursService.getAdjacentConcerts(currentConcertId);
+    return response.previous;
+  });
+  protected previousConcertDetails = computed(async () => {
+    const previousConcertId = await this.previousConcertId();
+    if (previousConcertId === undefined) {
+      return null;
+    }
+
+    return await firstValueFrom(this.toursService.getConcertById(previousConcertId));
+  });
 
   private concertDetailsChangedEffect = effect(() => {
     const nextConcert = this.nextConcertDetails();
