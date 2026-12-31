@@ -43,7 +43,17 @@ public class SetlistGameSendResultNotificationsJob(SetlistGameResultService game
             
             Console.WriteLine($"Sending result mail to user {username} ({leaderboardEntry.entry.UserId}) with rank {leaderboardEntry.rank}");
             
-            var bodyHtml = await emailTemplateRenderer.RenderAsync("setlist-game-result", new { username, leaderboardEntry.rank, total_points = leaderboardEntry.entry.TotalPoints, correct_positions = leaderboardEntry.entry.CorrectPositionsCount, correct_songs = leaderboardEntry.entry.CorrectSongsCount }, cancellationToken);
+            var bodyHtml = await emailTemplateRenderer.RenderAsync("setlist-game-result",
+                new
+                {
+                    email_identifier = $"gts-result-{leaderboardEntry.entry.UserId}",
+                    root_url = "https://lpshows.live",
+                    username,
+                    leaderboardEntry.rank,
+                    total_points = leaderboardEntry.entry.TotalPoints,
+                    correct_positions = leaderboardEntry.entry.CorrectPositionsCount,
+                    correct_songs = leaderboardEntry.entry.CorrectSongsCount
+                }, cancellationToken);
 
             var messageBodyText = $"Hello {username},\n\n" +
                               $"You participated in the Guess The Set game for the latest concert and achieved rank {leaderboardEntry.rank} with a total of {leaderboardEntry.entry.TotalPoints} points.\n\n" +

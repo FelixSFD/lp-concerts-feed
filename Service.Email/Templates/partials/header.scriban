@@ -1,6 +1,6 @@
 <tr>
     <td align="center" style="padding:8px 0 24px;">
-        <a href="{{ root_url }}?mtm_campaign={{ campaign }}&mtm_kwd=header-logo" style="display:inline-block;">
+        <a href="{{ root_url }}?mtm_campaign=email-header&mtm_kwd={{ email_identifier | object.default "undefined" }}" style="display:inline-block;">
             <img src="{{ logo_url }}"
                  width="72"
                  height="72"
