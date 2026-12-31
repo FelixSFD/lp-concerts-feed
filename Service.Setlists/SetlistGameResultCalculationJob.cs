@@ -50,6 +50,13 @@ public class SetlistGameResultCalculationJob(SetlistGuessService guessService, S
         
         context.Result = numberOfResults == 0 ? JobRunReport.Skipped("No guesses found for this concert.") 
             : JobRunReport.Succeeded($"Calculated and saved {numberOfResults} results. Highscore: {highscore}, Winner: {winnerUserId}");
+        
+        // Trigger the notification job to send result emails to users
+        var notificationJobParams = new SendSetlistGameResultJobParams(concertId);
+        var jobKey = new JobKey(
+            SetlistGameSendResultNotificationsJob.JobName,
+            "LPshows");
+        await context.Scheduler.TriggerJob(jobKey, notificationJobParams, cancellationToken);
     }
     
     private (SetlistGuessBo guess, FinalScoreResult result) ProcessGuessAsync(SetlistGuessBo guess, SetlistBo evaluationSetlist, CancellationToken cancellationToken)
