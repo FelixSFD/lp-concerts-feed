@@ -1,8 +1,9 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { TableModule } from 'primeng/table';
 import { Tooltip } from 'primeng/tooltip';
 import { RouterLink } from '@angular/router';
 import { SetlistGuessLeaderboardEntryDto } from '../../../../modules/lpshows-api/v3';
+import { UsersService } from '../../../../services/users.service';
 
 /**
  * Displays a setlist game leaderboard as a table.
@@ -15,9 +16,13 @@ import { SetlistGuessLeaderboardEntryDto } from '../../../../modules/lpshows-api
   templateUrl: './setlist-game-leaderboard.component.html',
 })
 export class SetlistGameLeaderboardComponent {
+  private readonly userService = inject(UsersService);
+
   /** Leaderboard entries, already ranked by the server. */
   readonly entries = input<SetlistGuessLeaderboardEntryDto[]>([]);
 
   /** True while the parent is loading the entries. */
   readonly loading = input(false);
+
+  protected currentUser = computed(() => this.userService.currentUser() ?? null);
 }

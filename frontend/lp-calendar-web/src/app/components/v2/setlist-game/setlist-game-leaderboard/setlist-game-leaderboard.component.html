@@ -14,7 +14,7 @@
   </ng-template>
 
   <ng-template #body let-entry let-rowIndex="rowIndex">
-    <tr>
+    <tr [class.bg-primary-200]="currentUser()?.id === entry.user.id">
       <td class="text-center">
         @if (rowIndex === 0) {
           <i class="pi pi-trophy leaderboard-gold" aria-label="1st place"></i>
@@ -30,7 +30,13 @@
            [routerLink]="['/users', entry.user.id]"
            [pTooltip]="entry.user.username"
            tooltipPosition="top"
-           tooltipEvent="both">{{ entry.user.username }}</a>
+           tooltipEvent="both">
+          @if (currentUser()?.id === entry.user.id) {
+            <strong>You</strong>
+          } @else {
+            {{ entry.user.username }}
+          }
+        </a>
       </td>
       <td>{{ entry.totalPoints }}</td>
       <td>{{ entry.correctSongs }}</td>
