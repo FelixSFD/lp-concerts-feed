@@ -219,7 +219,7 @@ export class SubmitGuessPageComponent implements OnInit {
 
     try {
       const guessItems = await this.gameService.getUsersGuess(concertId);
-      this.predictedSetlist.set(guessItems.map(item => SubmitGuessPageComponent.getRowFromGuessItem(item)));
+      this.predictedSetlist.set(guessItems.map((item, index) => SubmitGuessPageComponent.getRowFromGuessItem(item, index)));
       this.nextRowId = guessItems.length;
     } catch (e) {
       console.error('Failed to load user guess:', e);
@@ -271,7 +271,7 @@ export class SubmitGuessPageComponent implements OnInit {
     } as SetlistGuessItem;
   }
 
-  private static getRowFromGuessItem(item: SetlistGuessItem): PredictedSetlistRow {
+  private static getRowFromGuessItem(item: SetlistGuessItem, index: number): PredictedSetlistRow {
     let predictedItem: PredictedItem | null = null;
     switch (item.type) {
       case GuessType.song:
@@ -288,7 +288,7 @@ export class SubmitGuessPageComponent implements OnInit {
     }
 
     return {
-      rowId: 0, // This will be set when the row is added to the list
+      rowId: index,
       item: predictedItem,
       variantId: null // TODO: Handle variants
     };
