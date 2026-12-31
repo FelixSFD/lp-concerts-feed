@@ -20,22 +20,30 @@
       <ng-template #title>
         <ng-container [ngTemplateOutlet]="gameStatusTagTemplate" [ngTemplateOutletContext]="{ status: gameStatus() }"></ng-container>
         <br />
-        Next round: {{ nextConcertDetails()?.venue.city.name }}, {{ nextConcertDetails()?.venue.city.country.name }}
+        @if (nextConcertDetails()) {
+          Next round: {{ nextConcertDetails()?.venue.city.name }}, {{ nextConcertDetails()?.venue.city.country.name }}
+        }
       </ng-template>
 
       <div class="flex justify-content-between gap-2">
         <div>
-          <p>Submit your guesses for the next Linkin Park concert. Submissions close one hour before the expected start time.</p>
+          @if (nextConcertDetails()) {
+            <p>Submit your guesses for the next Linkin Park concert. Submissions close one hour before the expected start time.</p>
 
-          <div class="flex gap-2">
-            <button pButton type="button" severity="primary" [routerLink]="['submit', nextConcertDetails()?.id]">Submit your prediction</button>
-            <button pButton type="button" severity="secondary" variant="outlined" (click)="openConcertDetailsPage(nextConcertDetails()?.id!)"><i class="pi pi-external-link"></i> Concert details</button>
+            <div class="flex gap-2">
+              <button pButton type="button" severity="primary" [routerLink]="['submit', nextConcertDetails()?.id]">Submit your prediction</button>
+              <button pButton type="button" severity="secondary" variant="outlined" (click)="openConcertDetailsPage(nextConcertDetails()?.id!)"><i class="pi pi-external-link"></i> Concert details</button>
+            </div>
+          } @else {
+            <p>There are currently no upcoming concerts for which you can submit guesses. Please check back once more concerts are announced.</p>
+          }
+        </div>
+
+        @if (nextConcertDetails()) {
+          <div>
+            <app-hero-countdown [countdownToDate]="nextDeadlineDateTime() ?? ''" />
           </div>
-        </div>
-
-        <div>
-          <app-hero-countdown [countdownToDate]="nextDeadlineDateTime() ?? ''" />
-        </div>
+        }
       </div>
     </p-card>
   </div>
