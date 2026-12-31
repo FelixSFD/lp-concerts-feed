@@ -1,5 +1,10 @@
 import { inject, Service } from '@angular/core';
-import { SetlistGuessesApi, SetlistsApi } from '../modules/lpshows-api/v3';
+import {
+  SetlistGuessesApi,
+  SetlistGuessItemDto,
+  SetlistGuessItemTypeDto,
+  SetlistsApi
+} from '../modules/lpshows-api/v3';
 import { environment } from '../../environments/environment';
 import { addAuthentication } from '../auth/auth.config';
 import { firstValueFrom } from 'rxjs';
@@ -83,4 +88,44 @@ export class SetlistGameService {
   async getSetlistGameStatus(cached: boolean = true) {
     return await firstValueFrom(this.gameApi.getGameStatus(getRequestIdParameter(cached)));
   }
+
+  async saveUsersGuess(concertId: string, guesses: SetlistGuessItem[]) {
+    await firstValueFrom(this.gameApi.putMySetlistGuess(concertId, { entries: guesses.map(guess => SetlistGameService.getGuessItemDto(guess)) }));
+  }
+
+
+  private static getGuessItemDto(guess: SetlistGuessItem): SetlistGuessItemDto {
+    return {
+      id: guess.id!,
+      type: SetlistGameService.getGuessTypeDto(guess.type),
+    };
+  }
+
+  private static getGuessTypeDto(guess: GuessType): SetlistGuessItemTypeDto {
+    switch (guess) {
+      case GuessType.song:
+        return SetlistGuessItemTypeDto.Song;
+      case GuessType.songVariant:
+        return SetlistGuessItemTypeDto.Variant;
+      case GuessType.mashup:
+        return SetlistGuessItemTypeDto.Mashup;
+      case GuessType.empty:
+        return SetlistGuessItemTypeDto.Empty;
+      default:
+        throw new Error(`Unknown guess type: ${guess}`);
+    }
+  }
+}
+
+
+export class SetlistGuessItem {
+  id: number | undefined;
+  type!: GuessType;
+}
+
+export enum GuessType {
+  empty,
+  song,
+  songVariant,
+  mashup,
 }

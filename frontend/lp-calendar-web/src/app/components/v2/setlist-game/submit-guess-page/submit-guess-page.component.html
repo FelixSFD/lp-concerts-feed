@@ -125,4 +125,12 @@
       </button>
     </div>
   </div>
+
+  <ng-template #footer>
+    <div class="flex gap-2">
+      <button pButton type="button" severity="primary" [disabled]="isSavingGuess() || !isAcceptingSubmissions()" (click)="onSaveClicked()">
+        Save
+      </button>
+    </div>
+  </ng-template>
 </p-card>

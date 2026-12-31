@@ -19,6 +19,8 @@ import { DateTime } from 'luxon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Message } from 'primeng/message';
 import { DatePipe } from '@angular/common';
+import { MessageService } from 'primeng/api';
+import { GuessType, SetlistGameService, SetlistGuessItem } from '../../../../services/setlist-game.service';
 
 /** Number of empty rows the user starts with (the expected length of a set) */
 const INITIAL_ROW_COUNT = 24;
@@ -85,11 +87,15 @@ const toOptionKey = (item: PredictedItem) => `${item.type}:${item.id}`;
 export class SubmitGuessPageComponent implements OnInit {
   private activatedRoute = inject(ActivatedRoute);
   private songsService = inject(SongsService);
+  private gameService = inject(SetlistGameService);
   private problemDetailsToastService = inject(ProblemDetailsToastService);
+  private messageService = inject(MessageService);
   private injector = inject(Injector);
   private nextRowId = 0;
   private songSelects = viewChildren<Select>('songSelect');
   private requestedVariants = new Set<number>();
+
+  protected isSavingGuess = signal(false);
 
   protected isLoadingSongs = signal(false);
   protected availableSongs = signal<SongDto[]>([]);
@@ -200,6 +206,49 @@ export class SubmitGuessPageComponent implements OnInit {
 
   private async loadAvailableSongMashups() {
     return await firstValueFrom(this.songsService.getAllMashups(true));
+  }
+
+  protected async onSaveClicked() {
+    this.isSavingGuess.set(true);
+    try {
+      const concertId = this.concertDetails()?.id;
+      if (!concertId) {
+        this.messageService.add({ severity: 'error', summary: 'Cannot save your guess', detail: 'Concert ID is missing' });
+        return;
+      }
+
+      const guessItems = this.predictedSetlist().map(row => SubmitGuessPageComponent.getGuessItemFromRow(row));
+
+      console.debug('Saving user guess for concert', concertId, 'with items:', guessItems);
+
+      await this.gameService.saveUsersGuess(concertId, guessItems);
+      this.messageService.add({ severity: 'success', summary: 'Your guess has been saved' });
+    } catch (e) {
+      const problemDetails = e as ProblemDetailsDto;
+      this.problemDetailsToastService.showError(problemDetails, "Failed to save your guess");
+    } finally {
+      this.isSavingGuess.set(false);
+    }
+  }
+
+  private static getGuessItemFromRow(row: PredictedSetlistRow): SetlistGuessItem {
+    let type: GuessType;
+    switch (row.item?.type) {
+      case 'song':
+        type = GuessType.song;
+        break;
+        // TODO: Variant?
+      case 'mashup':
+        type = GuessType.mashup;
+        break;
+      default:
+        type = GuessType.empty;
+    }
+
+    return {
+      id: row.item?.id,
+      type: type
+    } as SetlistGuessItem;
   }
 
   /** Value of the song select for a row */
