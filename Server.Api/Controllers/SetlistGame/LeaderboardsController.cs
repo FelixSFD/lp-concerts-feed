@@ -45,7 +45,7 @@ public class LeaderboardsController(SetlistGameResultService gameResultService, 
         var leaderboardDto = new SetlistGuessTourLeaderboardDto
         {
             TourId = tourId,
-            Users = entryDtos
+            Users = [.. OrderLeaderboardEntries(entryDtos)]
         };
         
         return Ok(leaderboardDto);
@@ -75,9 +75,16 @@ public class LeaderboardsController(SetlistGameResultService gameResultService, 
         var leaderboardDto = new SetlistGuessConcertLeaderboardDto
         {
             ConcertId = concertId,
-            Users = entryDtos
+            Users = [.. OrderLeaderboardEntries(entryDtos)]
         };
         
         return Ok(leaderboardDto);
+    }
+    
+    private static IEnumerable<SetlistGuessLeaderboardEntryDto> OrderLeaderboardEntries(IEnumerable<SetlistGuessLeaderboardEntryDto> entries)
+    {
+        return entries.OrderByDescending(entry => entry.TotalPoints)
+            .ThenByDescending(entry => entry.ExactPositions)
+            .ThenByDescending(entry => entry.CorrectSongs);
     }
 }
