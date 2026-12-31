@@ -1,4 +1,4 @@
-<p-table [value]="entries()" [loading]="loading()" stripedRows>
+<p-table [value]="entries()" [loading]="loading()" stripedRows rowHover>
   <ng-template #header>
     <tr>
       <th scope="col">#</th>
@@ -15,9 +15,22 @@
 
   <ng-template #body let-entry let-rowIndex="rowIndex">
     <tr>
-      <td>{{ rowIndex + 1 }}</td>
+      <td class="text-center">
+        @if (rowIndex === 0) {
+          <i class="pi pi-trophy leaderboard-gold" aria-label="1st place"></i>
+        } @else {
+          {{ rowIndex + 1 }}
+        }
+      </td>
       <td>
-        <a class="username" [routerLink]="['/users', entry.user.id]" [pTooltip]="entry.user.username" tooltipPosition="top" tooltipEvent="both">{{ entry.user.username }}</a>
+        <a class="username"
+           [class.leaderboard-gold]="rowIndex === 0"
+           [class.leaderboard-silver]="rowIndex === 1"
+           [class.leaderboard-bronze]="rowIndex === 2"
+           [routerLink]="['/users', entry.user.id]"
+           [pTooltip]="entry.user.username"
+           tooltipPosition="top"
+           tooltipEvent="both">{{ entry.user.username }}</a>
       </td>
       <td>{{ entry.totalPoints }}</td>
       <td>{{ entry.correctSongs }}</td>
