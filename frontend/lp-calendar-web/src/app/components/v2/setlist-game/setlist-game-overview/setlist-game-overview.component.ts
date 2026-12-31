@@ -55,9 +55,10 @@ export class SetlistGameOverviewComponent implements OnInit {
   });
 
   protected previousConcertLeaderboardEntries = resource({
-    params: () => this.previousConcertDetails,
+    params: () => this.previousConcertDetails.value(),
     loader: async ({params: previousConcert}) => {
-      const previousId = previousConcert?.value()?.id;
+      const previousId = previousConcert?.id;
+      console.debug('load leaderboard for previousId', previousId);
       if (!previousId) {
         return [];
       }
