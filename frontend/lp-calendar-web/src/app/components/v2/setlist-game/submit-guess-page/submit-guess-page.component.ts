@@ -222,8 +222,14 @@ export class SubmitGuessPageComponent implements OnInit {
       this.predictedSetlist.set(guessItems.map((item, index) => SubmitGuessPageComponent.getRowFromGuessItem(item, index)));
       this.nextRowId = guessItems.length;
     } catch (e) {
-      console.error('Failed to load user guess:', e);
       const problemDetails = e as ProblemDetailsDto;
+      if (problemDetails.status === 404) {
+        // No guess has been submitted yet, so this is not an error
+        return;
+      }
+
+      console.error('Failed to load user guess:', e);
+
       this.problemDetailsToastService.showError(problemDetails, "Failed to load your guess");
     }
   }
