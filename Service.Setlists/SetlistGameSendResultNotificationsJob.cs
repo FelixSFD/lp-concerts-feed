@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Quartz;
 using Service.Email;
@@ -13,7 +14,13 @@ namespace Service.Setlists;
     Description = "Calculates the results of the setlist guessing game for a concert and saves them to the database.")]
 [PersistJobDataAfterExecution]
 [DisallowConcurrentExecution]
-public class SetlistGameSendResultNotificationsJob(SetlistGameResultService gameResultService, EmailService emailService, EmailTemplateRenderer emailTemplateRenderer, UserService userService, ILogger<SetlistGameSendResultNotificationsJob> logger) : IJob<CalculateSetlistGameResultJobParams>
+public class SetlistGameSendResultNotificationsJob(
+    SetlistGameResultService gameResultService,
+    EmailService emailService,
+    EmailTemplateRenderer emailTemplateRenderer,
+    UserService userService,
+    IConfiguration configuration,
+    ILogger<SetlistGameSendResultNotificationsJob> logger) : IJob<CalculateSetlistGameResultJobParams>
 {
     public const string JobName = "SendSetlistGameResults";
     
@@ -34,6 +41,7 @@ public class SetlistGameSendResultNotificationsJob(SetlistGameResultService game
     
     private async Task SendResultMails(List<(ConcertLeaderboardEntry entry, int rank)> leaderboardEntries, CancellationToken cancellationToken)
     {
+        var frontendBaseUrl = configuration.GetValue<string>("Frontend:BaseUrl") ?? "https://lpshows.live";
         var userIds = leaderboardEntries.Select(e => e.entry.UserId);
         var users = (await userService.GetUsersByIdsAsync(userIds, cancellationToken)).ToDictionary(u => u.Id);
         
@@ -47,7 +55,7 @@ public class SetlistGameSendResultNotificationsJob(SetlistGameResultService game
                 new
                 {
                     email_identifier = $"gts-result-{leaderboardEntry.entry.UserId}",
-                    root_url = "https://lpshows.live",
+                    root_url = frontendBaseUrl,
                     username,
                     leaderboardEntry.rank,
                     total_points = leaderboardEntry.entry.TotalPoints,

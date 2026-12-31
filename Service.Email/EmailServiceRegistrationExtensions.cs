@@ -13,7 +13,9 @@ public static class EmailServiceRegistrationExtensions
         services.AddScoped<EmailTemplateRenderer>(serviceProvider =>
         {
             var config = serviceProvider.GetRequiredService<IConfiguration>();
-            return new EmailTemplateRenderer(config["Email:TemplateBaseDir"] ?? throw new InvalidOperationException("Email:TemplateBaseDir configuration is missing"));
+            var templateBaseDir = config["Email:TemplateBaseDir"] ?? throw new InvalidOperationException("Email:TemplateBaseDir configuration is missing");
+            var frontendBaseUrl = config["Frontend:BaseUrl"] ?? throw new InvalidOperationException("Frontend:BaseUrl configuration is missing");
+            return new EmailTemplateRenderer(templateBaseDir, frontendBaseUrl);
         });
         return services;
     }

@@ -6,7 +6,7 @@ namespace Service.Email;
 
 using Scriban;
 
-public class EmailTemplateRenderer(string templateDirectory)
+public class EmailTemplateRenderer(string templateDirectory, string frontendBaseUrl)
 {
     public async Task<string> RenderAsync<T>(
         string templateName,
@@ -36,8 +36,8 @@ public class EmailTemplateRenderer(string templateDirectory)
         var scriptObject = new ScriptObject
         {
             ["content"] = content,
-            ["root_url"] = "https://lpshows.live", // TODO: dynamic URL!
-            ["logo_url"] = "https://lpshows.live/apple-touch-icon.png",
+            ["root_url"] = frontendBaseUrl,
+            ["logo_url"] = $"{frontendBaseUrl}/apple-touch-icon.png",
             ["campaign"] = "email"
         };
         
