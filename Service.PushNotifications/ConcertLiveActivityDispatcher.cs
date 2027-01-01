@@ -74,7 +74,7 @@ public sealed class ConcertLiveActivityDispatcher(
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(SendTimeout);
-            response = await sender.SendAsync(registration.Token, status, DateTimeOffset.FromUnixTimeSeconds(timestamp),
+            response = await sender.SendAsync(registration.Token, status.ToBo(), DateTimeOffset.FromUnixTimeSeconds(timestamp),
                 registration.Sandbox, timeout.Token);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

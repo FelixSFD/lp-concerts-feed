@@ -1,5 +1,5 @@
-using Database.Tours.DataObjects;
 using dotAPNS;
+using LPCalendar.DataStructure.Tours;
 
 namespace Service.PushNotifications;
 
@@ -27,7 +27,7 @@ public sealed class ConcertLiveActivityApnsSender : ILiveActivityApnsSender
     /// Finished and cancelled snapshots end the activity. The APNs response is returned
     /// to the caller, which must handle invalid tokens and retry transient failures.
     /// </remarks>
-    public Task<ApnsResponse> SendAsync(string activityToken, ConcertLiveStatusDo status,
+    public Task<ApnsResponse> SendAsync(string activityToken, ConcertLiveStatusBo status,
         DateTimeOffset timestamp, bool sandbox, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(status);
@@ -37,11 +37,11 @@ public sealed class ConcertLiveActivityApnsSender : ILiveActivityApnsSender
 
         var phase = status.Status switch
         {
-            ConcertLivePhase.Planned => "planned",
-            ConcertLivePhase.Running => "running",
-            ConcertLivePhase.Paused => "paused",
-            ConcertLivePhase.Finished => "finished",
-            ConcertLivePhase.Cancelled => "cancelled",
+            ConcertLivePhaseBo.Planned => "planned",
+            ConcertLivePhaseBo.Running => "running",
+            ConcertLivePhaseBo.Paused => "paused",
+            ConcertLivePhaseBo.Finished => "finished",
+            ConcertLivePhaseBo.Cancelled => "cancelled",
             _ => throw new ArgumentOutOfRangeException(nameof(status), "Unknown concert live phase.")
         };
         var contentState = new Dictionary<string, object?>
@@ -57,7 +57,7 @@ public sealed class ConcertLiveActivityApnsSender : ILiveActivityApnsSender
             .SetPriority(5)
             .AddExpiration(timestamp.AddMinutes(15))
             .AddCustomProperty("timestamp", timestamp.ToUnixTimeSeconds(), true)
-            .AddCustomProperty("event", status.Status is ConcertLivePhase.Finished or ConcertLivePhase.Cancelled ? "end" : "update", true)
+            .AddCustomProperty("event", status.Status is ConcertLivePhaseBo.Finished or ConcertLivePhaseBo.Cancelled ? "end" : "update", true)
             .AddCustomProperty("content-state", contentState, true);
 
         if (sandbox)

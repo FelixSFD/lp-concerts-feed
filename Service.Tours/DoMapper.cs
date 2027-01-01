@@ -8,6 +8,47 @@ namespace Service.Tours;
 
 internal static class DoMapper
 {
+    public static ConcertLiveStatusBo ToBo(this ConcertLiveStatusDo dataObject) => new()
+    {
+        ConcertId = dataObject.ConcertId,
+        Status = dataObject.Status.ToBo(),
+        CurrentSongTitle = dataObject.CurrentSongTitle,
+        CurrentSongCount = dataObject.CurrentSongCount,
+        ExpectedSongCount = dataObject.ExpectedSongCount,
+        Revision = dataObject.Revision,
+        UpdatedAt = dataObject.UpdatedAt
+    };
+
+    public static ConcertLiveStatusDo ToDo(this UpdateConcertLiveStatusBo bo) => new()
+    {
+        ConcertId = bo.ConcertId,
+        Status = bo.Status.ToDo(),
+        CurrentSongTitle = bo.CurrentSongTitle,
+        CurrentSongCount = bo.CurrentSongCount,
+        ExpectedSongCount = bo.ExpectedSongCount,
+        Revision = bo.Revision
+    };
+
+    private static ConcertLivePhaseBo ToBo(this ConcertLivePhase status) => status switch
+    {
+        ConcertLivePhase.Planned => ConcertLivePhaseBo.Planned,
+        ConcertLivePhase.Running => ConcertLivePhaseBo.Running,
+        ConcertLivePhase.Paused => ConcertLivePhaseBo.Paused,
+        ConcertLivePhase.Finished => ConcertLivePhaseBo.Finished,
+        ConcertLivePhase.Cancelled => ConcertLivePhaseBo.Cancelled,
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
+    };
+
+    private static ConcertLivePhase ToDo(this ConcertLivePhaseBo status) => status switch
+    {
+        ConcertLivePhaseBo.Planned => ConcertLivePhase.Planned,
+        ConcertLivePhaseBo.Running => ConcertLivePhase.Running,
+        ConcertLivePhaseBo.Paused => ConcertLivePhase.Paused,
+        ConcertLivePhaseBo.Finished => ConcertLivePhase.Finished,
+        ConcertLivePhaseBo.Cancelled => ConcertLivePhase.Cancelled,
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
+    };
+
     /// <summary>
     /// Converts a <see cref="CountryDo"/> to the <see cref="CountryBo"/>
     /// </summary>

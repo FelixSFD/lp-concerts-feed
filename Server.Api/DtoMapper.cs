@@ -391,6 +391,47 @@ internal static class DtoMapper
     #endregion
 
     #region Concerts
+
+    public static UpdateConcertLiveStatusBo ToBo(this UpdateConcertLiveStatusDto dto, string concertId) => new()
+    {
+        ConcertId = concertId,
+        Revision = dto.Revision,
+        Status = dto.Status.ToBo(),
+        CurrentSongTitle = dto.CurrentSongTitle,
+        CurrentSongCount = dto.CurrentSongCount is { } currentSongCount ? checked((uint)currentSongCount) : null,
+        ExpectedSongCount = dto.ExpectedSongCount is { } expectedSongCount ? checked((uint)expectedSongCount) : null
+    };
+
+    public static ConcertLiveStatusDto ToDto(this ConcertLiveStatusBo bo) => new()
+    {
+        ConcertId = bo.ConcertId,
+        Revision = bo.Revision,
+        Status = bo.Status.ToDto(),
+        CurrentSongTitle = bo.CurrentSongTitle,
+        CurrentSongCount = bo.CurrentSongCount,
+        ExpectedSongCount = bo.ExpectedSongCount,
+        UpdatedAt = bo.UpdatedAt
+    };
+
+    private static ConcertLivePhaseBo ToBo(this UpdateConcertLiveStatusDto.StatusEnum status) => status switch
+    {
+        UpdateConcertLiveStatusDto.StatusEnum.Planned => ConcertLivePhaseBo.Planned,
+        UpdateConcertLiveStatusDto.StatusEnum.Running => ConcertLivePhaseBo.Running,
+        UpdateConcertLiveStatusDto.StatusEnum.Paused => ConcertLivePhaseBo.Paused,
+        UpdateConcertLiveStatusDto.StatusEnum.Finished => ConcertLivePhaseBo.Finished,
+        UpdateConcertLiveStatusDto.StatusEnum.Cancelled => ConcertLivePhaseBo.Cancelled,
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
+    };
+
+    private static ConcertLiveStatusDto.StatusEnum ToDto(this ConcertLivePhaseBo status) => status switch
+    {
+        ConcertLivePhaseBo.Planned => ConcertLiveStatusDto.StatusEnum.Planned,
+        ConcertLivePhaseBo.Running => ConcertLiveStatusDto.StatusEnum.Running,
+        ConcertLivePhaseBo.Paused => ConcertLiveStatusDto.StatusEnum.Paused,
+        ConcertLivePhaseBo.Finished => ConcertLiveStatusDto.StatusEnum.Finished,
+        ConcertLivePhaseBo.Cancelled => ConcertLiveStatusDto.StatusEnum.Cancelled,
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
+    };
     
     public static CreateConcertRequestBo ToBo(this CreateConcertRequestDto dto)
     {

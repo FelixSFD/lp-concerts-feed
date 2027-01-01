@@ -1,5 +1,5 @@
-using Database.Tours.DataObjects;
 using dotAPNS;
+using LPCalendar.DataStructure.Tours;
 
 namespace Service.PushNotifications;
 
@@ -7,6 +7,6 @@ namespace Service.PushNotifications;
 public interface ILiveActivityApnsSender
 {
     /// <summary>Sends a snapshot to the specified ActivityKit token and returns the APNs response.</summary>
-    Task<ApnsResponse> SendAsync(string activityToken, ConcertLiveStatusDo status,
+    Task<ApnsResponse> SendAsync(string activityToken, ConcertLiveStatusBo status,
         DateTimeOffset timestamp, bool sandbox, CancellationToken cancellationToken = default);
 }

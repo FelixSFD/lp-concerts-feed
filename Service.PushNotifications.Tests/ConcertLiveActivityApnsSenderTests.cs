@@ -1,8 +1,8 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
-using Database.Tours.DataObjects;
 using dotAPNS;
+using LPCalendar.DataStructure.Tours;
 using Xunit;
 
 namespace Service.PushNotifications.Tests;
@@ -10,10 +10,10 @@ namespace Service.PushNotifications.Tests;
 public class ConcertLiveActivityApnsSenderTests
 {
     [Theory]
-    [InlineData(false, ConcertLivePhase.Running, "update", "running", "api.push.apple.com")]
-    [InlineData(true, ConcertLivePhase.Finished, "end", "finished", "api.sandbox.push.apple.com")]
-    [InlineData(true, ConcertLivePhase.Cancelled, "end", "cancelled", "api.sandbox.push.apple.com")]
-    public async Task Send_WritesActivityKitHeadersAndPayload(bool sandbox, ConcertLivePhase phase,
+    [InlineData(false, ConcertLivePhaseBo.Running, "update", "running", "api.push.apple.com")]
+    [InlineData(true, ConcertLivePhaseBo.Finished, "end", "finished", "api.sandbox.push.apple.com")]
+    [InlineData(true, ConcertLivePhaseBo.Cancelled, "end", "cancelled", "api.sandbox.push.apple.com")]
+    public async Task Send_WritesActivityKitHeadersAndPayload(bool sandbox, ConcertLivePhaseBo phase,
         string expectedEvent, string expectedPhase, string expectedHost)
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -25,7 +25,7 @@ public class ConcertLiveActivityApnsSenderTests
         });
         var timestamp = DateTimeOffset.FromUnixTimeSeconds(1800000000);
 
-        var response = await sender.SendAsync("aabb1234", new ConcertLiveStatusDo
+        var response = await sender.SendAsync("aabb1234", new ConcertLiveStatusBo
         {
             ConcertId = "concert", Status = phase, CurrentSongTitle = "Song", CurrentSongCount = 3, ExpectedSongCount = 20
         }, timestamp, sandbox);
@@ -62,7 +62,7 @@ public class ConcertLiveActivityApnsSenderTests
         });
         Assert.Throws<ArgumentException>(() =>
         {
-            _ = sender.SendAsync("invalid/token", new ConcertLiveStatusDo { ConcertId = "concert" }, DateTimeOffset.UtcNow, false);
+            _ = sender.SendAsync("invalid/token", new ConcertLiveStatusBo { ConcertId = "concert" }, DateTimeOffset.UtcNow, false);
         });
         Assert.Null(handler.Host);
     }

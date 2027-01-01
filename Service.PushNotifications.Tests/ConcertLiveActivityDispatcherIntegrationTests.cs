@@ -4,6 +4,7 @@ using Database.Tours.DataObjects;
 using dotAPNS;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using LPCalendar.DataStructure.Tours;
 using Xunit;
 
 namespace Service.PushNotifications.Tests;
@@ -90,7 +91,7 @@ public class ConcertLiveActivityDispatcherIntegrationTests : DbIntegrationTestsB
                 .SetProperty(s => s.Revision, 2));
         clock.Now = clock.Now.AddSeconds(2);
         await dispatcher.ProcessBatchAsync();
-        Assert.Equal(ConcertLivePhase.Finished, sender.LastStatus);
+        Assert.Equal(ConcertLivePhaseBo.Finished, sender.LastStatus);
         Assert.Empty(await DbContext.ConcertLiveActivityRegistrations.ToListAsync());
     }
 
@@ -150,9 +151,9 @@ public class ConcertLiveActivityDispatcherIntegrationTests : DbIntegrationTestsB
         public Func<Task>? OnSend { get; set; }
         public int Count { get; private set; }
         public string? LastToken { get; private set; }
-        public ConcertLivePhase LastStatus { get; private set; }
+        public ConcertLivePhaseBo LastStatus { get; private set; }
 
-        public async Task<ApnsResponse> SendAsync(string activityToken, ConcertLiveStatusDo status,
+        public async Task<ApnsResponse> SendAsync(string activityToken, ConcertLiveStatusBo status,
             DateTimeOffset timestamp, bool sandbox, CancellationToken cancellationToken = default)
         {
             Count++;
