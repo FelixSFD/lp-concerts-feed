@@ -20,9 +20,10 @@ public class EmailService(IAmazonSimpleEmailServiceV2 ses, IAmazonCognitoIdentit
         var userEmail = await GetUserEmailAsync(userId, cancellationToken);
         if (!string.IsNullOrEmpty(userEmail))
         {
+            var fromAddress = config["Email:SenderAddress"] ?? throw new InvalidOperationException("Email:SenderAddress configuration is missing");
             var emailMessage = new EmailMessageBo
             {
-                FromAddress = "no-reply@lpshows.live",
+                FromAddress = $"LPShows.live <{fromAddress}>",
                 Subject = subject,
                 BodyHtml = bodyHtml,
                 BodyText = bodyText,

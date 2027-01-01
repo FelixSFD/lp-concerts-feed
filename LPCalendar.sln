@@ -14,6 +14,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "aws-deployment", "aws-deplo
 		aws\21-cloudfront-logging.yaml = aws\21-cloudfront-logging.yaml
 		aws\11-frontend-access-point.yaml = aws\11-frontend-access-point.yaml
 		aws\update-cognito-branding.sh = aws\update-cognito-branding.sh
+		aws\03-ses-deployment.yaml = aws\03-ses-deployment.yaml
 	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DataStructure", "DataStructure\DataStructure.csproj", "{FFC2CB48-2CEE-4BD9-B1B5-DEA66CD345DB}"

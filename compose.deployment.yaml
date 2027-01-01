@@ -50,6 +50,8 @@ services:
       # Configure push notifications
       - App_PushNotifications__ApnsCertificatePath=/certs/apns_cert.p12
       - App_PushNotifications__ApnsCertificatePassword=${APNS_CERT_PASSWORD}
+      # Configure email sending
+      - App_Email__SenderAddress=no-reply@${ROOT_DOMAIN:?ROOT_DOMAIN is required}
       # OTEL tracing configuration
       - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME:-lpshows-api-server}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://alloy:4317}
