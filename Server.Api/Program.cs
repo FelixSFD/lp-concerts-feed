@@ -48,6 +48,7 @@ using Server.Api.RateLimiting;
 using Service.PushNotifications;
 using Service.Setlists;
 using Service.Calendar;
+using Service.Email;
 using Service.SharePics;
 using Service.TimeZones;
 using Service.Tours;
@@ -331,6 +332,7 @@ builder.Services.AddScoped<StatisticsService>();
 builder.Services.AddConcertSyncEngine();
 builder.Services.AddLocationSyncEngines();
 builder.Services.AddSetlistsService();
+builder.Services.AddEmailService();
 builder.Services.AddSingleton<IAmazonCognitoIdentityProvider>(_ =>
     new AmazonCognitoIdentityProviderClient(RegionEndpoint.GetBySystemName(cognitoAWSRegion)));
 builder.Services.AddSingleton<IUserDirectory>(services =>

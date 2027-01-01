@@ -17,6 +17,7 @@ namespace Server.Api.Controllers.SetlistGame;
 /// <param name="userService"></param>
 [ApiController]
 [Route("v3/setlist-game/leaderboards")]
+[CustomResponseCache(Duration = CacheExpiration.Short)]
 public class LeaderboardsController(SetlistGameResultService gameResultService, UserService userService) : ControllerBase
 {
     /// <summary>
@@ -37,7 +38,7 @@ public class LeaderboardsController(SetlistGameResultService gameResultService, 
                 group.Sum(entry => entry.CorrectPositionsCount))
             ).ToListAsync(cancellationToken);
         
-        var usersList = await Task.WhenAll(leaderboardEntries.Select(entry => userService.GetUserById(entry.UserId, cancellationToken)));
+        var usersList = await userService.GetUsersByIdsAsync(leaderboardEntries.Select(entry => entry.UserId), cancellationToken);
         var usersById = usersList.ToDictionary(user => user.Id, user => user);
         
         var entryDtos = leaderboardEntries.Select(entry => entry.ToDto(usersById[entry.UserId])).ToList();
@@ -45,7 +46,7 @@ public class LeaderboardsController(SetlistGameResultService gameResultService, 
         var leaderboardDto = new SetlistGuessTourLeaderboardDto
         {
             TourId = tourId,
-            Users = entryDtos
+            Users = [.. OrderLeaderboardEntries(entryDtos)]
         };
         
         return Ok(leaderboardDto);
@@ -67,7 +68,7 @@ public class LeaderboardsController(SetlistGameResultService gameResultService, 
             .ThenByDescending(entry => entry.CorrectSongsCount)
             .ToListAsync(cancellationToken);
         
-        var usersList = await Task.WhenAll(leaderboardEntries.Select(entry => userService.GetUserById(entry.UserId, cancellationToken)));
+        var usersList = await userService.GetUsersByIdsAsync(leaderboardEntries.Select(entry => entry.UserId), cancellationToken);
         var usersById = usersList.ToDictionary(user => user.Id, user => user);
         
         var entryDtos = leaderboardEntries.Select(entry => entry.ToDto(usersById[entry.UserId])).ToList();
@@ -75,9 +76,16 @@ public class LeaderboardsController(SetlistGameResultService gameResultService, 
         var leaderboardDto = new SetlistGuessConcertLeaderboardDto
         {
             ConcertId = concertId,
-            Users = entryDtos
+            Users = [.. OrderLeaderboardEntries(entryDtos)]
         };
         
         return Ok(leaderboardDto);
+    }
+    
+    private static IEnumerable<SetlistGuessLeaderboardEntryDto> OrderLeaderboardEntries(IEnumerable<SetlistGuessLeaderboardEntryDto> entries)
+    {
+        return entries.OrderByDescending(entry => entry.TotalPoints)
+            .ThenByDescending(entry => entry.ExactPositions)
+            .ThenByDescending(entry => entry.CorrectSongs);
     }
 }

@@ -1,0 +1,82 @@
+<ng-template #gameStatusTagTemplate let-status="status">
+  @if (status == GameGuessStatusEnum.guessesClosed) {
+    <p-tag severity="danger" value="Guesses closed" />
+  } @else if (status == GameGuessStatusEnum.guessesOpen) {
+    <p-tag severity="success" value="Guesses open" />
+  } @else if (status == GameGuessStatusEnum.resultsAvailable) {
+    <p-tag severity="info" value="Results available" />
+  } @else if (status == GameGuessStatusEnum.noUpcomingConcerts) {
+    <p-tag severity="warn" value="No upcoming concerts" />
+  } @else {
+    <p-tag severity="secondary" value="Loading..." />
+  }
+</ng-template>
+
+<p>In this game, Linkin Park fans compete against each other by predicting the setlist for upcoming concerts. After each concert, points are awarded for correct songs.</p>
+
+<div class="grid">
+  <div class="col col-12">
+    <p-card>
+      <ng-template #title>
+        <ng-container [ngTemplateOutlet]="gameStatusTagTemplate" [ngTemplateOutletContext]="{ status: gameStatus() }"></ng-container>
+        <br />
+        @if (nextConcertDetails()) {
+          Next round: {{ nextConcertDetails()?.venue.city.name }}, {{ nextConcertDetails()?.venue.city.country.name }}
+        }
+      </ng-template>
+
+      <div class="flex justify-content-between gap-2">
+        <div>
+          @if (nextConcertDetails()) {
+            <p>Submit your guesses for the next Linkin Park concert. Submissions close one hour before the expected start time.</p>
+
+            <div class="flex gap-2 mb-2">
+              <button pButton type="button" severity="primary" [routerLink]="['submit', nextConcertDetails()?.id]">Submit your prediction</button>
+              <button pButton type="button" severity="secondary" variant="outlined" (click)="openConcertDetailsPage(nextConcertDetails()?.id!)"><i class="pi pi-external-link"></i> Concert details</button>
+            </div>
+
+            <a class="link-subtle no-underline text-sm" [routerLink]="['submit', idOfConcertAfterNext.value()]">Predict the following concert <i class="pi pi-arrow-right"></i></a>
+          } @else {
+            <p>There are currently no upcoming concerts for which you can submit guesses. Please check back once more concerts are announced.</p>
+          }
+        </div>
+
+        @if (nextConcertDetails()) {
+          <div>
+            <app-hero-countdown [countdownToDate]="nextDeadlineDateTime() ?? ''" />
+          </div>
+        }
+      </div>
+    </p-card>
+  </div>
+  <div class="col col-6">
+    <p-card>
+      <ng-template #title>
+        Latest result
+      </ng-template>
+
+      @if (previousConcertDetails.value(); as previousConcert) {
+        <ng-template #subtitle>
+          {{ DateTime.fromISO(previousConcert.postedStartTime ?? '').toJSDate() | date:'longDate' }} - {{ previousConcert.venue.city.name }}, {{ previousConcert.venue.city.country.name }}
+        </ng-template>
+      }
+
+      <app-setlist-game-leaderboard [entries]="previousConcertLeaderboardEntries.value() ?? []" [loading]="isLoadingTourLeaderboard()" />
+    </p-card>
+  </div>
+  <div class="col col-6">
+    <p-card>
+      <ng-template #title>
+        Leaderboard
+      </ng-template>
+
+      @if (currentTour()) {
+        <ng-template #subtitle>
+          {{ currentTour()?.name }}
+        </ng-template>
+      }
+
+      <app-setlist-game-leaderboard [entries]="leaderboardEntries()" [loading]="isLoadingTourLeaderboard()" />
+    </p-card>
+  </div>
+</div>

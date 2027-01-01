@@ -1,0 +1,51 @@
+.drag-handle {
+  cursor: grab;
+  color: var(--p-text-muted-color);
+  /* Prevents touch devices from scrolling the page while dragging a row */
+  touch-action: none;
+}
+
+.position {
+  min-width: 2rem;
+}
+
+/* The variant wraps below the song if there is not enough space */
+.song-field {
+  flex: 2 1 12rem;
+  min-width: 0;
+}
+
+.variant-field {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.song-trigger {
+  justify-content: space-between;
+}
+
+.song-trigger-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.duplicate-warning {
+  color: var(--p-orange-500);
+}
+
+.cdk-drag-preview {
+  box-sizing: border-box;
+  background: var(--p-content-background);
+  border-radius: var(--p-content-border-radius);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.3;
+}
+
+.cdk-drag-animating,
+.cdk-drop-list-dragging .setlist-row:not(.cdk-drag-placeholder) {
+  transition: transform 200ms ease;
+}

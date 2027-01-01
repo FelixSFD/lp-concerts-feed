@@ -48,6 +48,7 @@ export class MainMenuComponent implements OnInit, OnChanges {
   private canManageSetlists: boolean = false;
   private canManageLocations: boolean = false;
   private canUpdateConcerts: boolean = false;
+  private canUseGuessTheSetBeta = signal(false);
 
   private currentUser$ = this.usersService.currentUser;
 
@@ -97,6 +98,12 @@ export class MainMenuComponent implements OnInit, OnChanges {
 
       this.loadLoggedInMenuItems();
     });
+
+    this.authStateService.canAccessGuessTheSetBeta.subscribe(hasPermission => {
+      this.canUseGuessTheSetBeta.set(hasPermission);
+
+      this.loadMainMenuItems();
+    });
   }
 
 
@@ -107,6 +114,21 @@ export class MainMenuComponent implements OnInit, OnChanges {
       { id: 'map', label: 'Map', routerLink: '/map' },
       { id: 'about', label: 'About', routerLink: '/about' },
     ];
+
+    if (this.canUseGuessTheSetBeta()) {
+      // get position for the new item
+      let insertIndex = items.findIndex(item => item.id === 'concerts');
+      if (insertIndex === -1) {
+        insertIndex = items.length;
+      }
+
+      // add the menu item for the setlist game
+      items.splice(insertIndex, 0, {
+        id: 'guess-the-set',
+        label: 'Guess The Set',
+        routerLink: '/guess-the-set',
+      });
+    }
 
     // On mobile the "Get the app" CTA moves into the hamburger menu
     if (!this.isLoggedIn$) {

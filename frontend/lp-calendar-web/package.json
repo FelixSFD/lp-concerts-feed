@@ -14,6 +14,7 @@
   "private": true,
   "dependencies": {
     "@angular/animations": "^22.3.4",
+    "@angular/cdk": "^22.3.5",
     "@angular/common": "^22.3.4",
     "@angular/compiler": "^22.3.4",
     "@angular/core": "^22.3.4",
@@ -23,6 +24,7 @@
     "@angular/router": "^22.3.4",
     "@apple/mapkit-loader": "^1.0.0",
     "@aws-sdk/client-cognito-identity-provider": "^3.1197.0",
+    "@lucide/angular": "^1.98.0",
     "@popperjs/core": "^2.11.8",
     "@primeuix/themes": "^3.1.1",
     "angular-auth-oidc-client": "^22.0.4",

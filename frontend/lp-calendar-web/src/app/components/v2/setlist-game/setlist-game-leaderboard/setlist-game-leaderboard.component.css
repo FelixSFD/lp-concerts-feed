@@ -1,0 +1,55 @@
+th {
+  white-space: nowrap;
+}
+
+/* Long usernames are cut off with an ellipsis; the tooltip shows the full name. */
+.username {
+  display: inline-block;
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+
+/* Color code the top 3 players. Darker shades keep the names readable on a light background. */
+.username.leaderboard-gold,
+.username.leaderboard-silver,
+.username.leaderboard-bronze {
+  font-weight: 700;
+}
+
+.leaderboard-gold {
+  color: #8a6700;
+}
+
+.leaderboard-silver {
+  color: #64748b;
+}
+
+.leaderboard-bronze {
+  color: #9a4a14;
+}
+
+.row-bg-you {
+  background-color: var(--p-purple-200) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  .leaderboard-gold {
+    color: #ffd700;
+  }
+
+  .leaderboard-silver {
+    color: #d1d5db;
+  }
+
+  .leaderboard-bronze {
+    color: #e08e4f;
+  }
+
+  .row-bg-you {
+    background-color: var(--p-purple-800) !important;
+  }
+}

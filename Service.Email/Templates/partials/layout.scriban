@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body style="margin:0;padding:24px 12px;background-color:#f5f7fa;color:#334155;font-family:Arial,Helvetica,sans-serif;">
+    <table role="presentation" style="width:100%;border-collapse:collapse;">
+        <tr>
+            <td align="center">
+                <table role="presentation" style="width:100%;max-width:560px;border-collapse:collapse;">
+                    {{ include "partials/header.scriban" }}
+                    <tr>
+                        <td style="padding:32px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;text-align:left;">
+                            {{ content }}
+                        </td>
+                    </tr>
+                    {{ include "partials/footer.scriban" }}
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

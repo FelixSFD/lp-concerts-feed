@@ -1,0 +1,148 @@
+<p-card>
+  <ng-template #title>
+    Concert
+  </ng-template>
+
+  <div class="flex gap-2 justify-content-between">
+    <div>
+      <p class="text-lg font-bold my-0">{{ concertDetails()?.venue.city.name }}, {{ concertDetails()?.venue.city.country.name }}</p>
+      <p class="my-0">{{ concertComputedStartTime()?.toJSDate() | date:'medium' }}</p>
+      <button pButton type="button" severity="primary" variant="outlined" size="small" [routerLink]="['/concerts', concertDetails()?.id]"
+              aria-label="View details of concert in {{ concertDetails()?.venue.city.name }}, {{ concertDetails()?.venue.city.country.name }}">
+        View Details
+      </button>
+    </div>
+    <div>
+      @if (isAcceptingSubmissions()) {
+        <p class="text-sm my-0">Submissions close in:</p>
+        <app-hero-countdown [countdownToDate]="nextDeadlineDateTime() ?? ''" />
+      } @else {
+        <p-message severity="warn" style="animation: none">Submissions are closed for this concert.</p-message>
+      }
+    </div>
+  </div>
+</p-card>
+
+<p-card class="mt-3">
+  <ng-template #title>
+    Submit your prediction
+  </ng-template>
+
+  <p class="mt-0 text-sm">
+    Pick the songs in the order you expect them, including the encore. Drag rows to reorder them.
+    Rows can be left empty, if you are unsure. The exact position of a song gets you bonus points.
+  </p>
+
+  <div cdkDropList (cdkDropListDropped)="onRowDropped($event)">
+    @for (row of predictedSetlist(); track row.rowId; let index = $index) {
+      <div class="setlist-row flex align-items-center gap-2 py-1" cdkDrag cdkDragLockAxis="y">
+        <span class="drag-handle p-2" cdkDragHandle title="Drag to reorder">
+          <i class="pi pi-bars"></i>
+        </span>
+        <span class="position text-right">{{ index + 1 }}.</span>
+
+        <div class="flex-1 min-w-0">
+          <div class="flex flex-wrap gap-2">
+            <div class="song-field">
+              @if (isSmallTouchscreen()) {
+                @let song = optionsByKey().get(selectedKey(row) ?? '');
+                <button pButton type="button" variant="outlined" severity="secondary" class="song-trigger w-full"
+                        [attr.aria-label]="'Song ' + (index + 1) + ': ' + (song?.title ?? 'none')"
+                        aria-haspopup="dialog" (click)="openSongPicker(index)">
+                  <span class="song-trigger-title">{{ song?.title ?? 'Select a song' }}</span>
+                  <i class="pi pi-chevron-down"></i>
+                </button>
+              } @else {
+              <p-select #songSelect
+                        [options]="songOptionGroups()"
+                        [group]="true"
+                        optionGroupLabel="label"
+                        optionGroupChildren="items"
+                        optionLabel="title"
+                        optionValue="key"
+                        filterBy="title,acronym,searchText"
+                        [filter]="true"
+                        [autofocusFilter]="true"
+                        [resetFilterOnHide]="true"
+                        [showClear]="true"
+                        [loading]="isLoadingSongs()"
+                        [ngModel]="selectedKey(row)"
+                        (onChange)="onSongChanged(index, $event.value ?? null)"
+                        (onFilter)="onSongFiltered(songSelect)"
+                        [ariaLabel]="'Song ' + (index + 1)"
+                        placeholder="Select a song"
+                        appendTo="body"
+                        fluid>
+                <ng-template #item let-option>
+                  <div>
+                    @if (option.albumTitle) {
+                      <div class="text-xs">{{ option.albumTitle }}</div>
+                    }
+                    <div>{{ option.title }}</div>
+                    @if (option.subtitle) {
+                      <div class="text-xs">{{ option.subtitle }}</div>
+                    }
+                  </div>
+                </ng-template>
+              </p-select>
+              }
+            </div>
+
+            @if (variantsOfRow(row).length > 0) {
+              <div class="variant-field">
+                <p-select [options]="variantsOfRow(row)"
+                          optionLabel="variantName"
+                          optionValue="id"
+                          [showClear]="true"
+                          [ngModel]="row.variantId"
+                          (onChange)="onVariantChanged(index, $event.value ?? null)"
+                          [ariaLabel]="'Variant of song ' + (index + 1)"
+                          placeholder="Variant (optional)"
+                          appendTo="body"
+                          fluid>
+                  <ng-template #item let-variant>
+                    <div>
+                      <div>{{ variant.variantName }}</div>
+                      @if (variant.description) {
+                        <div class="text-xs">{{ variant.description }}</div>
+                      }
+                    </div>
+                  </ng-template>
+                </p-select>
+              </div>
+            }
+          </div>
+
+          @if (duplicateRowIds().has(row.rowId)) {
+            <small class="duplicate-warning">
+              <i class="pi pi-exclamation-triangle"></i> A song in this row is in your list more than once
+            </small>
+          }
+        </div>
+
+        <button pButton type="button" variant="text" severity="secondary"
+                [attr.aria-label]="'Remove row ' + (index + 1)" (click)="removeRow(row.rowId)">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+    }
+  </div>
+
+  <div class="flex justify-content-center">
+    <div>
+      <button pButton type="button" class="mt-2" variant="outlined" size="small" (click)="addRow()">
+        <i class="pi pi-plus"></i> Add row
+      </button>
+    </div>
+  </div>
+
+  <ng-template #footer>
+    <div class="flex gap-2">
+      <button pButton type="button" severity="primary" [disabled]="isSavingGuess() || !isAcceptingSubmissions()" (click)="onSaveClicked()">
+        Save
+      </button>
+    </div>
+  </ng-template>
+</p-card>
+
+<app-song-picker-dialog [groups]="songOptionGroups()" [loading]="isLoadingSongs()" (picked)="onSongPicked($event)" />

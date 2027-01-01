@@ -443,7 +443,14 @@ Resources:
           - Effect: Allow
             Action:
               - cognito-idp:ListUsers
+              - cognito-idp:AdminGetUser
             Resource: !GetAtt CognitoAuthorizerUserPoolV3.Arn
+          - Effect: Allow
+            Action:
+              - ses:SendEmail
+              - ses:SendRawEmail
+            Resource:
+              Fn::ImportValue: !Sub '${BaseProductName}-ses-email-identity-arn'
   
   # Policy to publish to AuditLogQueue
   AuditLogQueueProducerPolicy:
@@ -769,6 +776,14 @@ Resources:
     Properties:
       Description: People in this group can manage locations like countries or venues
       GroupName: ManageLocations
+      Precedence: 3
+      UserPoolId: !Ref CognitoAuthorizerUserPoolV3
+  
+  GuessTheSetBetaUserGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      Description: People in this group can access the preview of the setlist game
+      GroupName: GuessTheSetBeta
       Precedence: 3
       UserPoolId: !Ref CognitoAuthorizerUserPoolV3
   

@@ -43,6 +43,11 @@ Resources:
           TTL: '300'
           ResourceRecords:
             - !GetAtt EmailIdentity.DkimDNSTokenValue3
+        - Name: !Sub _dmarc.${RootDomain}
+          Type: TXT
+          TTL: '300'
+          ResourceRecords:
+            - !Sub '"v=DMARC1; p=quarantine; rua=mailto:dmarc@${RootDomain}"'
 
 Outputs:
   EmailIdentityArn:

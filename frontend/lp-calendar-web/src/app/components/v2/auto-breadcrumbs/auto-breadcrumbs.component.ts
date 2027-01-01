@@ -1,4 +1,4 @@
-import {Component, inject, Injectable, OnInit} from '@angular/core';
+import { Component, inject, Injectable, OnInit, signal } from '@angular/core';
 import {routes} from '../../../app.routes';
 import {MenuItem} from 'primeng/api';
 import {Breadcrumb} from 'primeng/breadcrumb';
@@ -17,15 +17,15 @@ export class AutoBreadcrumbsComponent implements OnInit {
   breadcrumbService = inject(BreadcrumbService);
 
   // Breadcrumbs
-  home: MenuItem | undefined;
+  home = signal<MenuItem | undefined>(undefined);
 
 
   ngOnInit() {
-    if (!this.home) {
-      this.home = {
+    if (!this.home()) {
+      this.home.set({
         icon: 'pi pi-home',
         routerLink: '/',
-      };
+      });
     }
   }
 }
@@ -33,14 +33,14 @@ export class AutoBreadcrumbsComponent implements OnInit {
 
 @Injectable({ providedIn: 'root' })
 export class BreadcrumbService {
-  breadcrumbs: MenuItem[] = [];
+  breadcrumbs = signal<MenuItem[]>([]);
 
   constructor(private router: Router, private activatedRoute: ActivatedRoute) {
     this.router.events
       .pipe(filter(event => event instanceof NavigationEnd))
       .subscribe((event) => {
         let allBc = this.buildBreadcrumb(this.activatedRoute);
-        this.breadcrumbs = allBc;
+        this.breadcrumbs.set(allBc);
       });
   }
 

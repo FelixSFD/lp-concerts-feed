@@ -14,6 +14,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "aws-deployment", "aws-deplo
 		aws\21-cloudfront-logging.yaml = aws\21-cloudfront-logging.yaml
 		aws\11-frontend-access-point.yaml = aws\11-frontend-access-point.yaml
 		aws\update-cognito-branding.sh = aws\update-cognito-branding.sh
+		aws\03-ses-deployment.yaml = aws\03-ses-deployment.yaml
 	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DataStructure", "DataStructure\DataStructure.csproj", "{FFC2CB48-2CEE-4BD9-B1B5-DEA66CD345DB}"
@@ -125,6 +126,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Service.PushNotifications", "Service.PushNotifications\Service.PushNotifications.csproj", "{E7C8441F-69A0-4A4A-9683-F4C3566B5D82}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Service.PushNotifications.Tests", "Service.PushNotifications.Tests\Service.PushNotifications.Tests.csproj", "{4FC5BB99-D70F-48F7-BBA7-B9D8CCF5C667}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Service.Email", "Service.Email\Service.Email.csproj", "{38DDE9AB-DD0F-4984-972B-C092DC3D416F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Service.Email.Tests", "Service.Email.Tests\Service.Email.Tests.csproj", "{0586CFC0-D071-4214-BF64-C499152A5320}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -640,6 +645,30 @@ Global
 		{347824D3-6B7F-4048-92BA-6416484B9A76}.Release|x64.Build.0 = Release|Any CPU
 		{347824D3-6B7F-4048-92BA-6416484B9A76}.Release|x86.ActiveCfg = Release|Any CPU
 		{347824D3-6B7F-4048-92BA-6416484B9A76}.Release|x86.Build.0 = Release|Any CPU
+		{38DDE9AB-DD0F-4984-972B-C092DC3D416F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{38DDE9AB-DD0F-4984-972B-C092DC3D416F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{38DDE9AB-DD0F-4984-972B-C092DC3D416F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{38DDE9AB-DD0F-4984-972B-C092DC3D416F}.Debug|x64.Build.0 = Debug|Any CPU
+		{38DDE9AB-DD0F-4984-972B-C092DC3D416F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{38DDE9AB-DD0F-4984-972B-C092DC3D416F}.Debug|x86.Build.0 = Debug|Any CPU
+		{38DDE9AB-DD0F-4984-972B-C092DC3D416F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{38DDE9AB-DD0F-4984-972B-C092DC3D416F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{38DDE9AB-DD0F-4984-972B-C092DC3D416F}.Release|x64.ActiveCfg = Release|Any CPU
+		{38DDE9AB-DD0F-4984-972B-C092DC3D416F}.Release|x64.Build.0 = Release|Any CPU
+		{38DDE9AB-DD0F-4984-972B-C092DC3D416F}.Release|x86.ActiveCfg = Release|Any CPU
+		{38DDE9AB-DD0F-4984-972B-C092DC3D416F}.Release|x86.Build.0 = Release|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Debug|x64.Build.0 = Debug|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Debug|x86.Build.0 = Debug|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Release|x64.ActiveCfg = Release|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Release|x64.Build.0 = Release|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Release|x86.ActiveCfg = Release|Any CPU
+		{0586CFC0-D071-4214-BF64-C499152A5320}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

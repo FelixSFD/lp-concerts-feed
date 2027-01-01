@@ -4890,7 +4890,7 @@ paths:
     get:
       tags:
         - SetlistGuesses
-      summary: Returns the leaderboard for a tour, ordered by total points descending
+      summary: Returns the status of the setlist game including the next deadline for submitting guesses
       operationId: GetGameStatus
       responses:
         "200":
@@ -4911,6 +4911,7 @@ paths:
   
   /v3/setlist-game/leaderboards/concerts/{concertId}:
     parameters:
+      - $ref: "#/components/parameters/X-LP-Request-Id"
       - name: concertId
         in: path
         required: true
@@ -5165,7 +5166,7 @@ components:
           $ref: '#/components/schemas/ConcertDetails'
         status:
           type: string
-          enum: [guessesOpen, guessesClosed, resultsAvailable, noUpcomingConcert]
+          enum: [GuessesOpen, GuessesClosed, ResultsAvailable, NoUpcomingConcert]
           description: Status of the setlist game for the concert
         deadline:
           type: string
@@ -6729,6 +6730,10 @@ components:
         title:
           type: string
           description: Title of the song
+          nullable: true
+        acronym:
+          type: string
+          description: Acronym of the song. Automatically generated from the title for now. Might not be unique.
           nullable: true
         album:
           type: object

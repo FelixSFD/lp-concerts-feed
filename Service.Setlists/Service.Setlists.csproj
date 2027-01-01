@@ -13,6 +13,8 @@
       <ProjectReference Include="..\Database.Tours\Database.Tours.csproj" />
       <ProjectReference Include="..\DataStructure\DataStructure.csproj" />
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <ProjectReference Include="..\Service.Email\Service.Email.csproj" />
+        <ProjectReference Include="..\Service.Users\Service.Users.csproj" />
     </ItemGroup>
 
     <ItemGroup>

@@ -20,6 +20,12 @@ public class SongBo
     public string? Title { get; set; }
     
     /// <summary>
+    /// Acronym of the song. Automatically generated from the title for now. Might not be unique.
+    /// </summary>
+    [JsonPropertyName("acronym")]
+    public string? Acronym => Title is not null ? string.Concat(Title.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(word => word[0])).ToUpperInvariant() : null;
+    
+    /// <summary>
     /// Album that contains this song
     /// </summary>
     [JsonPropertyName("album")]

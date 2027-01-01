@@ -1,0 +1,6 @@
+<tr>
+    <td align="center" style="padding:24px 0;color:#64748b;font-size:12px;">
+        <a href="{{ root_url }}?mtm_campaign=email-footer&mtm_kwd={{ email_identifier | object.default "undefined" }}" style="color:inherit;">LP Concert Calendar</a> |
+        <a href="https://lplive.net" style="color:inherit;">LPLive</a>
+    </td>
+</tr>

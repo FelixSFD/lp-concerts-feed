@@ -1,5 +1,4 @@
 using Common.Telemetry;
-using Common.Utils;
 using LPCalendar.DataStructure.Setlists;
 using Microsoft.Extensions.Logging;
 using Quartz;
@@ -33,6 +32,13 @@ public class SetlistGameResultCalculationJob(SetlistGuessService guessService, S
         var evaluationSetlist = await guessService.GetSetlistForScoringAsync(evaluationSetlistId, cancellationToken)
             ?? throw new SetlistNotFoundException(evaluationSetlistId);
         
+        // check if the results have already been calculated for this concert
+        var alreadyHasResults = await gameResultService.GetLeaderboardForConcertAsync(concertId, cancellationToken).AnyAsync(cancellationToken);
+        if (alreadyHasResults)
+        {
+            Log.CalculateSetlistGameResultJobResultsAlreadyExist(logger, concertId);
+        }
+        
         // calculate the results for all users
         var finalResults = await guessService
             .GetByConcertIdAsync(concertId, cancellationToken)
@@ -50,6 +56,16 @@ public class SetlistGameResultCalculationJob(SetlistGuessService guessService, S
         
         context.Result = numberOfResults == 0 ? JobRunReport.Skipped("No guesses found for this concert.") 
             : JobRunReport.Succeeded($"Calculated and saved {numberOfResults} results. Highscore: {highscore}, Winner: {winnerUserId}");
+        
+        // Trigger the notification job to send result emails to users
+        if (!alreadyHasResults)
+        {
+            var notificationJobParams = new SendSetlistGameResultJobParams(concertId);
+            var jobKey = new JobKey(
+                SetlistGameSendResultNotificationsJob.JobName,
+                "LPshows");
+            await context.Scheduler.TriggerJob(jobKey, notificationJobParams, cancellationToken);
+        }
     }
     
     private (SetlistGuessBo guess, FinalScoreResult result) ProcessGuessAsync(SetlistGuessBo guess, SetlistBo evaluationSetlist, CancellationToken cancellationToken)

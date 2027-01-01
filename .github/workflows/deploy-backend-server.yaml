@@ -24,6 +24,7 @@ jobs:
         with:
           file_name: .env
           envkey_DEPLOYMENT_ENVIRONMENT: ${{ inputs.environment || 'test' }}
+          envkey_ROOT_DOMAIN: ${{ vars.ROOT_DOMAIN }}
           envkey_LPDB_CONNECTION_STRING: ${{ secrets.API_SERVER_DB_CONNECTION_STRING }}
           envkey_QUARTZ_CONNECTION_STRING: ${{ secrets.API_SERVER_DB_CONNECTION_STRING }}
           envkey_USE_SWAGGERUI: true
@@ -54,11 +55,17 @@ jobs:
           port: ${{ secrets.BACKEND_SSH_PORT }}
           source: ".env,compose.yaml,compose.deployment.yaml"
           target: ${{ secrets.BACKEND_SERVER_STACK_PATH }}
-      - name: Deploy SharePic templates
+      - name: Build template folder
+        run: |
+          mkdir -p tmp_templates/Templates/share-pics
+          mkdir -p tmp_templates/Templates/email
+          cp -r Service.SharePics/Templates/* tmp_templates/Templates/share-pics
+          cp -r Service.Email/Templates/* tmp_templates/Templates/email
+      - name: Deploy SharePic & email templates
         uses: burnett01/rsync-deployments@v9
         with:
           switches: -avzr --delete-after
-          path: Service.SharePics/Templates/
+          path: tmp_templates/Templates/
           remote_path: ${{ secrets.BACKEND_SERVER_STACK_PATH }}/templates # ex: /var/www/html/
           remote_host: ${{ vars.BACKEND_SSH_HOST }} # ex: example.com
           remote_port: ${{ secrets.BACKEND_SSH_PORT }} # ex: 22
