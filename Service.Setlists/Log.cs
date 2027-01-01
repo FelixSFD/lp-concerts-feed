@@ -35,4 +35,8 @@ internal static partial class Log
     [LoggerMessage(EventId = 90015, Level = LogLevel.Information,
         Message = "Completed calculation of setlist game result for concert '{concertId}'. Number of results: {resultCount}; Highscore: {highscore} points; Winner user ID: {winnerUserId}.")]
     public static partial void CalculateSetlistGameResultJobCompleted(ILogger logger, string concertId, int resultCount, int highscore, string? winnerUserId = null);
+    
+    [LoggerMessage(EventId = 90016, Level = LogLevel.Information,
+        Message = "There are already existing results for concert '{concertId}'. The results will be overwritten. No new notifications will be sent.")]
+    public static partial void CalculateSetlistGameResultJobResultsAlreadyExist(ILogger logger, string concertId);
 }
