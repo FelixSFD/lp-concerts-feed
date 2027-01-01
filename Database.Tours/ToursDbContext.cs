@@ -34,11 +34,15 @@ public class ToursDbContext(DbContextOptions<ToursDbContext> options) : DbContex
         if (!RecordConcertStarts() || Database.CurrentTransaction is not null)
             return base.SaveChanges(acceptAllChangesOnSuccess);
 
-        using var transaction = Database.BeginTransaction();
-        var result = base.SaveChanges(false);
-        transaction.Commit();
-        if (acceptAllChangesOnSuccess) ChangeTracker.AcceptAllChanges();
-        return result;
+        var strategy = Database.CreateExecutionStrategy();
+        return strategy.Execute(() =>
+        {
+            using var transaction = Database.BeginTransaction();
+            var result = base.SaveChanges(false);
+            transaction.Commit();
+            if (acceptAllChangesOnSuccess) ChangeTracker.AcceptAllChanges();
+            return result;
+        });
     }
 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
@@ -47,11 +51,15 @@ public class ToursDbContext(DbContextOptions<ToursDbContext> options) : DbContex
         if (!RecordConcertStarts() || Database.CurrentTransaction is not null)
             return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
 
-        await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
-        var result = await base.SaveChangesAsync(false, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        if (acceptAllChangesOnSuccess) ChangeTracker.AcceptAllChanges();
-        return result;
+        var strategy = Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
+            var result = await base.SaveChangesAsync(false, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            if (acceptAllChangesOnSuccess) ChangeTracker.AcceptAllChanges();
+            return result;
+        });
     }
 
     private bool RecordConcertStarts()
