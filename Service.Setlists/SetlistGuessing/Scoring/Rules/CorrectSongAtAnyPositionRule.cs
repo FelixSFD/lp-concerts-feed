@@ -9,12 +9,13 @@ public sealed class CorrectSongAtAnyPositionRule : EntryScoringRuleBase
     public const string RuleId = "correct-song-at-any-position";
     
     private const int PointsPerCorrectSong = 1;
+    private const int PenaltyForIncorrectSong = -3;
     
     public override string Id => RuleId;
 
     protected override int PointsOnSuccess => PointsPerCorrectSong;
 
-    protected override int PointsOnFailure => 0;
+    protected override int PointsOnFailure => PenaltyForIncorrectSong;
     
     /// <inheritdoc />
     protected override bool DoesMatch(EntryEvaluationContext context)
