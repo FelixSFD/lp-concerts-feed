@@ -24,6 +24,7 @@ jobs:
         with:
           file_name: .env
           envkey_DEPLOYMENT_ENVIRONMENT: ${{ inputs.environment || 'test' }}
+          envkey_ROOT_DOMAIN: ${{ vars.ROOT_DOMAIN }}
           envkey_LPDB_CONNECTION_STRING: ${{ secrets.API_SERVER_DB_CONNECTION_STRING }}
           envkey_QUARTZ_CONNECTION_STRING: ${{ secrets.API_SERVER_DB_CONNECTION_STRING }}
           envkey_USE_SWAGGERUI: true
