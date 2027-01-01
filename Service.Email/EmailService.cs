@@ -8,8 +8,25 @@ using Service.Email.DataStructure;
 
 namespace Service.Email;
 
+/// <summary>
+/// Service for sending emails using Amazon SES
+/// </summary>
+/// <param name="ses"></param>
+/// <param name="cognitoIdentityProvider"></param>
+/// <param name="config"></param>
+/// <param name="logger"></param>
 public class EmailService(IAmazonSimpleEmailServiceV2 ses, IAmazonCognitoIdentityProvider cognitoIdentityProvider, IConfiguration config, ILogger<EmailService> logger)
 {
+    /// <summary>
+    /// Sends an email to a user, retrieving the user's email address from Cognito
+    /// </summary>
+    /// <param name="subject"></param>
+    /// <param name="bodyHtml"></param>
+    /// <param name="bodyText"></param>
+    /// <param name="userId"></param>
+    /// <param name="username"></param>
+    /// <param name="cancellationToken"></param>
+    /// <exception cref="InvalidOperationException"></exception>
     public async Task SendMailToUser(string subject, string bodyHtml, string bodyText, string userId, string username,
         CancellationToken cancellationToken = default)
     {
@@ -23,7 +40,8 @@ public class EmailService(IAmazonSimpleEmailServiceV2 ses, IAmazonCognitoIdentit
             var fromAddress = config["Email:SenderAddress"] ?? throw new InvalidOperationException("Email:SenderAddress configuration is missing");
             var emailMessage = new EmailMessageBo
             {
-                FromAddress = $"LPShows.live <{fromAddress}>",
+                FromAddress = fromAddress,
+                FromLabel = "LPShows.live",
                 Subject = subject,
                 BodyHtml = bodyHtml,
                 BodyText = bodyText,
@@ -34,17 +52,21 @@ public class EmailService(IAmazonSimpleEmailServiceV2 ses, IAmazonCognitoIdentit
         }
     }
     
-    
+    /// <summary>
+    /// Sends an email using Amazon SES
+    /// </summary>
+    /// <param name="messageBo"></param>
+    /// <param name="cancellationToken"></param>
     public async Task SendMail(EmailMessageBo messageBo, CancellationToken cancellationToken = default)
     {
         using var activity = ActivitySourceProvider.Default.StartActivity();
-        activity?.SetTag("fromAddress", messageBo.FromAddress);
+        activity?.SetTag("fromAddress", messageBo.From);
         activity?.SetTag("recipients", messageBo.To.Select(t => t.address).ToList());
         activity?.SetTag("subject", messageBo.Subject);
         
         var request = new SendEmailRequest
         {
-            FromEmailAddress = messageBo.FromAddress
+            FromEmailAddress = messageBo.From
         };
 
         if (messageBo.To.Count != 0)

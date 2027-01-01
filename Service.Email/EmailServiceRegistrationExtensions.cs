@@ -6,6 +6,12 @@ namespace Service.Email;
 
 public static class EmailServiceRegistrationExtensions
 {
+    /// <summary>
+    /// Registers the <see cref="EmailService"/> and related dependencies in the DI container
+    /// </summary>
+    /// <param name="services"></param>
+    /// <returns></returns>
+    /// <exception cref="InvalidOperationException"></exception>
     public static IServiceCollection AddEmailService(this IServiceCollection services)
     {
         services.AddAWSService<IAmazonSimpleEmailServiceV2>();

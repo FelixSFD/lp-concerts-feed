@@ -5,6 +5,10 @@ using Scriban.Runtime;
 
 namespace Service.Email.Scriban;
 
+/// <summary>
+/// Implements a Scriban template loader that loads templates from the file system.
+/// </summary>
+/// <param name="rootDirectory">the root directory containing the templates</param>
 public sealed class FileSystemTemplateLoader(string rootDirectory)
     : ITemplateLoader
 {

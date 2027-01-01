@@ -6,8 +6,21 @@ namespace Service.Email;
 
 using Scriban;
 
+/// <summary>
+/// Renders email templates using Scriban templating engine
+/// </summary>
+/// <param name="templateDirectory">directory containing the email templates</param>
+/// <param name="frontendBaseUrl">base URL of the frontend application. This is used for links inside the templates</param>
 public class EmailTemplateRenderer(string templateDirectory, string frontendBaseUrl)
 {
+    /// <summary>
+    /// Renders an email template with the given model and returns the rendered HTML content
+    /// </summary>
+    /// <param name="templateName"></param>
+    /// <param name="model"></param>
+    /// <param name="cancellationToken"></param>
+    /// <typeparam name="T"></typeparam>
+    /// <returns></returns>
     public async Task<string> RenderAsync<T>(
         string templateName,
         T model,
