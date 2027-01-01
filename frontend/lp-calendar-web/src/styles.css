@@ -130,3 +130,13 @@ body {
 .text-color-success {
   color: var(--p-green-600);
 }
+
+
+/*
+  Set the size for all lucide icons
+ */
+svg[class*="lucide-"] {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+}
