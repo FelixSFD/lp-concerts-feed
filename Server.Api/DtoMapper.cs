@@ -410,6 +410,7 @@ internal static class DtoMapper
         CurrentSongTitle = bo.CurrentSongTitle,
         CurrentSongCount = bo.CurrentSongCount,
         ExpectedSongCount = bo.ExpectedSongCount,
+        BroadcastChannelId = bo.BroadcastChannelId,
         UpdatedAt = bo.UpdatedAt
     };
 

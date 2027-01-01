@@ -5147,6 +5147,10 @@ components:
           properties:
             concertId: { type: string, maxLength: 63 }
             updatedAt: { type: string, format: date-time }
+            broadcastChannelId:
+              type: string
+              nullable: true
+              description: APNs broadcast channel ID, available after the channel has been created.
     RegisterConcertLiveActivity:
       type: object
       required: [secret, token, sandbox]

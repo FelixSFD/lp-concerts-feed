@@ -1,8 +1,5 @@
-using Database.Tours.Repositories;
 using dotAPNS;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
 namespace Service.PushNotifications;
 
@@ -29,8 +26,6 @@ public static class ConcertLiveActivityHosting
     {
         ArgumentNullException.ThrowIfNull(options);
         services.AddSingleton(options);
-        services.AddScoped<IConcertLiveActivityRegistrationRepository, SqlConcertLiveActivityRegistrationRepository>();
-        services.AddScoped<ConcertLiveActivityRegistrationService>();
         if (!options.Enabled) return services;
         if (string.IsNullOrWhiteSpace(options.KeyPath) || string.IsNullOrWhiteSpace(options.KeyId) ||
             string.IsNullOrWhiteSpace(options.TeamId) || string.IsNullOrWhiteSpace(options.BundleId))
@@ -42,14 +37,7 @@ public static class ConcertLiveActivityHosting
             {
                 CertFilePath = options.KeyPath, KeyId = options.KeyId, TeamId = options.TeamId, BundleId = options.BundleId
             }));
-        services.AddScoped<ConcertLiveActivityDispatcher>();
-        services.AddHostedService(sp =>
-        {
-            // Resolve the sender at startup so an unreadable or invalid APNs key fails fast.
-            _ = sp.GetRequiredService<ILiveActivityApnsSender>();
-            return new ConcertLiveActivityWorker(sp.GetRequiredService<IServiceScopeFactory>(),
-                sp.GetRequiredService<ILogger<ConcertLiveActivityWorker>>());
-        });
+        
         return services;
     }
 
@@ -60,39 +48,5 @@ public static class ConcertLiveActivityHosting
     }
 }
 
-internal sealed class ConcertLiveActivityWorker(IServiceScopeFactory scopeFactory, ILogger<ConcertLiveActivityWorker> logger) : BackgroundService
-{
-    private const int ParallelBatches = 8;
-
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                await Task.WhenAll(Enumerable.Range(0, ParallelBatches).Select(_ => ProcessBatchAsync(stoppingToken)));
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                // Exception messages can contain APNs tokens; log only the type.
-                Log.LiveActivityWorkerFailed(logger, ex.GetType().Name);
-            }
-
-            try { await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken); }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
-        }
-    }
-
-    private async Task ProcessBatchAsync(CancellationToken cancellationToken)
-    {
-        // EF contexts are not thread-safe; each batch needs an independent scope.
-        await using var scope = scopeFactory.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<ConcertLiveActivityDispatcher>().ProcessBatchAsync(cancellationToken);
-    }
-}
 
 

@@ -18,6 +18,8 @@ public sealed class ConcertLiveStatusBo
     public string? CurrentSongTitle { get; set; }
     public uint? CurrentSongCount { get; set; }
     public uint? ExpectedSongCount { get; set; }
+    /// <summary>APNs broadcast channel identifier, if a channel has been created.</summary>
+    public string? BroadcastChannelId { get; set; }
     public long Revision { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }

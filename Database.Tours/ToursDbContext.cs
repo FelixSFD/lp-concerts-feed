@@ -17,7 +17,7 @@ public class ToursDbContext(DbContextOptions<ToursDbContext> options) : DbContex
     public DbSet<ConcertNotificationHistoryDo> ConcertNotificationHistory { get; set; }
     public DbSet<ConcertLiveStatusDo> ConcertLiveStatuses { get; set; }
     public DbSet<ConcertLiveStatusEventDo> ConcertLiveStatusEvents { get; set; }
-    public DbSet<ConcertLiveActivityRegistrationDo> ConcertLiveActivityRegistrations { get; set; }
+    public DbSet<ConcertLiveBroadcastDo> ConcertLiveBroadcasts { get; set; }
     
     public DbSet<CountryDo> Countries { get; set; }
     public DbSet<StateDo> States { get; set; }
@@ -31,13 +31,46 @@ public class ToursDbContext(DbContextOptions<ToursDbContext> options) : DbContex
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         UpdateTimestamps();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
+        if (!RecordConcertStarts() || Database.CurrentTransaction is not null)
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+
+        using var transaction = Database.BeginTransaction();
+        var result = base.SaveChanges(false);
+        transaction.Commit();
+        if (acceptAllChangesOnSuccess) ChangeTracker.AcceptAllChanges();
+        return result;
     }
 
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         UpdateTimestamps();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        if (!RecordConcertStarts() || Database.CurrentTransaction is not null)
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+
+        await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
+        var result = await base.SaveChangesAsync(false, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        if (acceptAllChangesOnSuccess) ChangeTracker.AcceptAllChanges();
+        return result;
+    }
+
+    private bool RecordConcertStarts()
+    {
+        // The tracked original value distinguishes real transitions from repeated saves.
+        // Keeping the outbox entry in this context commits it atomically with the concert.
+        var starts = ChangeTracker.Entries<ConcertDo>()
+            .Where(e => e.State == EntityState.Modified &&
+                        e.Property(c => c.Status).OriginalValue == ConcertDo.ConcertStatus.Planned &&
+                        e.Entity.Status == ConcertDo.ConcertStatus.LiveRightNow)
+            .Select(e => e.Entity.Id).ToArray();
+        var pending = ChangeTracker.Entries<ConcertLiveBroadcastDo>()
+            .Where(e => e.State == EntityState.Added).Select(e => e.Entity.ConcertId).ToHashSet();
+        foreach (var concertId in starts.Where(id => !pending.Contains(id)))
+            ConcertLiveBroadcasts.Add(new ConcertLiveBroadcastDo
+            {
+                Id = Guid.NewGuid().ToString("D"), ConcertId = concertId, CreatedAt = DateTimeOffset.UtcNow
+            });
+        return starts.Length > 0;
     }
 
     private void UpdateTimestamps()
@@ -64,13 +97,14 @@ public class ToursDbContext(DbContextOptions<ToursDbContext> options) : DbContex
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<ConcertDo>().Property(c => c.Status).IsConcurrencyToken();
+        modelBuilder.Entity<ConcertLiveBroadcastDo>()
+            .HasOne<ConcertDo>().WithMany().HasForeignKey(e => e.ConcertId)
+            .OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<ConcertLiveStatusDo>()
             .HasOne<ConcertDo>().WithOne().HasForeignKey<ConcertLiveStatusDo>(s => s.ConcertId)
             .OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<ConcertLiveStatusEventDo>()
-            .HasOne<ConcertDo>().WithMany().HasForeignKey(e => e.ConcertId)
-            .OnDelete(DeleteBehavior.Cascade);
-        modelBuilder.Entity<ConcertLiveActivityRegistrationDo>()
             .HasOne<ConcertDo>().WithMany().HasForeignKey(e => e.ConcertId)
             .OnDelete(DeleteBehavior.Cascade);
 

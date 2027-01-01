@@ -40,6 +40,9 @@ public class ConcertLiveStatusDo
     /// <summary>The reported phase of the performance.</summary>
     public ConcertLivePhase Status { get; set; }
 
+    /// <summary>APNs broadcast channel identifier, assigned by the server when available.</summary>
+    public string? BroadcastChannelId { get; set; }
+
     /// <summary>Monotonically increasing revision, also used for optimistic concurrency.</summary>
     [ConcurrencyCheck]
     public long Revision { get; set; }

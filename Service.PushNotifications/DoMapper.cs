@@ -12,6 +12,7 @@ internal static class DoMapper
         CurrentSongTitle = dataObject.CurrentSongTitle,
         CurrentSongCount = dataObject.CurrentSongCount,
         ExpectedSongCount = dataObject.ExpectedSongCount,
+        BroadcastChannelId = dataObject.BroadcastChannelId,
         Revision = dataObject.Revision,
         UpdatedAt = dataObject.UpdatedAt
     };
