@@ -1,5 +1,6 @@
 using dotAPNS;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Service.PushNotifications;
 
@@ -37,6 +38,7 @@ public static class ConcertLiveActivityHosting
         services.AddSingleton<IApnsBroadcastClient>(sp => new ApnsBroadcastClient(
             sp.GetRequiredService<LiveActivityHttpClient>().Client,
             File.ReadAllText(options.KeyPath), options.KeyId!, options.TeamId!, options.BundleId!, options.Sandbox,
+            sp.GetRequiredService<ILogger<ApnsBroadcastClient>>(),
             sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<ConcertLiveBroadcastProcessor>();
         services.AddHostedService<ConcertLiveBroadcastWorker>();

@@ -53,6 +53,7 @@ public class ApnsBroadcastClientTests
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(create.Token);
         Assert.Equal("team", jwt.Issuer);
         Assert.Equal("key", jwt.Header.Kid);
+        Assert.False(jwt.Header.ContainsKey("typ"));
         using var body = JsonDocument.Parse(broadcast.Body!);
         var aps = body.RootElement.GetProperty("aps");
         Assert.Equal("update", aps.GetProperty("event").GetString());
