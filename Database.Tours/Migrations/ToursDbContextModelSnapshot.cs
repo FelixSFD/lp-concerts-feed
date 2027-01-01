@@ -129,6 +129,7 @@ namespace Database.Tours.Migrations
                         .HasColumnName("ScheduleImageFile");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("int")
                         .HasColumnName("Status");
 
@@ -165,6 +166,129 @@ namespace Database.Tours.Migrations
                     b.HasIndex("VenueId");
 
                     b.ToTable("Concert");
+                });
+
+            modelBuilder.Entity("Database.Tours.DataObjects.ConcertLiveBroadcastDo", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)");
+
+                    b.Property<DateTimeOffset?>("AnnouncedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("ChannelId")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("ConcertId")
+                        .IsRequired()
+                        .HasMaxLength(63)
+                        .HasColumnType("varchar(63)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("LastAttemptTimestamp")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("LastDeliveredRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("LeaseExpiresAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("LeaseOwner")
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("datetime");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConcertId");
+
+                    b.HasIndex("NextAttemptAt", "LeaseExpiresAt");
+
+                    b.ToTable("ConcertLiveBroadcast");
+                });
+
+            modelBuilder.Entity("Database.Tours.DataObjects.ConcertLiveStatusDo", b =>
+                {
+                    b.Property<string>("ConcertId")
+                        .HasMaxLength(63)
+                        .HasColumnType("varchar(63)");
+
+                    b.Property<string>("BroadcastChannelId")
+                        .HasColumnType("longtext");
+
+                    b.Property<uint?>("CurrentSongCount")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<string>("CurrentSongTitle")
+                        .HasMaxLength(127)
+                        .HasColumnType("varchar(127)");
+
+                    b.Property<uint?>("ExpectedSongCount")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetime");
+
+                    b.HasKey("ConcertId");
+
+                    b.ToTable("ConcertLiveStatus");
+                });
+
+            modelBuilder.Entity("Database.Tours.DataObjects.ConcertLiveStatusEventDo", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ConcertId")
+                        .IsRequired()
+                        .HasMaxLength(63)
+                        .HasColumnType("varchar(63)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<uint?>("CurrentSongCount")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<string>("CurrentSongTitle")
+                        .HasMaxLength(127)
+                        .HasColumnType("varchar(127)");
+
+                    b.Property<uint?>("ExpectedSongCount")
+                        .HasColumnType("int unsigned");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConcertId", "Revision")
+                        .IsUnique();
+
+                    b.ToTable("ConcertLiveStatusEvent");
                 });
 
             modelBuilder.Entity("Database.Tours.DataObjects.ConcertNotificationHistoryDo", b =>
@@ -552,6 +676,33 @@ namespace Database.Tours.Migrations
                     b.Navigation("Type");
 
                     b.Navigation("Venue");
+                });
+
+            modelBuilder.Entity("Database.Tours.DataObjects.ConcertLiveBroadcastDo", b =>
+                {
+                    b.HasOne("Database.Tours.DataObjects.ConcertDo", null)
+                        .WithMany()
+                        .HasForeignKey("ConcertId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Database.Tours.DataObjects.ConcertLiveStatusDo", b =>
+                {
+                    b.HasOne("Database.Tours.DataObjects.ConcertDo", null)
+                        .WithOne()
+                        .HasForeignKey("Database.Tours.DataObjects.ConcertLiveStatusDo", "ConcertId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Database.Tours.DataObjects.ConcertLiveStatusEventDo", b =>
+                {
+                    b.HasOne("Database.Tours.DataObjects.ConcertDo", null)
+                        .WithMany()
+                        .HasForeignKey("ConcertId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Database.Tours.DataObjects.ConcertNotificationHistoryDo", b =>
