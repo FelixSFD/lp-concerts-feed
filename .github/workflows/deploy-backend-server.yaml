@@ -64,7 +64,7 @@ jobs:
         uses: burnett01/rsync-deployments@v9
         with:
           switches: -avzr --delete-after
-          path: tmp_templates/Templates
+          path: tmp_templates/Templates/
           remote_path: ${{ secrets.BACKEND_SERVER_STACK_PATH }}/templates # ex: /var/www/html/
           remote_host: ${{ vars.BACKEND_SSH_HOST }} # ex: example.com
           remote_port: ${{ secrets.BACKEND_SSH_PORT }} # ex: 22
