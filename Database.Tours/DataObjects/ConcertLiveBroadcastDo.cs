@@ -18,7 +18,7 @@ public sealed class ConcertLiveBroadcastDo
     public DateTimeOffset CreatedAt { get; set; }
     /// <summary>Channel allocated by APNs, retained for cleanup even when replaced.</summary>
     public string? ChannelId { get; set; }
-    /// <summary>Time at which the channel announcement was queued for delivery.</summary>
+    /// <summary>Time at which the channel announcement was accepted by APNs for every eligible device.</summary>
     public DateTimeOffset? AnnouncedAt { get; set; }
     /// <summary>Last live-status revision accepted by APNs.</summary>
     public long LastDeliveredRevision { get; set; }

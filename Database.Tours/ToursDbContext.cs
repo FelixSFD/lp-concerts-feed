@@ -98,6 +98,7 @@ public class ToursDbContext(DbContextOptions<ToursDbContext> options) : DbContex
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<ConcertDo>().Property(c => c.Status).IsConcurrencyToken();
+        modelBuilder.Entity<ConcertLiveBroadcastDo>().Property(b => b.LeaseOwner).IsConcurrencyToken();
         modelBuilder.Entity<ConcertLiveBroadcastDo>()
             .HasOne<ConcertDo>().WithMany().HasForeignKey(e => e.ConcertId)
             .OnDelete(DeleteBehavior.Cascade);

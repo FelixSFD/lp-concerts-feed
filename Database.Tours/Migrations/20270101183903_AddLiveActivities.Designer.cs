@@ -208,6 +208,7 @@ namespace Database.Tours.Migrations
 
                     b.Property<string>("LeaseOwner")
                         .HasMaxLength(36)
+                        .IsConcurrencyToken()
                         .HasColumnType("varchar(36)");
 
                     b.Property<DateTimeOffset?>("NextAttemptAt")

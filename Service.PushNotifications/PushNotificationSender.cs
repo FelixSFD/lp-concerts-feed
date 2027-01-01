@@ -49,6 +49,17 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
     public async Task SendNotificationAsync(BasePushNotification notification, string? userId = null,
         CancellationToken cancellationToken = default)
     {
+        await SendNotificationCoreAsync(notification, userId, false, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<bool> SendNotificationToAllAsync(BasePushNotification notification,
+        CancellationToken cancellationToken = default) =>
+        SendNotificationCoreAsync(notification, null, true, cancellationToken);
+
+    private async Task<bool> SendNotificationCoreAsync(BasePushNotification notification, string? userId,
+        bool reportFailures, CancellationToken cancellationToken)
+    {
         using var activity = ActivitySource.StartActivity();
         activity?.AddTag("notificationType", notification.TypeName);
         activity?.AddTag("userId", userId ?? "all");
@@ -64,10 +75,13 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
             .Inc();
         
         var needsSaveTokenDo = false;
+        var allSendsSucceeded = true;
         await foreach (var device in devices.FindRecipientsAsync(DeviceTokenDo.PlatformApple, userId, cancellationToken))
         {
             // send the actual notification
-            needsSaveTokenDo |= await SendNotificationToDeviceAsync(notification, device, filter, cancellationToken);
+            var (succeeded, needsSave) = await SendNotificationToDeviceAsync(notification, device, filter, cancellationToken);
+            allSendsSucceeded &= succeeded;
+            needsSaveTokenDo |= needsSave;
         }
         
         // the device token DO might have been updated (last used, expired, etc.), so we need to save the changes to the database
@@ -80,8 +94,11 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
             catch (Exception ex)
             {
                 Log.FailedToSaveUpdatedTokenMetadata(logger, ex);
+                if (reportFailures) allSendsSucceeded = false;
             }
         }
+
+        return allSendsSucceeded;
     }
 
     /// <summary>
@@ -92,8 +109,8 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
     /// <param name="device">The device token to send the notification to.</param>
     /// <param name="filter">The recipient filter to determine if the notification should be sent.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
-    /// <returns>true if the device token was changed and needs to be saved</returns>
-    private async Task<bool> SendNotificationToDeviceAsync(BasePushNotification notification,
+    /// <returns>Whether the send succeeded and whether the device token needs to be saved.</returns>
+    private async Task<(bool Succeeded, bool NeedsSave)> SendNotificationToDeviceAsync(BasePushNotification notification,
         DeviceTokenDo device, IPushNotificationRecipientFilter filter, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -105,7 +122,7 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
         
         // Anonymous devices receive everything and filter notifications locally.
         if (device.UserId is not null && !await filter.CanReceiveAsync(notification, device, cancellationToken))
-            return false;
+            return (true, false);
 
         cancellationToken.ThrowIfCancellationRequested();
         
@@ -133,13 +150,14 @@ internal class PushNotificationSender(IApnsService apnsService, X509Certificate2
             NotificationsSentToDevicesErrorCounter
                 .WithLabels(notification.TypeName, device.Platform, device.UserId ?? NotificationMetricLabelUserIdAll)
                 .Inc();
+            return (false, false);
         }
         
         NotificationsSentToDevicesCounter
             .WithLabels(notification.TypeName, device.Platform, device.UserId ?? NotificationMetricLabelUserIdAll)
             .Inc();
 
-        return needsSaveTokenDo;
+        return (true, needsSaveTokenDo);
     }
 
 

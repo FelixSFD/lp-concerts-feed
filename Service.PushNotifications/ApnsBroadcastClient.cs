@@ -107,6 +107,7 @@ internal sealed class ApnsBroadcastClient : IDisposable, IApnsBroadcastClient
         using var request = CreateRequest(HttpMethod.Delete, _managementUri);
         request.Headers.Add("apns-channel-id", channelId);
         using var response = await _http.SendAsync(request, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound) return;
         response.EnsureSuccessStatusCode();
     }
 

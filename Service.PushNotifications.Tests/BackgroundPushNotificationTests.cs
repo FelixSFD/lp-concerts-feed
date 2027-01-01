@@ -100,6 +100,9 @@ public class BackgroundPushNotificationTests
             secondSent.TrySetResult();
         }
 
+        public Task<bool> SendNotificationToAllAsync(BasePushNotification notification,
+            CancellationToken cancellationToken = default) => Task.FromResult(true);
+
         public void Dispose() => onDispose();
     }
 }

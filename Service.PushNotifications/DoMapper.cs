@@ -17,6 +17,18 @@ internal static class DoMapper
         UpdatedAt = dataObject.UpdatedAt
     };
 
+    public static ConcertLiveStatusBo ToBo(this ConcertLiveStatusEventDo dataObject, string? broadcastChannelId = null) => new()
+    {
+        ConcertId = dataObject.ConcertId,
+        Status = dataObject.Status.ToBo(),
+        CurrentSongTitle = dataObject.CurrentSongTitle,
+        CurrentSongCount = dataObject.CurrentSongCount,
+        ExpectedSongCount = dataObject.ExpectedSongCount,
+        BroadcastChannelId = broadcastChannelId,
+        Revision = dataObject.Revision,
+        UpdatedAt = dataObject.CreatedAt
+    };
+
     private static ConcertLivePhaseBo ToBo(this ConcertLivePhase status) => status switch
     {
         ConcertLivePhase.Planned => ConcertLivePhaseBo.Planned,

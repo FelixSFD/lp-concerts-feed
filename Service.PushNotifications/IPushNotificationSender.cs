@@ -16,4 +16,7 @@ public interface IPushNotificationSender
     /// <param name="cancellationToken">Token to monitor for cancellation requests</param>
     /// <returns>A task that represents the asynchronous operation</returns>
     public Task SendNotificationAsync(BasePushNotification notification, string? userId = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Sends a notification to all registered devices and reports whether every eligible APNs send succeeded.</summary>
+    Task<bool> SendNotificationToAllAsync(BasePushNotification notification, CancellationToken cancellationToken = default);
 }

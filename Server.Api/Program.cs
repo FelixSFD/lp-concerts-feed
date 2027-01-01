@@ -447,7 +447,8 @@ builder.Services.AddConcertLiveActivities(new ConcertLiveActivityOptions
     KeyPath = builder.Configuration["PushNotifications:LiveActivities:KeyPath"],
     KeyId = builder.Configuration["PushNotifications:LiveActivities:KeyId"],
     TeamId = builder.Configuration["PushNotifications:LiveActivities:TeamId"],
-    BundleId = builder.Configuration["PushNotifications:LiveActivities:BundleId"]
+    BundleId = builder.Configuration["PushNotifications:LiveActivities:BundleId"],
+    Sandbox = builder.Configuration.GetValue<bool>("PushNotifications:LiveActivities:Sandbox")
 });
 
 // register API controllers

@@ -16,6 +16,8 @@ public sealed class ConcertLiveActivityOptions
     public string? TeamId { get; set; }
     /// <summary>Application bundle identifier, without the Live Activity topic suffix.</summary>
     public string? BundleId { get; set; }
+    /// <summary>Uses the APNs sandbox endpoints when true; otherwise production endpoints are used.</summary>
+    public bool Sandbox { get; set; }
 }
 
 /// <summary>Dependency registration for ActivityKit push processing.</summary>
@@ -32,6 +34,12 @@ public static class ConcertLiveActivityHosting
             throw new InvalidOperationException("Live Activity APNs key path, key ID, team ID and bundle ID are required.");
 
         services.AddSingleton<LiveActivityHttpClient>();
+        services.AddSingleton<IApnsBroadcastClient>(sp => new ApnsBroadcastClient(
+            sp.GetRequiredService<LiveActivityHttpClient>().Client,
+            File.ReadAllText(options.KeyPath), options.KeyId!, options.TeamId!, options.BundleId!, options.Sandbox,
+            sp.GetRequiredService<TimeProvider>()));
+        services.AddScoped<ConcertLiveBroadcastProcessor>();
+        services.AddHostedService<ConcertLiveBroadcastWorker>();
         services.AddSingleton<ILiveActivityApnsSender>(sp => new ConcertLiveActivityApnsSender(
             sp.GetRequiredService<LiveActivityHttpClient>().Client, new ApnsJwtOptions
             {
