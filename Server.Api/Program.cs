@@ -319,6 +319,7 @@ builder.Services.AddScoped<IConcertTypeRepository, SqlConcertTypeRepository>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IConcertRepository, SqlConcertRepository>();
 builder.Services.AddScoped<IConcertNotificationHistoryRepository, SqlConcertNotificationHistoryRepository>();
+builder.Services.AddScoped<IConcertLiveStatusRepository, SqlConcertLiveStatusRepository>();
 builder.Services.AddScoped<IUserRepository, SqlUserRepository>();
 builder.Services.AddScoped<ICalendarSubscriptionRepository, SqlCalendarSubscriptionRepository>();
 builder.Services.AddScoped<IDeviceTokenRepository, SqlDeviceTokenRepository>();
@@ -328,6 +329,7 @@ builder.Services.AddScoped<LocationService>();
 builder.Services.AddScoped<VenueService>();
 builder.Services.AddScoped<TourService>();
 builder.Services.AddScoped<ConcertService>();
+builder.Services.AddScoped<ConcertLiveStatusService>();
 builder.Services.AddScoped<StatisticsService>();
 builder.Services.AddConcertSyncEngine();
 builder.Services.AddLocationSyncEngines();
@@ -439,6 +441,14 @@ builder.Services.AddPushNotificationSender(opt =>
     opt.ApnsCertificatePassword = builder.Configuration.GetValue<string>("PushNotifications:ApnsCertificatePassword");
 });
 builder.Services.AddBackgroundPushNotifications();
+builder.Services.AddConcertLiveActivities(new ConcertLiveActivityOptions
+{
+    Enabled = builder.Configuration.GetValue<bool>("PushNotifications:LiveActivities:Enabled"),
+    KeyPath = builder.Configuration["PushNotifications:LiveActivities:KeyPath"],
+    KeyId = builder.Configuration["PushNotifications:LiveActivities:KeyId"],
+    TeamId = builder.Configuration["PushNotifications:LiveActivities:TeamId"],
+    BundleId = builder.Configuration["PushNotifications:LiveActivities:BundleId"]
+});
 
 // register API controllers
 builder.Services.AddControllers(options =>

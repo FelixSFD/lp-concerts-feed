@@ -52,4 +52,10 @@ public static partial class Log
     
     [LoggerMessage(11009, LogLevel.Error, "Failed to save updated token metadata.")]
     public static partial void FailedToSaveUpdatedTokenMetadata(ILogger logger, Exception exception);
+
+    [LoggerMessage(11010, LogLevel.Warning, "Live Activity APNs request failed: {reason}")]
+    public static partial void LiveActivityDeliveryFailed(ILogger logger, string reason);
+
+    [LoggerMessage(11011, LogLevel.Error, "Live Activity background processing failed: {exceptionType}")]
+    public static partial void LiveActivityWorkerFailed(ILogger logger, string exceptionType);
 }

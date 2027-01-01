@@ -26,6 +26,8 @@ services:
       - ./templates:/app/Templates:ro
       # map certificate for APNS
       - ${APNS_CERT_PATH}:/certs/apns_cert.p12:ro
+      # map token-authentication key for ActivityKit Live Activity updates
+      - ${APNS_LIVE_KEY_PATH:?APNS_LIVE_KEY_PATH is required}:/certs/apns_live_auth.p8:ro
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - AWS_PROFILE=${AWS_PROFILE}
@@ -50,6 +52,12 @@ services:
       # Configure push notifications
       - App_PushNotifications__ApnsCertificatePath=/certs/apns_cert.p12
       - App_PushNotifications__ApnsCertificatePassword=${APNS_CERT_PASSWORD}
+      # Configure ActivityKit Live Activity pushes (Apple .p8 authentication key)
+      - App_PushNotifications__LiveActivities__Enabled=true
+      - App_PushNotifications__LiveActivities__KeyPath=/certs/apns_live_auth.p8
+      - App_PushNotifications__LiveActivities__KeyId=${APNS_LIVE_KEY_ID:?APNS_LIVE_KEY_ID is required}
+      - App_PushNotifications__LiveActivities__TeamId=${APNS_LIVE_TEAM_ID:?APNS_LIVE_TEAM_ID is required}
+      - App_PushNotifications__LiveActivities__BundleId=${APNS_LIVE_BUNDLE_ID:?APNS_LIVE_BUNDLE_ID is required}
       # Configure email sending
       - App_Email__SenderAddress=no-reply@${ROOT_DOMAIN:?ROOT_DOMAIN is required}
       # OTEL tracing configuration

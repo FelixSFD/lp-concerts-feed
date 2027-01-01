@@ -16,6 +16,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\Common.Database.Tests\Common.Database.Tests.csproj" />
         <ProjectReference Include="..\Service.PushNotifications\Service.PushNotifications.csproj" />
     </ItemGroup>
 

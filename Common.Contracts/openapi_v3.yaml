@@ -7,6 +7,91 @@ servers:
   - url: /
   - url: http://localhost:5133
 paths:
+  /v3/concerts/{concertId}/live-status:
+    parameters:
+      - name: concertId
+        in: path
+        required: true
+        schema: { type: string, maxLength: 63 }
+    get:
+      tags: [ConcertLiveStatus]
+      operationId: GetConcertLiveStatus
+      summary: Read the current reported live status
+      responses:
+        '200':
+          description: The current status revision
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConcertLiveStatus' }
+        '404': { description: No status has been reported }
+    put:
+      tags: [ConcertLiveStatus]
+      operationId: UpdateConcertLiveStatus
+      summary: Manually report a concert live status
+      description: Requires the ManageSetlists role. Use revision zero to create the first status, otherwise send the revision last observed. Expected song count is an estimate and can be less than the current count.
+      security:
+        - Bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateConcertLiveStatus' }
+      responses:
+        '200':
+          description: The new status revision
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConcertLiveStatus' }
+        '400': { description: Invalid status }
+        '401': { description: Authentication required }
+        '403': { description: Insufficient permissions }
+        '404': { description: Concert not found }
+        '409': { description: Stale revision or concurrent creation }
+  /v3/concerts/{concertId}/live-activities/{registrationId}:
+    parameters:
+      - name: concertId
+        in: path
+        required: true
+        schema: { type: string, maxLength: 63 }
+      - name: registrationId
+        in: path
+        required: true
+        description: Random client-generated UUID retained for token rotation and removal.
+        schema: { type: string, format: uuid }
+    put:
+      tags: [ConcertLiveActivities]
+      operationId: RegisterConcertLiveActivity
+      summary: Register or rotate an ActivityKit update token
+      description: No user account is required. Generate a random UUID and a cryptographically random 32-byte secret on the device; retain both securely. This is an ActivityKit update token, not a regular device token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterConcertLiveActivity' }
+      responses:
+        '204': { description: Registration stored }
+        '400': { description: Invalid input or concert }
+        '401': { description: 'Invalid bearer credentials, if supplied' }
+        '403': { description: Incorrect registration secret }
+        '409': { description: 'Token conflict, expired registration or concurrent update' }
+        '503': { description: Live Activities are disabled or rate limit exceeded }
+    delete:
+      tags: [ConcertLiveActivities]
+      operationId: UnregisterConcertLiveActivity
+      summary: Remove an ActivityKit token registration
+      parameters:
+        - name: X-Activity-Secret
+          in: header
+          required: true
+          description: Original registration secret, encoded as 64 hexadecimal characters. Never log this value.
+          schema: { type: string, minLength: 64, maxLength: 64 }
+      responses:
+        '204': { description: Registration removed or already absent }
+        '400': { description: Invalid credentials }
+        '401': { description: 'Invalid bearer credentials, if supplied' }
+        '403': { description: Incorrect secret or concert }
+        '409': { description: Concurrent registration update }
+        '503': { description: Rate limit exceeded }
   /v3/concerts/{concertId}/setlist-guesses/me:
     parameters:
       - name: concertId
@@ -5045,6 +5130,40 @@ components:
         type: string
   
   schemas:
+    UpdateConcertLiveStatus:
+      type: object
+      required: [revision, status]
+      properties:
+        revision: { type: integer, format: int64, minimum: 0 }
+        status: { type: string, enum: [planned, running, paused, finished, cancelled] }
+        currentSongTitle: { type: string, nullable: true, minLength: 1, maxLength: 127 }
+        currentSongCount: { type: integer, format: int64, nullable: true, minimum: 0, maximum: 4294967295 }
+        expectedSongCount: { type: integer, format: int64, nullable: true, minimum: 0, maximum: 4294967295 }
+    ConcertLiveStatus:
+      allOf:
+        - $ref: '#/components/schemas/UpdateConcertLiveStatus'
+        - type: object
+          required: [concertId, updatedAt]
+          properties:
+            concertId: { type: string, maxLength: 63 }
+            updatedAt: { type: string, format: date-time }
+    RegisterConcertLiveActivity:
+      type: object
+      required: [secret, token, sandbox]
+      properties:
+        secret:
+          type: string
+          minLength: 64
+          maxLength: 64
+          pattern: '^[0-9A-Fa-f]{64}$'
+          description: Client-generated 32-byte random secret in hexadecimal; never log or disclose it.
+        token:
+          type: string
+          minLength: 2
+          maxLength: 512
+          pattern: '^([0-9A-Fa-f]{2})+$'
+          description: Hexadecimal update token obtained from ActivityKit.
+        sandbox: { type: boolean, description: True for the APNs sandbox; false for production. }
     SetlistGuessItemType:
       type: string
       enum: [song, variant, mashup, empty]

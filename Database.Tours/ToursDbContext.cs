@@ -15,6 +15,9 @@ public class ToursDbContext(DbContextOptions<ToursDbContext> options) : DbContex
     public DbSet<ConcertDo> Concerts { get; set; }
     public DbSet<UserConcertBookmarkDo> ConcertBookmarks { get; set; }
     public DbSet<ConcertNotificationHistoryDo> ConcertNotificationHistory { get; set; }
+    public DbSet<ConcertLiveStatusDo> ConcertLiveStatuses { get; set; }
+    public DbSet<ConcertLiveStatusEventDo> ConcertLiveStatusEvents { get; set; }
+    public DbSet<ConcertLiveActivityRegistrationDo> ConcertLiveActivityRegistrations { get; set; }
     
     public DbSet<CountryDo> Countries { get; set; }
     public DbSet<StateDo> States { get; set; }
@@ -61,6 +64,16 @@ public class ToursDbContext(DbContextOptions<ToursDbContext> options) : DbContex
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<ConcertLiveStatusDo>()
+            .HasOne<ConcertDo>().WithOne().HasForeignKey<ConcertLiveStatusDo>(s => s.ConcertId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<ConcertLiveStatusEventDo>()
+            .HasOne<ConcertDo>().WithMany().HasForeignKey(e => e.ConcertId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<ConcertLiveActivityRegistrationDo>()
+            .HasOne<ConcertDo>().WithMany().HasForeignKey(e => e.ConcertId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         modelBuilder.Entity<ConcertNotificationHistoryDo>()
             .HasIndex(h => h.ConcertId);
         modelBuilder.Entity<ConcertNotificationHistoryDo>()
