@@ -323,6 +323,7 @@ builder.Services.AddScoped<IConcertLiveStatusRepository, SqlConcertLiveStatusRep
 builder.Services.AddScoped<IUserRepository, SqlUserRepository>();
 builder.Services.AddScoped<ICalendarSubscriptionRepository, SqlCalendarSubscriptionRepository>();
 builder.Services.AddScoped<IDeviceTokenRepository, SqlDeviceTokenRepository>();
+builder.Services.AddScoped<ILiveActivityStartTokenRepository, SqlLiveActivityStartTokenRepository>();
 builder.Services.AddScoped<IUserConcertBookmarkRepository, SqlUserConcertBookmarkRepository>();
 builder.Services.AddScoped<IAlbumRepository, SqlAlbumRepository>();
 builder.Services.AddScoped<LocationService>();
@@ -359,6 +360,7 @@ builder.Services.AddSingleton<IDynamoDBContext>(services =>
     return context;
 });
 builder.Services.AddScoped<PushEndpointService>();
+builder.Services.AddScoped<LiveActivityStartTokenService>();
 builder.Services.AddSharePicService(
     builder.Configuration.GetValue<string>("SharePics:Gotenberg:BaseUrl") ?? throw new ConfigurationErrorsException("SharePics:GotenbergBaseUrl is missing!"),
     builder.Configuration.GetValue<string>("SharePics:TemplateBaseDir") ?? throw new ConfigurationErrorsException("SharePics:Templates:BaseDir is missing!")

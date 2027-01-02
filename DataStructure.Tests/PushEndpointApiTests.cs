@@ -20,7 +20,9 @@ public class PushEndpointApiTests
     {
         Assert.Equal("v3/notifications/push", typeof(PushNotificationsController).GetCustomAttribute<RouteAttribute>()!.Template);
         Assert.NotNull(typeof(PushNotificationsController).GetMethod(nameof(PushNotificationsController.RegisterPushEndpoint))!.GetCustomAttribute<HttpPutAttribute>());
-        var controller = new PushNotificationsController(null!);
+        var controller = new PushNotificationsController(null!, null!);
+        Assert.IsType<BadRequestResult>(await controller.RegisterLiveActivityStartToken(
+            new RegisterLiveActivityStartTokenRequestDto { DeviceToken = " " }, CancellationToken.None));
         Assert.IsType<BadRequestResult>(await controller.RegisterPushEndpoint(
             new RegisterPushEndpointRequestDto { DeviceToken = " " }, CancellationToken.None));
         Assert.IsType<BadRequestResult>(await controller.RegisterPushEndpoint(

@@ -117,6 +117,32 @@ namespace Database.Users.Migrations
                     b.ToTable("DeviceToken");
                 });
 
+            modelBuilder.Entity("Database.Users.DataObjects.LiveActivityStartTokenDo", b =>
+                {
+                    b.Property<byte[]>("Token")
+                        .HasMaxLength(512)
+                        .HasColumnType("varbinary(2048)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(63)
+                        .HasColumnType("varchar(63)");
+
+                    b.HasKey("Token");
+
+                    b.ToTable("LiveActivityStartToken");
+                });
+
             modelBuilder.Entity("Database.Users.DataObjects.UserDo", b =>
                 {
                     b.Property<string>("Id")

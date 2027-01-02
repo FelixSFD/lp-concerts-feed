@@ -36,6 +36,9 @@ public class PushEndpointApiAuthenticationTests
         builder.Services.AddHttpLogging(options => options.LoggingFields = HttpLoggingFields.All);
         builder.Services.AddSingleton(repository);
         builder.Services.AddScoped<PushEndpointService>();
+        var startTokens = Substitute.For<ILiveActivityStartTokenRepository>();
+        builder.Services.AddSingleton(startTokens);
+        builder.Services.AddScoped<LiveActivityStartTokenService>();
         builder.Services.AddAuthentication("Bearer").AddScheme<AuthenticationSchemeOptions, TestBearerHandler>("Bearer", _ => { });
         builder.Services.AddAuthorization();
         builder.Services.AddControllers(options => options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true)
@@ -64,6 +67,12 @@ public class PushEndpointApiAuthenticationTests
         await repository.Received(4).TryAddAsync(Arg.Any<DeviceTokenDo>(), Arg.Any<CancellationToken>());
         await repository.Received(3).TryAddAsync(Arg.Is<DeviceTokenDo>(d => d.UserId == null), Arg.Any<CancellationToken>());
         await repository.Received(1).TryAddAsync(Arg.Is<DeviceTokenDo>(d => d.UserId == "owner"), Arg.Any<CancellationToken>());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SendStartToken("owner", "owner")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SendStartToken(null, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SendStartToken(null, "owner")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendStartToken("other", "owner")).StatusCode);
+        startTokens.Received(2).Add(Arg.Any<LiveActivityStartTokenDo>());
         await client.GetAsync("/missing-route");
         Assert.NotEmpty(httpLogs.Messages);
         Assert.DoesNotContain(httpLogs.Messages, message => message.Contains("secret-device-token", StringComparison.Ordinal));
@@ -74,6 +83,14 @@ public class PushEndpointApiAuthenticationTests
             using var request = new HttpRequestMessage(HttpMethod.Put, "/v3/notifications/push/endpoint");
             if (bearer is not null) request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {bearer}");
             request.Content = JsonContent.Create(new { deviceToken = "token", userId });
+            return await client.SendAsync(request);
+        }
+
+        async Task<HttpResponseMessage> SendStartToken(string? bearer, string? userId)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Put, "/v3/notifications/push/live-activity/start-token");
+            if (bearer is not null) request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {bearer}");
+            request.Content = JsonContent.Create(new { deviceToken = "secret-device-token", userId });
             return await client.SendAsync(request);
         }
     }

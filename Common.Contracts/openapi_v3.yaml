@@ -385,6 +385,30 @@ paths:
           description: Missing or invalid authentication for a supplied user ID, or invalid credentials
         '403':
           description: The supplied user ID does not match the authenticated user
+  /v3/notifications/push/live-activity/start-token:
+    put:
+      tags: [PushNotifications]
+      operationId: RegisterLiveActivityStartToken
+      summary: Register or update an iOS Live Activity push-to-start token
+      description: Anonymous registration is allowed. If userId is supplied, it must match the authenticated user. Re-registering a token replaces its previous user association. Tokens must be kept secret.
+      security:
+        - {}
+        - Bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterLiveActivityStartTokenRequest'
+      responses:
+        '204':
+          description: Token registered successfully
+        '400':
+          description: Invalid request
+        '401':
+          description: Missing or invalid authentication for a supplied user ID, or invalid credentials
+        '403':
+          description: The supplied user ID does not match the authenticated user
   /v3/CalendarSubscriptions:
     post:
       tags: [CalendarSubscriptions]
@@ -5377,6 +5401,21 @@ components:
         setlistId:
           type: integer
           format: int64
+    RegisterLiveActivityStartTokenRequest:
+      type: object
+      required: [deviceToken]
+      properties:
+        userId:
+          type: string
+          nullable: true
+          description: User ID, or null for an anonymous device.
+          minLength: 1
+          maxLength: 63
+        deviceToken:
+          type: string
+          minLength: 1
+          maxLength: 512
+          description: Live Activity push-to-start token issued by Apple.
     RegisterPushEndpointRequest:
       type: object
       required: [deviceToken]

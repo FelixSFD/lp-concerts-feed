@@ -29,6 +29,14 @@ The ActivityKit content state contains `concertId`, `currentSongTitle`, `current
 `expectedSongCount`, and `status` (`planned`, `running`, `paused`, `finished`, or `cancelled`).
 `finished` and `cancelled` are sent as `end` events; other phases use `update` events.
 
+### Push-to-start tokens
+
+The app registers the ActivityKit push-to-start token with
+`PUT /v3/notifications/push/live-activity/start-token` and the body
+`{ "deviceToken": "…", "userId": "…" }`. `userId` is optional; if supplied, it must match the
+authenticated user. Register again whenever iOS issues a new token. Tokens are only stored for
+now; the server does not yet start Live Activities remotely.
+
 ## Delivery semantics
 
 Live-status snapshots and revisions are persisted before publication. The worker claims
